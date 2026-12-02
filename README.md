@@ -6,6 +6,14 @@ calcul d'appoint, graphiques, analyse et comparaison des produits.
 
 Elle s'installe sur le téléphone, fonctionne sans connexion et garde les relevés sur l'appareil.
 
+Le dépôt contient aussi **UsiCalc atelier** (dossier `usicalc/`) : calculs d'usinage, fiches machines,
+maintenance, fluide de coupe et essais de nouvelles plaquettes ou forets.
+
+| Appli | Adresse |
+|---|---|
+| Suivi huiles solubles | https://soyoka5.github.io/Huiles-solubles-suivi/ |
+| UsiCalc atelier | https://soyoka5.github.io/Huiles-solubles-suivi/usicalc/ |
+
 ## Mettre l'appli en ligne (GitHub Pages)
 
 1. **Settings > General**, tout en bas : « Change visibility » > **Public**.
@@ -25,13 +33,17 @@ Elle s'installe sur le téléphone, fonctionne sans connexion et garde les relev
 Dans la version Claude : Réglages > « Copier une sauvegarde ».
 Dans l'appli installée : Réglages > « Restaurer une sauvegarde », collez le texte, puis « Remplacer les données ».
 
+Pour UsiCalc : version Claude, Données > « Copier les données » ; appli installée, Données > Restaurer,
+collez le texte, puis « Remplacer les données ».
+
 ## À savoir
 
 - Chaque téléphone garde ses propres relevés : pas de partage entre appareils ni entre opérateurs.
 - Enregistrez une sauvegarde régulièrement (Réglages > « Enregistrer une sauvegarde ») ;
   elle sert aussi à changer de téléphone. L'appli le rappelle au bout de 30 jours.
-- Dépôt public : le code et les noms des produits et machines préréglés sont visibles.
-  Les relevés ne quittent jamais le téléphone.
+- Dépôt public : le code et les produits préréglés sont visibles, aucune machine n'est préenregistrée.
+  Les données saisies ne quittent jamais le téléphone : pas de compte, aucun envoi.
+  Seules les polices d'écriture sont chargées depuis Google Fonts.
 - Mise à jour : remplacez les fichiers du dépôt ; l'appli se met à jour à la prochaine ouverture avec connexion.
 
 ## Contenu
