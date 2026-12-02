@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suivi huiles solubles</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1240e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Huiles solubles">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carnet de contrôle d'atelier, factuel, lisible d'un coup d'œil devant la machine
+   IDEA: la fiche de suivi du bac d'arrosage accrochée à la machine, avec sa plage cible
+   PICTURE: une carte par machine, concentration en très grand et jauge sur la plage visée
+   COLOUR and TYPE: même famille que UsiCalc, bandeau cobalt, blanc, zones bleu pâle ; vert pour « dans la plage », orange hors plage
+   LAYOUT: bandeau fin, onglets en bas, grille de cartes machines, saisie en une colonne calme */
+:root{color-scheme:light dark;--bg:#fff;--ink:#0b0d14;--mut:#566079;--zone:#eef2ff;--line:#d3dbf2;--card:#fff;--acc:#1240e0;--ok:#0b7a3e;--warn:#b25500;--bad:#c3112e;--co:#1240e0;--onok:#fff;--onbad:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1e2435;--ink:#f3f5fc;--mut:#bcc4da;--zone:#2c3550;--line:#434e6e;--card:#262e42;--acc:#9db2ff;--ok:#5fe0a0;--warn:#ffc078;--bad:#ff8a9a;--onok:#06210f;--onbad:#2b0710}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1e2435;--ink:#f3f5fc;--mut:#bcc4da;--zone:#2c3550;--line:#434e6e;--card:#262e42;--acc:#9db2ff;--ok:#5fe0a0;--warn:#ffc078;--bad:#ff8a9a;--onok:#06210f;--onbad:#2b0710}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+h1,h2,h3,.big{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:24px}h3{font-size:18px}
+.top{background:var(--co);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) 12px max(4vw,14px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+.top h1{font-size:21px;margin-right:auto}
+.badge{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap}
+main{max-width:1180px;margin:0 auto;padding:16px max(4vw,14px)}
+.view{display:none}.view.on{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row h2{margin-right:auto}
+.desc,.note{color:var(--mut)}.note{font-size:13.5px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--co);background:var(--co);color:#fff;font:600 15px 'IBM Plex Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--acc);border-color:var(--line)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--onbad)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.wide{width:100%;min-height:52px;font-size:17px}
+input,select,textarea{font:16px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.f em{font-style:normal}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--zone);white-space:nowrap;font-weight:500}
+.tag.ok{background:var(--ok);color:var(--onok)}.tag.warn{background:var(--warn);color:#170b00}.tag.bad{background:var(--bad);color:var(--onbad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+.mc{background:var(--zone);border-radius:16px;padding:16px;display:grid;gap:8px;border:2px solid transparent}
+.mc.out{border-color:var(--warn)}
+.mc .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mc .p{color:var(--mut);font-size:14.5px}
+.bigrow{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.big{font-size:clamp(44px,11vw,60px);font-variant-numeric:tabular-nums;color:var(--acc)}
+.big.ok{color:var(--ok)}.big.out{color:var(--warn)}
+.unit{font:500 20px 'IBM Plex Sans',sans-serif;color:var(--mut)}
+.gauge{position:relative;height:12px;border-radius:6px;background:var(--line);margin:8px 0 2px}
+.gauge .band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 45%,transparent);border-radius:6px}
+.gauge .mk{position:absolute;top:-5px;width:5px;height:22px;background:var(--ink);border-radius:3px;transform:translateX(-50%)}
+.gl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.fig.mini{height:130px;margin-top:4px;background:var(--card)}
+.ptab{width:100%;border-collapse:collapse}.ptab td{padding:4px 4px;vertical-align:middle}.ptab td:first-child{color:var(--ink);font-size:15px;padding-left:0}.ptab input{min-width:0}
+.src{font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.chip.on{background:var(--co);border-color:var(--co);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:10px 16px;border:0;background:var(--card);color:var(--ink);font:500 15px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.seg button.on{background:var(--co);color:#fff}
+.entry{max-width:640px;display:grid;gap:14px;margin-top:14px}
+.live{background:var(--zone);border-radius:14px;padding:14px 16px}
+.brix{font:600 28px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;min-height:60px;text-align:center}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:15px}
+.checks input{width:20px;height:20px;min-height:0;margin:0}
+.box{background:var(--zone);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.w{padding:9px 12px;border-radius:10px;font-size:15px;border-left:4px solid var(--acc);background:var(--card)}
+.w.warn{border-color:var(--warn)}.w.bad{border-color:var(--bad);font-weight:600}
+.fig{position:relative;height:220px;background:var(--zone);border-radius:14px;margin-top:10px}
+.fig.sm{height:130px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+.stats div{background:var(--card);padding:10px 12px}.stats small{display:block;color:var(--mut);font-size:13px}.stats b{font:600 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-top:10px}
+.t th,.t td{padding:8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.t th{color:var(--mut);font-weight:500}.t th:first-child,.t td:first-child{text-align:left}
+.t td.l{text-align:left;white-space:normal;min-width:140px}
+.t tr[data-rel]{cursor:pointer}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;min-width:60px}.meter i{display:block;height:100%;background:var(--ok)}
+.list{display:grid;gap:10px;margin-top:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);display:grid;gap:4px}
+.item .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.sub{color:var(--mut);font-size:14.5px;overflow-wrap:anywhere}
+.sec{margin-top:26px}
+.empty{color:var(--mut);padding:18px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* Tableau de bord */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-top:14px}
+.kpi{background:var(--zone);border-radius:14px;padding:14px 16px;display:grid;gap:3px;align-content:start}
+.kpi small{color:var(--mut);font-size:14px}
+.kpi b{font:600 30px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi b.ok{color:var(--ok)}.kpi b.warn{color:var(--warn)}.kpi b.bad{color:var(--bad)}
+.kpi span{color:var(--mut);font-size:13.5px}
+.acts{display:grid;gap:8px;margin-top:10px}
+.act{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.delta{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:12px}
+.panel{margin-top:24px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fig.md{height:190px}
+.tip{position:absolute;z-index:3;background:var(--ink);color:var(--bg);font-size:13.5px;padding:6px 9px;border-radius:8px;pointer-events:none;width:max-content;max-width:min(260px,calc(100% - 8px));transform:translate(-50%,calc(-100% - 12px))}
+.hb{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14.5px;margin-top:10px}
+.hb .meter{margin:0;height:12px}.hb b{text-align:right;font-variant-numeric:tabular-nums}
+.hbs{font-size:13.5px;color:var(--mut);margin-left:calc(8em + 10px)}
+.t th[data-sort]{cursor:pointer;user-select:none}.t th[data-sort]:hover{color:var(--ink)}
+@media (max-width:520px){.act{grid-template-columns:auto minmax(0,1fr)}.act .btn{grid-column:2;justify-self:start}.hb{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3.4em}.hbs{margin-left:0}}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.install{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--zone)}
+.install .row{justify-content:flex-end}
+@media (max-width:520px){.install{grid-template-columns:minmax(0,1fr)}.install .row{justify-content:flex-start}}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:500}
+nav.tabs a.on{color:var(--acc)}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a.plus span{display:grid;place-items:center;width:34px;height:30px;border-radius:12px;background:var(--co);color:#fff}
+nav.tabs a.plus svg{width:22px;height:22px;stroke:#fff}
+.modal{position:fixed;inset:0;background:rgba(5,8,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:min(660px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px}
+.sheet h2{margin-bottom:14px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (min-width:700px){.modal{align-items:center}.sheet{border-radius:16px}}
+@media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Suivi huiles solubles</h1><span class="badge" id="sync">Sur cet appareil</span></header>
+
+<main>
+<section class="view" id="v-atelier">
+  <div class="row"><h2>Bacs d’arrosage</h2><button class="btn" data-go-rel="">+ Relevé</button></div>
+  <div id="install" class="install" hidden></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="actions"></div>
+  <h3 class="panel" style="margin-bottom:0">Bacs</h3>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section class="view" id="v-machine"><div id="mdet"></div></section>
+
+<section class="view" id="v-releve">
+  <h2>Nouveau relevé</h2>
+  <form class="entry" id="rform" autocomplete="off">
+    <div><div class="note" style="margin-bottom:6px">Machine</div><div class="chips" id="rmach"></div></div>
+    <label class="f"><span>Matière usinée</span><select id="r-mat"></select></label>
+    <div class="row"><div class="seg" id="rtype"><button type="button" data-t="releve" class="on">Relevé</button><button type="button" data-t="vidange">Vidange / nouveau bain</button></div></div>
+    <div class="form">
+      <label class="f"><span>Date</span><input type="date" id="r-date"></label>
+      <label class="f"><span>Lecture réfractomètre <em>(°Brix)</em></span><input id="r-brix" class="brix" inputmode="decimal" placeholder="0,0"></label>
+    </div>
+    <div class="live" id="rlive"></div>
+    <div class="form">
+      <label class="f"><span>pH <em>(facultatif)</em></span><input id="r-ph" inputmode="decimal"></label>
+      <label class="f"><span>Opérateur</span><input id="r-op" autocomplete="name"></label>
+    </div>
+    <div class="box">
+      <h3>Appoint</h3>
+      <div class="form">
+        <label class="f"><span>Volume actuel dans le bac <em>(L)</em></span><input id="a-v" inputmode="decimal"></label>
+        <label class="f"><span>Volume à ajouter <em>(L)</em></span><input id="a-va" inputmode="decimal"></label>
+        <label class="f"><span>Concentration visée <em>(%)</em></span><input id="a-c" inputmode="decimal"></label>
+        <div id="a-sug" style="align-self:end"></div>
+      </div>
+      <div class="form">
+        <label class="f"><span>Concentré réellement ajouté <em>(L)</em></span><input id="r-ca" inputmode="decimal"></label>
+        <label class="f"><span>Eau réellement ajoutée <em>(L)</em></span><input id="r-ea" inputmode="decimal"></label>
+      </div>
+    </div>
+    <div><div class="note" style="margin-bottom:6px">Aspect du bain</div><div class="checks" id="r-asp"></div></div>
+    <label class="f"><span>Observation</span><textarea id="r-note" rows="2"></textarea></label>
+    <button class="btn wide" type="submit">Enregistrer le relevé</button>
+  </form>
+</section>
+
+<section class="view" id="v-analyse">
+  <h2>Analyse</h2>
+  <div class="filters">
+    <label class="f"><span>Période</span><select id="f-per"><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option><option value="365">12 derniers mois</option><option value="all">Depuis le début</option><option value="perso">Personnalisée</option></select></label>
+    <label class="f" id="f-from-l"><span>Du</span><input type="date" id="f-from"></label>
+    <label class="f" id="f-to-l"><span>Au</span><input type="date" id="f-to"></label>
+    <label class="f"><span>Machine</span><select id="f-m"></select></label>
+    <label class="f"><span>Produit</span><select id="f-p"></select></label>
+    <label class="f"><span>Matière</span><select id="f-mat"></select></label>
+  </div>
+  <div class="kpis" id="a-kpis"></div>
+  <div class="panel"><h3>Concentration dans le temps (%)</h3><div class="legend" id="a-leg"></div><div class="fig" id="a-ch1"></div><p class="note" id="a-ch1n"></p></div>
+  <div class="grid2">
+    <div class="panel"><h3 id="a-ch2t">Concentré ajouté (L)</h3><div class="fig md" id="a-ch2"></div></div>
+    <div class="panel"><h3>Relevés dans la plage, par machine</h3><div id="a-bars"></div></div>
+  </div>
+  <div class="panel"><h3>Relevés</h3><div id="a-table"></div></div>
+  <div class="panel"><h3>Comparaison des produits</h3><div id="ebody"></div></div>
+</section>
+
+<section class="view" id="v-reglages">
+  <div class="row"><h2>Machines</h2><button class="btn" data-add="machines">+ Machine</button></div>
+  <div class="list" id="lmach"></div>
+  <div class="row sec"><h2>Produits</h2><button class="btn" data-add="produits">+ Produit</button></div>
+  <div class="list" id="lprod"></div>
+  <div id="inst2" class="install" hidden></div>
+  <div class="sec"><h2>Données</h2>
+    <p class="desc" id="st-info" style="margin-top:8px"></p>
+    <div class="row"><button class="btn" id="csv-dl">Exporter les relevés (Excel)</button><button class="btn ghost" id="csv-cp">Copier les relevés</button><button class="btn" id="js-dl">Enregistrer une sauvegarde</button><button class="btn ghost" id="js-cp">Copier une sauvegarde</button></div>
+    <details style="margin-top:12px"><summary class="note">Restaurer une sauvegarde (fichier ou texte copié, par exemple depuis la version Claude)</summary>
+      <input type="file" id="js-file" accept=".json,application/json" style="margin-top:8px" aria-label="Fichier de sauvegarde">
+      <textarea id="js-ta" rows="4" style="margin-top:8px" placeholder="Collez ici une sauvegarde copiée depuis cette appli" aria-label="Sauvegarde à restaurer"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="js-go">Remplacer les données</button></div>
+    </details>
+  </div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#atelier" data-v="atelier"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="14" width="7" height="7" rx="1.5"/><rect x="13.5" y="14" width="7" height="7" rx="1.5"/></svg>Atelier</a>
+  <a href="#releve" data-v="releve" class="plus"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Relevé</a>
+  <a href="#analyse" data-v="analyse"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analyse</a>
+  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</a>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="core">
+var CORE=(function(){
+'use strict';
+function num(x){if(typeof x==='number')return x;var v=parseFloat(String(x==null?'':x).replace(/[\s  ]/g,'').replace(',','.'));return isFinite(v)?v:NaN}
+function fmt(x,d){if(d===undefined)d=1;return isFinite(x)?Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d}):'—'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* Appoint : litres de concentré pur et d'eau pour passer de C1 (volume V) à C2 en ajoutant Va litres */
+function appoint(V,C1,Va,C2){var x=(C2/100)*(V+Va)-(C1/100)*V;
+ if(x<0)return{conc:0,water:Va,final:C1*V/(V+Va),cas:'eau'};
+ if(x>Va)return{conc:Va,water:0,final:(C1*V+100*Va)/(V+Va),cas:'trop'};
+ return{conc:x,water:Va-x,final:C2,cas:'ok'}}
+function days(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)}
+function mean(a){return a.length?a.reduce(function(s,x){return s+x},0)/a.length:NaN}
+/* Statistiques d'un ensemble de relevés : rng(r) donne [min,max] applicable à un relevé */
+function stats(R,rng,bac){var C=R.filter(function(r){return isFinite(num(r.conc))}),cs=C.map(function(r){return num(r.conc)});
+ var inR=C.filter(function(r){var g=rng(r);return isFinite(g[0])&&isFinite(g[1])&&num(r.conc)>=g[0]&&num(r.conc)<=g[1]}).length,withR=C.filter(function(r){var g=rng(r);return isFinite(g[0])&&isFinite(g[1])}).length;
+ var ph=R.map(function(r){return num(r.ph)}).filter(isFinite),ca=R.reduce(function(s,r){return s+(num(r.concAjout)||0)},0),ea=R.reduce(function(s,r){return s+(num(r.eauAjout)||0)},0);
+ var ds=R.map(function(r){return r.date}).filter(Boolean).sort(),span=ds.length>1?Math.max(1,days(ds[0],ds[ds.length-1])):NaN,wk=span/7;
+ var m=mean(cs),sd=cs.length>1?Math.sqrt(cs.reduce(function(s,x){return s+(x-m)*(x-m)},0)/(cs.length-1)):NaN;
+ return{n:R.length,nc:C.length,mean:m,sd:sd,min:cs.length?Math.min.apply(null,cs):NaN,max:cs.length?Math.max.apply(null,cs):NaN,inPct:withR?inR/withR*100:NaN,
+  ph:mean(ph),phMin:ph.length?Math.min.apply(null,ph):NaN,conc:ca,eau:ea,span:span,perWeek:wk>=1?ca/wk:NaN,per100:wk>=1&&bac>0?ca/wk/bac*100:NaN,
+  obs:R.filter(function(r){return(r.aspect||[]).length}).length}}
+return{num:num,fmt:fmt,esc:esc,appoint:appoint,days:days,stats:stats,mean:mean};
+})();
+</script>
+
+<script>
+{
+const C=CORE,num=C.num,fmt=C.fmt,esc=C.esc;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const frDate=s=>{if(!s)return'—';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('fr-FR')};
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const addDays=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return iso(t)};
+const dayOff=n=>addDays(today(),n);
+const mondayOf=d=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7);return iso(t)};
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const sg=(x,d=1)=>(x>0?'+':x<0?'−':'±')+fmt(Math.abs(x),d);
+const ASPECTS=['Mousse','Odeur','Huile en surface','Dépôts / boues','Couleur anormale'];
+const S={machines:[],produits:[],rel:{}};
+const LS='suivisoluble.v1';
+const pref=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('suivisoluble.p.'+k));localStorage.setItem('suivisoluble.p.'+k,JSON.stringify(v))}catch(e){return null}};
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(Array.isArray(o.machines))S.machines=o.machines;if(Array.isArray(o.produits))S.produits=o.produits;if(o.rel&&typeof o.rel==='object')S.rel=o.rel}catch(e){}
+const saveCache=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+/* Premier lancement : produits (fiches techniques) et machines préréglés */
+const DEF={produits:[
+ {id:'usispace-6100-bf',nom:'USISPACE 6100 BF',fournisseur:'IGOL',facteur:1.3,cmin:7,cmax:12,phmin:8.5,phmax:'',plages:{acier:[7,9],allie:[8,10],inox:[9,12],alu:[8,10],cuivreux:[7,9],fonte:[7,8],refractaire:[10,12]},notes:'Fiche technique IGOL du 26/07/2023 : 7 à 12 % selon l’opération, facteur réfractomètre 1,3, pH 9,4 (dilution à 5 % en eau distillée), dureté d’eau 80 à 300 ppm. Plages par matière : proposition de départ dans la plage 7-12 %, à valider avec IGOL. pH mini 8,5 : seuil d’alerte général, à ajuster.'},
+ {id:'hocut-4260',nom:'HOCUT 4260',fournisseur:'Quaker Houghton',facteur:1.5,cmin:7,cmax:12,phmin:8.5,phmax:'',plages:{acier:[5,8],allie:[7,10],inox:[8,12],alu:[6,9],cuivreux:[5,8],fonte:[5,7],refractaire:[9,12]},notes:'Fiche technique Quaker Houghton : 5 à 8 % en usinage léger à moyen, 7 à 12 % en usinage sévère, 5 à 10 % en rectification ; facteur réfractomètre 1,5 ; pH 9,5 à 6 % ; eau de 3 à 40 °dH. Plages par matière : proposition de départ dans la plage 5-12 %, à valider avec Quaker Houghton. pH mini 8,5 : seuil d’alerte général, à ajuster.'}],
+ machines:[]};
+if(!S.machines.length&&!S.produits.length&&!pref('seeded')){S.produits=JSON.parse(JSON.stringify(DEF.produits));S.machines=JSON.parse(JSON.stringify(DEF.machines));pref('seeded',1);saveCache()}
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+
+/* ---------- Enregistrement : base de l'artefact, sinon ce navigateur ---------- */
+let db=null,ro=false,syncMsg='';const writing={},dirty={},retried={};
+function setBadge(m){if(m!==undefined)syncMsg=m;$('#sync').textContent=syncMsg||'Sur ce téléphone'}
+const body=p=>p==='suivi/machines'?{items:S.machines}:p==='suivi/produits'?{items:S.produits}:{items:S.rel[p.split('/')[1]]||[]};
+async function flush(p){if(!db||ro)return;if(writing[p]){dirty[p]=true;return}writing[p]=true;dirty[p]=false;let again=false;
+  try{await db.doc(p).set({...JSON.parse(JSON.stringify(body(p))),maj:new Date().toISOString()});retried[p]=false}
+  catch(e){const c=e&&e.code;
+    if(c==='invalid_argument'||c==='not_granted'){ro=true;setBadge();toast('Accès en lecture seule : modification gardée sur cet appareil')}
+    else if(c==='quota_exceeded')toast('Base pleine : exportez puis supprimez d’anciens relevés');
+    else if(c==='unavailable'&&!retried[p]){retried[p]=true;again=true}
+    else toast('Enregistrement impossible pour le moment')}
+  writing[p]=false;if(again){setTimeout(()=>flush(p),1200+Math.random()*900);return}if(dirty[p])flush(p)}
+function commit(p){saveCache();flush(p);refresh()}
+
+/* ---------- Accès aux données ---------- */
+const getM=id=>S.machines.find(m=>m.id===id);
+const getP=id=>S.produits.find(p=>p.id===id);
+const relOf=mid=>(S.rel[mid]||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.cree||'').localeCompare(String(b.cree||'')));
+const MATS=[['acier','Acier non allié / décolletage'],['allie','Acier allié / traité'],['inox','Inox'],['alu','Aluminium'],['cuivreux','Laiton / cuivreux'],['fonte','Fonte'],['refractaire','Titane / base nickel']];
+const matName=id=>(MATS.find(x=>x[0]===id)||[0,''])[1];
+/* Plage visée : plage forcée sur la machine, sinon plage du produit pour la matière, sinon plage générale du produit */
+function rangeFor(m,mat,pid){const lo=num(m&&m.cmin),hi=num(m&&m.cmax);if(isFinite(lo)&&isFinite(hi))return[lo,hi,'machine'];
+  const p=getP(pid||(m&&m.produit))||{},pl=p.plages&&p.plages[mat];
+  if(pl&&isFinite(num(pl[0]))&&isFinite(num(pl[1])))return[num(pl[0]),num(pl[1]),'matiere'];
+  return[num(p.cmin),num(p.cmax),'produit']}
+const range=m=>rangeFor(m,m&&m.matiere);
+const rRange=(r,m)=>isFinite(num(r.cmin))&&isFinite(num(r.cmax))?[num(r.cmin),num(r.cmax)]:rangeFor(m,r.matiere,r.produit);
+const srcTxt=(g,mat)=>g[2]==='machine'?'plage forcée sur la machine':g[2]==='matiere'?'plage '+matName(mat).toLowerCase():'plage générale du produit';
+const factorOf=m=>{const f=num((getP(m&&m.produit)||{}).facteur);return isFinite(f)&&f>0?f:NaN};
+const lastC=mid=>{const R=relOf(mid).filter(r=>isFinite(num(r.conc)));return R[R.length-1]};
+const lastAny=mid=>{const R=relOf(mid);return R[R.length-1]};
+function state(m){const r=lastC(m.id),[lo,hi]=r?rRange(r,m):range(m),fq=num(m.freq)||7,la=lastAny(m.id);
+  const age=la?C.days(la.date,today()):Infinity,late=age>fq;let lvl='na';
+  if(r){const c=num(r.conc);lvl=isFinite(lo)&&c<lo?'bas':isFinite(hi)&&c>hi?'haut':'ok'}
+  const p=getP(m.produit)||{},ph=r?num(r.ph):NaN,phLow=isFinite(ph)&&isFinite(num(p.phmin))&&ph<num(p.phmin),phHigh=isFinite(ph)&&isFinite(num(p.phmax))&&ph>num(p.phmax);
+  return{r,lo,hi,lvl,late,age,phLow,phHigh,la}}
+
+/* ---------- Fenêtre de saisie générique ---------- */
+const MF=[{k:'nom',l:'Nom de la machine'},{k:'produit',l:'Produit dans le bac',t:'prod'},{k:'matiere',l:'Matière en cours d’usinage',t:'mat'},{k:'bac',l:'Capacité du bac',t:'num',u:'L'},{k:'freq',l:'Relevé tous les',t:'num',u:'jours'},{k:'cmin',l:'Plage forcée mini (vide = selon matière)',t:'num',u:'%'},{k:'cmax',l:'Plage forcée maxi (vide = selon matière)',t:'num',u:'%'},{k:'bain',l:'Bain en service depuis',t:'date'},{k:'notes',l:'Notes',t:'area'}];
+const PF=[{k:'nom',l:'Nom du produit'},{k:'fournisseur',l:'Fournisseur'},{k:'facteur',l:'Facteur réfractomètre (multiplicateur)',t:'num',u:'%/°Brix'},{k:'cmin',l:'Plage générale mini',t:'num',u:'%'},{k:'cmax',l:'Plage générale maxi',t:'num',u:'%'},{k:'plages',l:'Plage visée par matière (%)',t:'plages'},{k:'phmin',l:'pH mini (alerte)',t:'num'},{k:'phmax',l:'pH maxi (alerte)',t:'num'},{k:'notes',l:'Notes et source',t:'area'}];
+const RF=[{k:'date',l:'Date',t:'date'},{k:'type',l:'Type',t:'sel',o:[['releve','Relevé'],['vidange','Vidange / nouveau bain']]},{k:'matiere',l:'Matière usinée',t:'mat'},{k:'brix',l:'Lecture réfractomètre',t:'num',u:'°Brix'},{k:'facteur',l:'Facteur utilisé',t:'num'},{k:'ph',l:'pH',t:'num'},{k:'concAjout',l:'Concentré ajouté',t:'num',u:'L'},{k:'eauAjout',l:'Eau ajoutée',t:'num',u:'L'},{k:'operateur',l:'Opérateur'},{k:'note',l:'Observation',t:'area'}];
+function openForm(title,defs,obj,save,del,delTxt){const sh=$('#sheet');
+  sh.innerHTML=`<h2>${esc(title)}</h2><form id="mform" class="form">${defs.map(d=>{const v=obj[d.k]??'',id='m-'+d.k;let i;
+    if(d.t==='mat')i=`<select id="${id}"><option value="">À préciser</option>${MATS.map(x=>`<option value="${x[0]}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+    else if(d.t==='plages'){const pv=v&&typeof v==='object'?v:{},cell=(x,j)=>{const n=pv[x]&&pv[x][j];return esc(n!==''&&n!=null&&isFinite(num(n))?String(n).replace('.',','):'')};
+      return `<div class="full"><div class="note" style="margin-bottom:4px">${esc(d.l)} — vide = plage générale</div><table class="ptab"><tbody>${MATS.map(x=>`<tr><td>${esc(x[1])}</td><td><input id="m-pl-${x[0]}-0" inputmode="decimal" aria-label="${esc(x[1])} mini" placeholder="mini" value="${cell(x[0],0)}"></td><td><input id="m-pl-${x[0]}-1" inputmode="decimal" aria-label="${esc(x[1])} maxi" placeholder="maxi" value="${cell(x[0],1)}"></td></tr>`).join('')}</tbody></table></div>`}
+    else if(d.t==='prod')i=`<select id="${id}"><option value="">—</option>${S.produits.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.nom)}</option>`).join('')}</select>`;
+    else if(d.t==='sel')i=`<select id="${id}">${d.o.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+    else if(d.t==='area')i=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+    else i=`<input id="${id}" ${d.t==='num'?'inputmode="decimal"':d.t==='date'?'type="date"':''} value="${esc(typeof v==='number'?String(v).replace('.',','):v)}">`;
+    return `<label class="f${d.t==='area'?' full':''}"><span>${esc(d.l)}${d.u?` <em>(${esc(d.u)})</em>`:''}</span>${i}</label>`}).join('')}
+    <div class="row full" style="margin-top:6px"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-x>Annuler</button>${del?'<button class="btn ghost" type="button" data-del style="margin-left:auto">Supprimer</button>':''}</div></form>`;
+  $('#modal').classList.add('on');const f1=sh.querySelector('input,select,textarea');if(f1)f1.focus();
+  $('#mform').addEventListener('submit',e=>{e.preventDefault();const o={...obj};defs.forEach(d=>{if(d.t==='plages'){const pl={};MATS.forEach(x=>{const a=num($('#m-pl-'+x[0]+'-0').value),b=num($('#m-pl-'+x[0]+'-1').value);if(isFinite(a)&&isFinite(b))pl[x[0]]=[Math.min(a,b),Math.max(a,b)]});o[d.k]=pl;return}
+    let v=$('#m-'+d.k).value.trim();if(d.t==='num'){const n=num(v);v=isFinite(n)?n:''}o[d.k]=v});closeModal();save(o)});
+  sh.querySelector('[data-x]').addEventListener('click',closeModal);
+  const b=sh.querySelector('[data-del]');if(b)b.addEventListener('click',()=>{if(b.dataset.ok){closeModal();del()}else{b.dataset.ok='1';b.textContent=delTxt||'Confirmer la suppression';b.className='btn danger'}})}
+const closeModal=()=>$('#modal').classList.remove('on');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function upsert(arr,o){if(!o.id){o.id=uid();arr.push(o)}else{const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]=o;else arr.push(o)}}
+function editMachine(id){const src=id?getM(id):null;openForm(id?'Modifier la machine':'Ajouter une machine',MF,src?{...src}:{freq:7,produit:S.produits[0]?S.produits[0].id:''},o=>{upsert(S.machines,o);commit('suivi/machines');toast('Machine enregistrée')},
+  id?()=>{S.machines=S.machines.filter(m=>m.id!==id);delete S.rel[id];commit('suivi/machines');if(db&&!ro)db.doc('releves/'+id).delete().catch(()=>{});saveCache();if(view==='machine')go('atelier');toast('Machine supprimée')}:null,'Confirmer : supprimer la machine et ses relevés')}
+function editProduit(id){const src=id?getP(id):null;openForm(id?'Modifier le produit':'Ajouter un produit',PF,src?{...src}:{},o=>{upsert(S.produits,o);commit('suivi/produits');toast('Produit enregistré')},
+  id?()=>{S.produits=S.produits.filter(p=>p.id!==id);commit('suivi/produits');toast('Produit supprimé')}:null)}
+function editRel(mid,id){const src=(S.rel[mid]||[]).find(r=>r.id===id);if(!src)return;
+  openForm('Modifier le relevé',RF,{...src},o=>{const b=num(o.brix),f=num(o.facteur);o.conc=isFinite(b)&&isFinite(f)?Math.round(b*f*100)/100:'';const g=rangeFor(getM(mid),o.matiere,o.produit);o.cmin=isFinite(g[0])?g[0]:'';o.cmax=isFinite(g[1])?g[1]:'';const a=S.rel[mid],i=a.findIndex(r=>r.id===id);a[i]=o;commit('releves/'+mid);toast('Relevé modifié')},
+  ()=>{S.rel[mid]=(S.rel[mid]||[]).filter(r=>r.id!==id);commit('releves/'+mid);toast('Relevé supprimé')})}
+
+/* ---------- Dessins ---------- */
+function gauge(c,lo,hi){const top=Math.max(isFinite(hi)?hi*1.5:12,isFinite(c)?c*1.15:0,1),pc=x=>Math.max(0,Math.min(100,x/top*100));
+  return `<div class="gauge">${isFinite(lo)&&isFinite(hi)?`<span class="band" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></span>`:''}${isFinite(c)?`<span class="mk" style="left:${pc(c)}%"></span>`:''}</div>
+  <div class="gl"><span>0</span>${isFinite(lo)&&isFinite(hi)?`<span>plage ${esc(fmt(lo))} – ${esc(fmt(hi))} %</span>`:'<span>plage à définir</span>'}<span>${esc(fmt(top,0))} %</span></div>`}
+function chart(el,P,key,bandOf,label,dec,mini){const W=el.clientWidth,H=el.clientHeight;if(!W)return;P=P.filter(r=>isFinite(num(r[key]))&&r.date);
+  const bd=r=>{const g=bandOf?bandOf(r):null;return g&&isFinite(g[0])&&isFinite(g[1])?g:null};
+  if(P.length<1){el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mut)">Pas encore de ${esc(label)}</text></svg>`;return}
+  const v=P.map(r=>num(r[key]));P.forEach(r=>{const g=bd(r);if(g)v.push(g[0],g[1])});let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<(dec?.4:1)){lo-=dec?.2:.5;hi+=dec?.2:.5}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+  const t0=new Date(P[0].date).getTime(),t1=new Date(P[P.length-1].date).getTime(),l=mini?34:42,r=mini?10:14,tp=mini?8:12,bt=mini?20:26;
+  const X=d=>t1>t0?l+(W-l-r)*(new Date(d).getTime()-t0)/(t1-t0):l+(W-l-r)/2,Y=x=>tp+(H-tp-bt)*(1-(x-lo)/(hi-lo));
+  let g='';P.forEach((x,i)=>{const b=bd(x);if(!b)return;const x0=P.length>1?(i===0?l:X(x.date)):l,x1=i<P.length-1?X(P[i+1].date):W-r;if(x1-x0<1)return;g+=`<rect x="${x0}" y="${Y(b[1])}" width="${x1-x0}" height="${Math.max(0,Y(b[0])-Y(b[1]))}" fill="var(--ok)" opacity=".18"/>`});
+  [lo+pd,hi-pd].forEach(x=>{g+=`<text x="${l-6}" y="${Y(x)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(fmt(x,1))}</text>`});
+  const vid=P.filter(r=>r.type==='vidange');vid.forEach(r=>{g+=`<line x1="${X(r.date)}" x2="${X(r.date)}" y1="${tp}" y2="${H-bt}" stroke="var(--mut)" stroke-dasharray="3 4"/>`});
+  if(P.length>1)g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="${P.map(r=>X(r.date)+','+Y(num(r[key]))).join(' ')}"/>`;
+  g+=P.map(r=>{const x=num(r[key]),b=bd(r),out=b&&(x<b[0]||x>b[1]);return `<circle cx="${X(r.date)}" cy="${Y(x)}" r="${mini?3.5:4.5}" fill="${out?'var(--warn)':'var(--acc)'}"/>`}).join('');
+  g+=P.map(r=>{const x=num(r[key]),b=bd(r),pc=key==='conc';return `<circle class="hit" cx="${X(r.date)}" cy="${Y(x)}" r="13" fill="transparent" data-tip="${esc(frDate(r.date)+' · '+(pc?'':'pH ')+fmt(x,1)+(pc?' %':'')+(pc&&b?' · plage '+fmt(b[0])+'–'+fmt(b[1])+' %':'')+(pc&&r.matiere?' · '+matName(r.matiere):''))}"/>`}).join('');
+  const ds=d=>mini?frDate(d).slice(0,5):frDate(d);
+  g+=`<text x="${l}" y="${H-6}" font-size="13" fill="var(--mut)">${esc(ds(P[0].date))}</text>${P.length>1?`<text x="${W-r}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(ds(P[P.length-1].date))}</text>`:''}`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} dans le temps">${g}</svg>`}
+
+/* ---------- Vue Atelier ---------- */
+const LV={ok:['ok','Dans la plage'],bas:['warn','Trop faible'],haut:['warn','Trop forte'],na:['','Aucune mesure']};
+function drawAtelier(){
+  if(!S.machines.length){$('#kpis').innerHTML='';$('#actions').innerHTML='';$('#cards').innerHTML='<div class="empty">Aucune machine. Ajoutez vos machines et leurs produits dans Réglages.</div>';return}
+  const st=S.machines.map(m=>({m,s:state(m)}));
+  const wr=st.filter(x=>x.s.r),ok=wr.filter(x=>x.s.lvl==='ok').length,late=st.filter(x=>x.s.late).length,ph=st.filter(x=>x.s.phLow||x.s.phHigh).length;
+  const f30=dayOff(-29),ca=S.machines.reduce((t,m)=>t+(S.rel[m.id]||[]).filter(r=>r.date>=f30).reduce((u,r)=>u+(num(r.concAjout)||0),0),0);
+  $('#kpis').innerHTML=kpi('Bacs dans la plage',wr.length?ok+' / '+wr.length:'—',!wr.length?'':ok===wr.length?'ok':ok/wr.length>=.5?'warn':'bad','selon la dernière mesure')
+   +kpi('Relevés à faire',String(late),late?'warn':'ok','fréquence propre à chaque machine')
+   +kpi('pH sous le seuil',String(ph),ph?'bad':'ok','dernière mesure de chaque bac')
+   +kpi('Concentré ajouté',fmt(ca,1)+' L','','30 derniers jours · '+fmt(ca/30*7,1)+' L par semaine');
+  const A=actions();
+  $('#actions').innerHTML=`<h3 class="panel" style="margin-bottom:0">À faire</h3>`+(A.length?`<div class="acts">${A.map(a=>`<div class="act"><span class="tag ${a.lvl==='bad'?'bad':a.lvl==='warn'?'warn':''}">${a.lvl==='bad'?'Urgent':a.lvl==='warn'?'À faire':'À compléter'}</span><div><b>${esc(a.m)}</b> · ${esc(a.t)}</div>${a.btn}</div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">Rien à signaler : tous les bacs sont dans leur plage et à jour.</div>');
+  $('#cards').innerHTML=st.map(({m,s})=>{const p=getP(m.produit),c=s.r?num(s.r.conc):NaN,lv=LV[s.lvl];
+    return `<article class="mc${s.lvl==='bas'||s.lvl==='haut'?' out':''}">
+      <div class="h"><h3>${esc(m.nom||'Machine')}</h3>${lv[1]&&s.r?`<span class="tag ${lv[0]}">${lv[1]}</span>`:''}</div>
+      <div class="p">${esc(p?p.nom:'Produit à choisir')} · ${esc(m.matiere?matName(m.matiere):'matière à préciser')}</div>
+      <div class="bigrow"><span class="big ${s.lvl==='ok'?'ok':s.lvl==='na'?'':'out'}">${esc(fmt(c,1))}</span><span class="unit">%</span></div>
+      ${s.r&&isFinite(num(s.r.brix))?`<div class="src">${esc(fmt(num(s.r.brix),1))} °Brix × ${esc(fmt(num(s.r.facteur),2))} = ${esc(fmt(c,1))} %${s.r.matiere?' · '+esc(matName(s.r.matiere)):''}</div>`:''}
+      ${delta(m,s)}${gauge(c,s.lo,s.hi)}<div class="fig mini" data-chart="${esc(m.id)}"></div>
+      <div class="sub">${s.la?`Dernier relevé le ${esc(frDate(s.la.date))}${s.late?` · <b style="color:var(--warn)">en retard (${s.age} j)</b>`:` · il y a ${s.age} j`}`:'Aucun relevé'}${s.r&&isFinite(num(s.r.ph))?` · pH ${esc(fmt(num(s.r.ph),1))}${s.phLow?' (bas)':s.phHigh?' (haut)':''}`:''}</div>
+      <div class="row"><button class="btn sm" data-go-rel="${esc(m.id)}">+ Relevé</button><button class="btn ghost sm" data-open="${esc(m.id)}">Historique</button></div></article>`}).join('');
+  drawCardCharts()}
+const kpi=(l,v,c,sub)=>`<div class="kpi"><small>${esc(l)}</small><b class="${c}">${esc(v)}</b><span>${esc(sub)}</span></div>`;
+function delta(m,s){if(!s.r)return'';const R=relOf(m.id).filter(r=>isFinite(num(r.conc))),i=R.indexOf(s.r),pv=i>0?R[i-1]:null;if(!pv)return'';
+  const d=num(s.r.conc)-num(pv.conc);return `<div class="delta">${d>0?'▲':d<0?'▼':'='} ${esc(sg(d))} pt depuis le ${esc(frDate(pv.date))} (${esc(fmt(num(pv.conc),1))} %)</div>`}
+/* Actions recommandées, de la plus urgente à la moins urgente */
+function actions(){const A=[];S.machines.forEach(m=>{const s=state(m),p=getP(m.produit),V=num(m.bac),nm=m.nom||'Machine',rel=`<button class="btn sm" data-go-rel="${esc(m.id)}">+ Relevé</button>`,ed=`<button class="btn ghost sm" data-editm="${esc(m.id)}">Compléter</button>`;
+  if(!p){A.push({p:3,lvl:'info',m:nm,t:'Produit du bac à choisir.',btn:ed});return}
+  if(!isFinite(factorOf(m)))A.push({p:2,lvl:'warn',m:nm,t:'Facteur réfractomètre du produit à renseigner (Réglages, Produits).',btn:''});
+  if(s.r&&(s.lvl==='bas'||s.lvl==='haut')){const c=num(s.r.conc),tg=(s.lo+s.hi)/2;
+    A.push({p:1,lvl:'bad',m:nm,btn:rel,t:s.lvl==='bas'
+      ?`${fmt(c,1)} %, sous la plage ${fmt(s.lo)}–${fmt(s.hi)} %.`+(V>0?` Pour revenir à ${fmt(tg,1)} %, prévoir environ ${fmt(V*(tg-c)/(100-tg),1)} L de concentré pur (bac de ${fmt(V,0)} L).`:' Renseignez la capacité du bac pour obtenir le dosage.')
+      :`${fmt(c,1)} %, au-dessus de la plage ${fmt(s.lo)}–${fmt(s.hi)} %.`+(V>0?` Pour revenir à ${fmt(tg,1)} %, prévoir environ ${fmt(V*(c-tg)/tg,0)} L d’eau, ou compléter à l’eau seule aux prochains appoints.`:' Complétez à l’eau seule aux prochains appoints.')})}
+  if(s.phLow)A.push({p:1,lvl:'bad',m:nm,btn:rel,t:`pH ${fmt(num(s.r.ph),1)}, sous le seuil de ${fmt(num(p.phmin),1)} : contrôlez l’odeur et l’aspect, et demandez l’avis du fournisseur (traitement ou vidange).`});
+  if(s.phHigh)A.push({p:2,lvl:'warn',m:nm,btn:rel,t:`pH ${fmt(num(s.r.ph),1)}, au-dessus de ${fmt(num(p.phmax),1)} : vérifiez la concentration et l’eau d’appoint.`});
+  const la=s.la;if(la&&(la.aspect||[]).length&&C.days(la.date,today())<=14)A.push({p:2,lvl:'warn',m:nm,btn:rel,t:`${la.aspect.join(', ')} signalé le ${frDate(la.date)} : vérifiez le bain.`});
+  if(s.late)A.push({p:2,lvl:'warn',m:nm,btn:rel,t:la?`Relevé en retard : le dernier date de ${s.age} j (un tous les ${num(m.freq)||7} j).`:'Aucun relevé : faites un premier relevé.'});
+  if(!m.matiere)A.push({p:3,lvl:'info',m:nm,btn:ed,t:'Matière non précisée : la plage générale du produit s’applique.'});
+  if(!(V>0))A.push({p:3,lvl:'info',m:nm,btn:ed,t:'Capacité du bac à renseigner pour doser les appoints.'})});
+  {const lb=pref('lastBackup'),n=Object.values(S.rel).reduce((t,a)=>t+a.length,0);
+   if(n&&(!lb||C.days(lb,today())>30))A.push({p:3,lvl:'info',m:'Données',btn:'<a class="btn ghost sm" href="#reglages">Sauvegarder</a>',t:lb?`Dernière sauvegarde le ${frDate(lb)} : enregistrez-en une nouvelle, les relevés ne sont que sur ce téléphone.`:'Aucune sauvegarde : les relevés ne sont que sur ce téléphone, enregistrez-en une.'})}
+  return A.sort((a,b)=>a.p-b.p)}
+function drawCardCharts(){if(view!=='atelier')return;$$('#cards [data-chart]').forEach(el=>{const m=getM(el.dataset.chart);if(m)chart(el,relOf(m.id),'conc',r=>rRange(r,m),'concentration',false,true)})}
+const ro3=new ResizeObserver(()=>drawCardCharts());ro3.observe($('#cards'));
+
+/* ---------- Vue Machine ---------- */
+let openM='';
+function drawMachine(){const m=getM(openM);if(!m){go('atelier');return}const p=getP(m.produit),s=state(m),R=relOf(m.id);
+  const from=new Date();from.setDate(from.getDate()-30);const f30=from.toISOString().slice(0,10),R30=R.filter(r=>r.date>=f30);
+  const st=C.stats(R30,r=>rRange(r,m),num(m.bac)),age=m.bain?C.days(m.bain,today()):NaN;
+  $('#mdet').innerHTML=`<div class="row"><button class="btn ghost sm" data-back>← Atelier</button></div>
+   <div class="row" style="margin-top:12px"><h2>${esc(m.nom)}</h2><button class="btn ghost sm" data-editm="${esc(m.id)}">Modifier</button><button class="btn sm" data-go-rel="${esc(m.id)}">+ Relevé</button></div>
+   <p class="desc" style="margin:6px 0 0">${esc(p?p.nom+(p.fournisseur?' ('+p.fournisseur+')':''):'Produit à choisir')}${isFinite(factorOf(m))?' · facteur '+esc(fmt(factorOf(m),2)):''} · matière : ${esc(m.matiere?matName(m.matiere):'à préciser')}${(()=>{const g=range(m);return isFinite(g[0])&&isFinite(g[1])?' · plage '+esc(fmt(g[0]))+' – '+esc(fmt(g[1]))+' % ('+esc(srcTxt(g,m.matiere))+')':''})()}${isFinite(num(m.bac))?' · bac de '+esc(fmt(num(m.bac),0))+' L':''}${isFinite(age)?' · bain en service depuis le '+esc(frDate(m.bain))+' ('+age+' j)':''}</p>
+   <div class="grid2" style="margin-top:14px"><div><div class="bigrow"><span class="big ${s.lvl==='ok'?'ok':s.lvl==='na'?'':'out'}">${esc(fmt(s.r?num(s.r.conc):NaN,1))}</span><span class="unit">%</span></div>${gauge(s.r?num(s.r.conc):NaN,s.lo,s.hi)}</div>
+   <div class="stats" style="margin-top:0"><div><small>Moyenne 30 j</small><b>${esc(fmt(st.mean,1))} %</b></div><div><small>Dans la plage (30 j)</small><b>${esc(fmt(st.inPct,0))} %</b></div><div><small>Concentré ajouté (30 j)</small><b>${esc(fmt(st.conc,1))} L</b></div><div><small>pH moyen (30 j)</small><b>${esc(fmt(st.ph,1))}</b></div></div></div>
+   <h3 class="sec">Concentration (%)</h3><div class="fig" id="ch-c"></div>
+   <h3 class="sec">pH</h3><div class="fig sm" id="ch-p"></div>
+   <p class="note">La zone verte suit la plage visée de la matière usinée à chaque relevé. Les traits pointillés marquent les vidanges, les points orange sont hors plage.</p>
+   <h3 class="sec">Relevés</h3>${R.length?`<div class="scroll"><table class="t"><thead><tr><th>Date</th><th style="text-align:left">Matière</th><th>°Brix</th><th>× facteur</th><th>Conc. %</th><th>Plage %</th><th>pH</th><th>Concentré L</th><th>Eau L</th><th>Aspect</th><th>Observation</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr data-rel="${esc(r.id)}" title="Modifier"><td>${esc(frDate(r.date))}${r.type==='vidange'?' · vidange':''}</td><td class="l">${esc(matName(r.matiere)||'—')}</td><td>${esc(fmt(num(r.brix),1))}</td><td>${esc(fmt(num(r.facteur),2))}</td><td>${esc(fmt(num(r.conc),1))}</td><td>${(()=>{const g=rRange(r,m);return isFinite(g[0])&&isFinite(g[1])?esc(fmt(g[0]))+' – '+esc(fmt(g[1])):'—'})()}</td><td>${esc(fmt(num(r.ph),1))}</td><td>${esc(fmt(num(r.concAjout),1))}</td><td>${esc(fmt(num(r.eauAjout),0))}</td><td class="l">${esc((r.aspect||[]).join(', '))}</td><td class="l">${esc([r.note,r.operateur].filter(Boolean).join(' — '))}</td></tr>`).join('')}</tbody></table></div><p class="note">Touchez une ligne pour la corriger ou la supprimer.</p>`:'<div class="empty">Aucun relevé pour cette machine.</div>'}`;
+  drawCharts()}
+function drawCharts(){if(view!=='machine')return;const m=getM(openM);if(!m)return;const R=relOf(m.id),p=getP(m.produit)||{};
+  const a=$('#ch-c'),b=$('#ch-p');if(a)chart(a,R,'conc',r=>rRange(r,m),'concentration',false);if(b)chart(b,R,'ph',()=>[num(p.phmin),num(p.phmax)],'pH',true)}
+const ro2=new ResizeObserver(()=>drawCharts());ro2.observe($('#mdet'));
+
+/* ---------- Vue Relevé ---------- */
+let rM=pref('rm')||'',rType='releve';
+const ra=$('#r-asp');ra.innerHTML=ASPECTS.map((a,i)=>`<label><input type="checkbox" value="${esc(a)}" id="asp${i}">${esc(a)}</label>`).join('');
+function drawReleve(keep){if(!getM(rM))rM=S.machines[0]?S.machines[0].id:'';
+  $('#rmach').innerHTML=S.machines.map(m=>`<button type="button" class="chip${m.id===rM?' on':''}" data-rm="${esc(m.id)}">${esc(m.nom)}</button>`).join('')||'<span class="note">Ajoutez d’abord une machine dans Réglages.</span>';
+  $$('#rtype button').forEach(b=>b.classList.toggle('on',b.dataset.t===rType));
+  {const m=getM(rM),sel=$('#r-mat'),cur=keep&&sel.value?sel.value:(m&&m.matiere)||'';sel.innerHTML='<option value="">À préciser</option>'+MATS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('');sel.value=cur}
+  if(!keep){$('#r-date').value=today();const m=getM(rM),[lo,hi]=rangeFor(m,$('#r-mat').value);
+    $('#a-v').value='';$('#a-v').placeholder=m&&isFinite(num(m.bac))?'vide = bac plein ('+fmt(num(m.bac),0)+' L) − appoint':'';
+    $('#a-c').value=isFinite(lo)&&isFinite(hi)?String(Math.round((lo+hi)/2*10)/10).replace('.',','):'';
+    if(!$('#r-op').value)$('#r-op').value=pref('op')||''}
+  live()}
+function live(){const m=getM(rM),f=factorOf(m),b=num($('#r-brix').value),mat=$('#r-mat').value,g=rangeFor(m,mat),[lo,hi]=g,p=getP(m&&m.produit);let h='';
+  const rg=isFinite(lo)&&isFinite(hi)?`<div class="src" style="margin-top:6px">Plage visée : ${esc(fmt(lo))} – ${esc(fmt(hi))} % (${esc(srcTxt(g,mat))})${mat?'':' · précisez la matière pour adapter la plage'}</div>`:'<div class="src" style="margin-top:6px">Plage à définir dans Réglages.</div>';
+  if(!m)h='<span class="note">Choisissez une machine.</span>';
+  else if(!isFinite(f))h=`<div class="w warn">Facteur réfractomètre du produit à renseigner dans Réglages.</div>`;
+  else if(!isFinite(b))h=`<span class="note">Saisissez la lecture : concentration = °Brix × ${esc(fmt(f,2))} (${esc(p.nom)}).</span>`+rg;
+  else{const c=b*f,lv=isFinite(lo)&&c<lo?'bas':isFinite(hi)&&c>hi?'haut':'ok';
+    h=`<div class="src">${esc(fmt(b,1))} °Brix × ${esc(fmt(f,2))} (${esc(p.nom)}) =</div><div class="bigrow"><span class="big ${lv==='ok'?'ok':'out'}">${esc(fmt(c,1))}</span><span class="unit">%</span><span class="tag ${LV[lv][0]}" style="margin-left:6px">${LV[lv][1]}</span></div>${gauge(c,lo,hi)}${rg}
+     ${lv==='bas'?'<div class="w warn" style="margin-top:8px">Trop faible : risque de corrosion, d’usure d’outil et de développement bactérien. Prévoir un appoint enrichi.</div>':lv==='haut'?'<div class="w warn" style="margin-top:8px">Trop forte : risque de mousse, d’irritation de la peau et surconsommation. Compléter avec de l’eau.</div>':''}`;
+    if(!$('#a-c').value&&isFinite(lo)&&isFinite(hi))$('#a-c').value=String(Math.round((lo+hi)/2*10)/10).replace('.',',')}
+  $('#rlive').innerHTML=h;sug()}
+function sug(){const m=getM(rM),f=factorOf(m),c1=num($('#r-brix').value)*f,va=num($('#a-va').value),c2=num($('#a-c').value),el=$('#a-sug');let V=num($('#a-v').value),est=false;
+  if(!isFinite(V)&&m&&num(m.bac)>0&&va>0&&va<num(m.bac)){V=num(m.bac)-va;est=true}
+  if(!(isFinite(c1)&&V>=0&&va>0&&c2>0&&c2<100)){el.innerHTML='<span class="note">Renseignez la lecture et le volume à ajouter pour obtenir le dosage.</span>';return}
+  const r=C.appoint(V,c1,va,c2);el.innerHTML=`${est?`<div class="note">Volume actuel estimé : ${esc(fmt(V,0))} L (bac plein moins l’appoint).</div>`:''}<div><b>${esc(fmt(r.conc,1))} L</b> de concentré + <b>${esc(fmt(r.water,1))} L</b> d’eau → ${esc(fmt(r.final,1))} %</div>${r.cas==='eau'?'<div class="note">Bac trop concentré : eau seule.</div>':r.cas==='trop'?'<div class="note">Cible inatteignable avec ce volume.</div>':''}<button type="button" class="btn ghost sm" id="a-use" style="margin-top:6px">Reprendre ces quantités</button>`;
+  $('#a-use').addEventListener('click',()=>{$('#r-ca').value=String(Math.round(r.conc*10)/10).replace('.',',');$('#r-ea').value=String(Math.round(r.water*10)/10).replace('.',',')})}
+$('#rmach').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;rM=b.dataset.rm;pref('rm',rM);$('#a-c').value='';drawReleve()});
+$('#r-mat').addEventListener('change',()=>{const g=rangeFor(getM(rM),$('#r-mat').value);$('#a-c').value=isFinite(g[0])&&isFinite(g[1])?String(Math.round((g[0]+g[1])/2*10)/10).replace('.',','):'';live()});
+$('#rtype').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;rType=b.dataset.t;drawReleve(true)});
+['#r-brix'].forEach(s=>$(s).addEventListener('input',live));['#a-v','#a-va','#a-c'].forEach(s=>$(s).addEventListener('input',sug));
+$('#rform').addEventListener('submit',e=>{e.preventDefault();const m=getM(rM);if(!m){toast('Choisissez une machine');return}
+  const b=num($('#r-brix').value),f=factorOf(m),ca=num($('#r-ca').value),ea=num($('#r-ea').value),ph=num($('#r-ph').value);
+  if(!isFinite(b)&&!isFinite(ca)&&!isFinite(ea)&&rType!=='vidange'){toast('Saisissez au moins une lecture ou un appoint');return}
+  const mat=$('#r-mat').value,g=rangeFor(m,mat);
+  const r={id:uid(),cree:new Date().toISOString(),date:$('#r-date').value||today(),type:rType,produit:m.produit||'',matiere:mat,cmin:isFinite(g[0])?g[0]:'',cmax:isFinite(g[1])?g[1]:'',brix:isFinite(b)?b:'',facteur:isFinite(f)?f:'',conc:isFinite(b)&&isFinite(f)?Math.round(b*f*100)/100:'',ph:isFinite(ph)?ph:'',concAjout:isFinite(ca)?ca:'',eauAjout:isFinite(ea)?ea:'',aspect:$$('#r-asp input:checked').map(i=>i.value),operateur:$('#r-op').value.trim(),note:$('#r-note').value.trim()};
+  (S.rel[m.id]=S.rel[m.id]||[]).push(r);pref('op',r.operateur);
+  if(rType==='vidange'||(mat&&mat!==m.matiere)){if(rType==='vidange')m.bain=r.date;if(mat)m.matiere=mat;commit('suivi/machines')}
+  commit('releves/'+m.id);
+  ['#r-brix','#r-ph','#a-va','#r-ca','#r-ea','#r-note'].forEach(s=>$(s).value='');$$('#r-asp input').forEach(i=>i.checked=false);rType='releve';
+  toast('Relevé enregistré : '+(r.conc!==''?fmt(r.conc,1)+' %':'appoint noté'));location.hash='atelier';go('atelier')});
+
+/* ---------- Vue Analyse ---------- */
+const PAL=['#2f6bff','#e8841a','#12a58a','#a855c8','#e0475f','#7d8f12','#1aa3c9','#c2185b'];
+let sortK=pref('sortK')||'date',sortD=pref('sortD')||'desc',shown=50,AN=null;
+function period(){const v=$('#f-per').value,to=v==='perso'?($('#f-to').value||today()):today();let fr='';
+  if(v==='perso')fr=$('#f-from').value||'';else if(v!=='all')fr=dayOff(-(+v-1));
+  return{fr,to,n:fr?C.days(fr,to)+1:NaN}}
+function frows(fr,to){const fm=$('#f-m').value,fp=$('#f-p').value,ft=$('#f-mat').value,o=[];
+  S.machines.forEach(m=>{if(fm&&m.id!==fm)return;(S.rel[m.id]||[]).forEach(r=>{if(!r.date||(fr&&r.date<fr)||(to&&r.date>to))return;const pid=r.produit||m.produit||'';if(fp&&pid!==fp)return;if(ft&&(r.matiere||'')!==ft)return;o.push({r,m,pid})})});
+  return o}
+function statsOf(X,weeks){const MX=new Map(X.map(x=>[x.r,x])),st=C.stats(X.map(x=>x.r),r=>{const x=MX.get(r);return rRange(x.r,x.m)},NaN);if(weeks>0)st.perWeek=st.conc/weeks;return st}
+function fillF(sel,opts,all,key){const v=sel.value||pref(key)||'';sel.innerHTML=`<option value="">${esc(all)}</option>`+opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===v)?v:''}
+function drawAnalyse(){
+  if(!$('#f-per').dataset.init){$('#f-per').value=pref('fper')||'90';$('#f-per').dataset.init='1'}
+  fillF($('#f-m'),S.machines.map(m=>[m.id,m.nom]),'Toutes','fm');fillF($('#f-p'),S.produits.map(p=>[p.id,p.nom]),'Tous','fp');fillF($('#f-mat'),MATS,'Toutes','fmat');
+  const perso=$('#f-per').value==='perso';$('#f-from-l').hidden=!perso;$('#f-to-l').hidden=!perso;
+  const P=period(),X=frows(P.fr,P.to),C1=X.filter(x=>isFinite(num(x.r.conc)));
+  const span=(()=>{const d=X.map(x=>x.r.date).sort();return d.length>1?C.days(d[0],d[d.length-1])+1:NaN})(),weeks=(isFinite(P.n)?P.n:span)/7;
+  const st=statsOf(X,weeks);let pv=null;if(isFinite(P.n)){const Xp=frows(addDays(P.fr,-P.n),addDays(P.fr,-1));if(Xp.length)pv=statsOf(Xp,P.n/7)}
+  const vs=(a,b,u,d)=>Number.isFinite(a)&&Number.isFinite(b)?`${a-b>0?'▲':a-b<0?'▼':'='} ${sg(a-b,d)}${u} par rapport à la période précédente`:'';
+  const ms=new Set(X.map(x=>x.m.id)).size,ip=st.inPct;
+  $('#a-kpis').innerHTML=kpi('Relevés',String(st.nc),'',`${ms} machine${ms>1?'s':''}`)
+   +kpi('Dans la plage',isFinite(ip)?fmt(ip,0)+' %':'—',!isFinite(ip)?'':ip>=80?'ok':ip>=50?'warn':'bad',vs(ip,pv&&pv.inPct,' pt',0)||'part des relevés dans leur plage')
+   +kpi('Concentration moyenne',isFinite(st.mean)?fmt(st.mean,1)+' %':'—','',isFinite(st.sd)?`écart-type ${fmt(st.sd,2)} · ${fmt(st.min,1)} à ${fmt(st.max,1)} %`:'')
+   +kpi('Concentré ajouté',fmt(st.conc,1)+' L','',(isFinite(st.perWeek)?fmt(st.perWeek,1)+' L par semaine':'')+(pv&&isFinite(pv.perWeek)&&isFinite(st.perWeek)?' · '+vs(st.perWeek,pv.perWeek,' L',1).replace(' par rapport à la période précédente',' vs avant'):''))
+   +kpi('pH moyen',isFinite(st.ph)?fmt(st.ph,1):'—','',isFinite(st.phMin)?'mini '+fmt(st.phMin,1):'');
+  // Courbes par machine
+  const byM=new Map();C1.slice().sort((a,b)=>a.r.date.localeCompare(b.r.date)||String(a.r.cree||'').localeCompare(String(b.r.cree||''))).forEach(x=>{if(!byM.has(x.m.id))byM.set(x.m.id,[]);byM.get(x.m.id).push(x)});
+  const series=[...byM].map(([id,L],i)=>({name:L[0].m.nom,color:PAL[S.machines.findIndex(m=>m.id===id)%PAL.length],pts:L.map(x=>{const b=rRange(x.r,x.m),v=num(x.r.conc),ok=isFinite(b[0])&&isFinite(b[1]);return{d:x.r.date,v,b:ok?b:null,out:ok&&(v<b[0]||v>b[1]),vid:x.r.type==='vidange',tip:`${x.m.nom} · ${frDate(x.r.date)} · ${fmt(v,1)} %`+(ok?` (plage ${fmt(b[0])}–${fmt(b[1])})`:'')+(x.r.matiere?' · '+matName(x.r.matiere):'')}})}));
+  $('#a-leg').innerHTML=series.length>1?series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
+  $('#a-ch1n').textContent=series.length===1?'La zone verte suit la plage de la matière usinée à chaque relevé. Touchez un point pour voir sa valeur.':series.length?'Les points cerclés d’orange sont hors de leur plage. Choisissez une machine pour voir sa plage. Touchez un point pour voir sa valeur.':'';
+  // Appoints par semaine ou par mois
+  const B=(()=>{if(!X.length)return[];const d=X.map(x=>x.r.date).sort(),start=P.fr||d[0],end=P.to,monthly=C.days(start,end)>26*7,m=new Map();
+    let cur=monthly?start.slice(0,7)+'-01':mondayOf(start);while(cur<=end){m.set(monthly?cur.slice(0,7):cur,0);if(monthly){const t=new Date(cur+'T12:00:00');t.setMonth(t.getMonth()+1);cur=iso(t)}else cur=addDays(cur,7)}
+    X.forEach(x=>{const v=num(x.r.concAjout);if(!(v>0))return;const k=monthly?x.r.date.slice(0,7):mondayOf(x.r.date);if(m.has(k))m.set(k,m.get(k)+v)});
+    $('#a-ch2t').textContent=monthly?'Concentré ajouté par mois (L)':'Concentré ajouté par semaine (L)';
+    return[...m].map(([k,v])=>({v,label:monthly?MOIS[+k.slice(5,7)-1]:frDate(k).slice(0,5),tip:(monthly?MOIS[+k.slice(5,7)-1]+' '+k.slice(0,4):'Semaine du '+frDate(k))+' : '+fmt(v,1)+' L'}))})();
+  AN={series,B};drawAnalyseCharts();
+  // Part dans la plage par machine
+  const hb=[...byM].map(([id,L])=>{const ok=L.filter(x=>{const b=rRange(x.r,x.m);return isFinite(b[0])&&isFinite(b[1])}),bas=ok.filter(x=>num(x.r.conc)<rRange(x.r,x.m)[0]).length,haut=ok.filter(x=>num(x.r.conc)>rRange(x.r,x.m)[1]).length,pc=ok.length?(ok.length-bas-haut)/ok.length*100:NaN;
+    return `<div class="hb"><span>${esc(L[0].m.nom)}</span><div class="meter"><i style="width:${isFinite(pc)?pc:0}%;background:var(${pc>=80?'--ok':pc>=50?'--warn':'--bad'})"></i></div><b>${esc(fmt(pc,0))} %</b></div><div class="hbs">${L.length} relevé${L.length>1?'s':''} · ${bas} trop faible${bas>1?'s':''} · ${haut} trop fort${haut>1?'s':''}</div>`}).join('');
+  $('#a-bars').innerHTML=hb||'<div class="empty" style="margin-top:10px">Aucun relevé sur cette sélection.</div>';
+  drawTable(X);$('#ebody').innerHTML=compareHTML(X,P);
+  const cp=$('#e-copy');if(cp)cp.addEventListener('click',()=>copyCompare(X,P));
+  ['fper','fm','fp','fmat'].forEach((k,i)=>pref(k,[$('#f-per'),$('#f-m'),$('#f-p'),$('#f-mat')][i].value))}
+function drawAnalyseCharts(){if(view!=='analyse'||!AN)return;plot($('#a-ch1'),AN.series);bars($('#a-ch2'),AN.B)}
+function plot(el,series){const W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  if(!series.length){el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mut)">Aucun relevé sur cette sélection</text></svg>`;return}
+  const one=series.length===1,all=series.flatMap(s=>s.pts),v=all.map(p=>p.v);if(one)all.forEach(p=>{if(p.b)v.push(p.b[0],p.b[1])});
+  let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1){lo-=.5;hi+=.5}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+  const tm=d=>new Date(d+'T12:00:00').getTime(),ts=all.map(p=>tm(p.d)),t0=Math.min(...ts),t1=Math.max(...ts),l=42,r=14,tp=12,bt=26;
+  const X=d=>t1>t0?l+(W-l-r)*(tm(d)-t0)/(t1-t0):l+(W-l-r)/2,Y=x=>tp+(H-tp-bt)*(1-(x-lo)/(hi-lo));let g='';
+  if(one){const P=series[0].pts;P.forEach((p,i)=>{if(!p.b)return;const x0=P.length>1?(i===0?l:X(p.d)):l,x1=i<P.length-1?X(P[i+1].d):W-r;if(x1-x0<1)return;g+=`<rect x="${x0}" y="${Y(p.b[1])}" width="${x1-x0}" height="${Math.max(0,Y(p.b[0])-Y(p.b[1]))}" fill="var(--ok)" opacity=".18"/>`})}
+  const mid=(lo+hi)/2;[lo+pd,mid,hi-pd].forEach(x=>{g+=`<line x1="${l}" x2="${W-r}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${l-6}" y="${Y(x)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(fmt(x,1))}</text>`});
+  series.forEach(s=>{s.pts.filter(p=>p.vid).forEach(p=>{g+=`<line x1="${X(p.d)}" x2="${X(p.d)}" y1="${tp}" y2="${H-bt}" stroke="var(--mut)" stroke-dasharray="3 4"/>`});
+    const c=one?'var(--acc)':s.color;if(s.pts.length>1)g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(p=>X(p.d)+','+Y(p.v)).join(' ')}"/>`;
+    g+=s.pts.map(p=>one?`<circle cx="${X(p.d)}" cy="${Y(p.v)}" r="4.5" fill="${p.out?'var(--warn)':c}"/>`:`<circle cx="${X(p.d)}" cy="${Y(p.v)}" r="${p.out?5.5:4}" fill="${c}" ${p.out?'stroke="var(--warn)" stroke-width="3"':''}/>`).join('')});
+  series.forEach(s=>{g+=s.pts.map(p=>`<circle class="hit" cx="${X(p.d)}" cy="${Y(p.v)}" r="13" fill="transparent" data-tip="${esc(p.tip)}"/>`).join('')});
+  g+=`<text x="${l}" y="${H-7}" font-size="13" fill="var(--mut)">${esc(frDate(new Date(t0).toISOString().slice(0,10)))}</text>${t1>t0?`<text x="${W-r}" y="${H-7}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(frDate(new Date(t1).toISOString().slice(0,10)))}</text>`:''}`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Concentration par machine dans le temps">${g}</svg>`}
+function bars(el,B){const W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  if(!B.some(b=>b.v>0)){el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mut)">Aucun appoint noté sur la période</text></svg>`;return}
+  const l=38,r=10,tp=20,bt=24,mx=Math.max(...B.map(b=>b.v)),bw=(W-l-r)/B.length,w=Math.max(3,Math.min(bw*.7,40)),Y=v=>tp+(H-tp-bt)*(1-v/mx),step=Math.max(1,Math.ceil(B.length/Math.max(1,Math.floor((W-l-r)/52))));
+  let g=`<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(mx)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(fmt(mx,1))}</text><text x="${l-6}" y="${Y(0)+4}" text-anchor="end" font-size="13" fill="var(--mut)">0</text>`;
+  B.forEach((b,i)=>{const cx=l+bw*(i+.5),y=Y(b.v);if(b.v>0)g+=`<rect x="${cx-w/2}" y="${y}" width="${w}" height="${Math.max(1,Y(0)-y)}" rx="3" fill="var(--acc)"/>`;
+    if(bw>=34&&b.v>0)g+=`<text x="${cx}" y="${y-5}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(fmt(b.v,1))}</text>`;
+    if(i%step===0)g+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="13" fill="var(--mut)">${esc(b.label)}</text>`;
+    g+=`<rect class="hit" x="${cx-bw/2}" y="${tp}" width="${bw}" height="${H-tp-bt}" fill="transparent" data-tip="${esc(b.tip)}" data-tx="${cx}" data-ty="${y}"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Concentré ajouté par période">${g}</svg>`}
+const TCOLS=[['date','Date'],['m','Machine'],['mat','Matière'],['brix','°Brix'],['fac','Facteur'],['conc','Conc. %'],['plage','Plage %'],['st','Statut'],['ph','pH'],['ca','Concentré L'],['ea','Eau L'],['asp','Aspect'],['obs','Observation']];
+function drawTable(X){const rows=X.map(x=>{const r=x.r,b=rRange(r,x.m),ok=isFinite(b[0])&&isFinite(b[1]),c=num(r.conc),stt=!isFinite(c)?'':!ok?'—':c<b[0]?'Trop faible':c>b[1]?'Trop forte':'Dans la plage';
+    return{x,date:r.date,m:x.m.nom,mat:matName(r.matiere)||'—',brix:num(r.brix),fac:num(r.facteur),conc:c,plage:ok?b[0]:NaN,pl:ok?fmt(b[0])+' – '+fmt(b[1]):'—',st:stt,ph:num(r.ph),ca:num(r.concAjout),ea:num(r.eauAjout),asp:(r.aspect||[]).join(', '),obs:[r.type==='vidange'?'Vidange':'',r.note,r.operateur].filter(Boolean).join(' — ')}});
+  rows.sort((a,b)=>{const A=a[sortK],Bv=b[sortK];let c;if(typeof A==='number'||typeof Bv==='number'){const x=isFinite(A)?A:-Infinity,y=isFinite(Bv)?Bv:-Infinity;c=x-y}else c=String(A).localeCompare(String(Bv),'fr',{numeric:true});return sortD==='asc'?c:-c});
+  if(!rows.length){$('#a-table').innerHTML='<div class="empty" style="margin-top:10px">Aucun relevé sur cette sélection.</div>';return}
+  const n=Math.min(shown,rows.length);
+  $('#a-table').innerHTML=`<div class="scroll"><table class="t"><thead><tr>${TCOLS.map(([k,l])=>`<th data-sort="${k}" aria-sort="${sortK===k?(sortD==='asc'?'ascending':'descending'):'none'}"${['m','mat','st','asp','obs'].includes(k)?' style="text-align:left"':''}>${esc(l)}${sortK===k?(sortD==='asc'?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
+   ${rows.slice(0,n).map(o=>`<tr data-rel="${esc(o.x.r.id)}" data-m="${esc(o.x.m.id)}" title="Modifier"><td>${esc(frDate(o.date))}</td><td class="l">${esc(o.m)}</td><td class="l">${esc(o.mat)}</td><td>${esc(fmt(o.brix,1))}</td><td>${esc(fmt(o.fac,2))}</td><td>${esc(fmt(o.conc,1))}</td><td>${esc(o.pl)}</td><td class="l">${o.st&&o.st!=='—'?`<span class="tag ${o.st==='Dans la plage'?'ok':'warn'}">${esc(o.st)}</span>`:esc(o.st)}</td><td>${esc(fmt(o.ph,1))}</td><td>${esc(fmt(o.ca,1))}</td><td>${esc(fmt(o.ea,0))}</td><td class="l">${esc(o.asp)}</td><td class="l">${esc(o.obs)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:8px"><span class="note">${n} relevé${n>1?'s':''} affiché${n>1?'s':''} sur ${rows.length}. Touchez un en-tête pour trier, une ligne pour la corriger.</span>${rows.length>n?'<button class="btn ghost sm" id="t-more">Afficher plus</button>':''}</div>`;
+  const mb=$('#t-more');if(mb)mb.addEventListener('click',()=>{shown+=50;drawTable(X)})}
+$('#a-table').addEventListener('click',e=>{const th=e.target.closest('th[data-sort]');if(!th)return;const k=th.dataset.sort;if(sortK===k)sortD=sortD==='asc'?'desc':'asc';else{sortK=k;sortD=['date','conc','ca','brix','ph'].includes(k)?'desc':'asc'}pref('sortK',sortK);pref('sortD',sortD);drawAnalyse()});
+function prodRows(X){const pids=[...new Set(X.map(x=>x.pid))];
+  return pids.map(pid=>{const Y=X.filter(x=>x.pid===pid),ms=[...new Set(Y.map(x=>x.m.id))],st=statsOf(Y,NaN);
+    const per=ms.map(id=>{const m=getM(id),Ym=Y.filter(x=>x.m.id===id);return C.stats(Ym.map(x=>x.r),r=>rRange(r,m),num(m.bac))}),p1=per.map(s=>s.per100).filter(isFinite);st.per100=p1.length?C.mean(p1):NaN;
+    return{name:(getP(pid)||{}).nom||'Produit non renseigné',ms:ms.map(id=>getM(id).nom),st}})}
+function compareHTML(X,P){if(!X.length)return'<div class="empty" style="margin-top:10px">Aucun relevé sur cette sélection.</div>';
+  const R=prodRows(X),mx=Math.max(...R.map(x=>x.st.perWeek).filter(isFinite),.001);
+  const g={};X.forEach(x=>{const k=x.pid+'|'+(x.r.matiere||'');(g[k]=g[k]||[]).push(x)});
+  return `<div class="scroll"><table class="t"><thead><tr><th>Produit</th><th>Relevés</th><th>Conc. moyenne</th><th>Écart-type</th><th>Dans la plage</th><th>pH moyen</th><th>Concentré ajouté</th><th>Par semaine</th><th>Pour 100 L de bac / sem.</th><th>Anomalies d’aspect</th></tr></thead><tbody>
+   ${R.map(x=>`<tr><td class="l"><b>${esc(x.name)}</b><div class="sub">${esc(x.ms.join(', '))}</div></td><td>${x.st.nc}</td><td>${esc(fmt(x.st.mean,1))} %</td><td>${esc(fmt(x.st.sd,2))}</td><td>${esc(fmt(x.st.inPct,0))} %<div class="meter"><i style="width:${isFinite(x.st.inPct)?x.st.inPct:0}%"></i></div></td><td>${esc(fmt(x.st.ph,1))}</td><td>${esc(fmt(x.st.conc,1))} L</td><td>${esc(fmt(x.st.perWeek,2))} L<div class="meter"><i style="width:${isFinite(x.st.perWeek)?x.st.perWeek/mx*100:0}%;background:var(--acc)"></i></div></td><td>${esc(fmt(x.st.per100,2))} L</td><td>${x.st.obs}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Par semaine : concentré noté dans les appoints, entre le premier et le dernier relevé de chaque produit. Un écart-type faible indique un bain stable.</p>
+   <h3 class="panel" style="margin-top:16px">Par produit et par matière</h3>
+   <div class="scroll"><table class="t"><thead><tr><th>Produit</th><th style="text-align:left">Matière</th><th>Relevés</th><th>Conc. moyenne</th><th>Dans la plage</th><th>pH moyen</th></tr></thead><tbody>
+   ${Object.keys(g).sort().map(k=>{const Y=g[k],st=statsOf(Y,NaN),[pid,mt]=k.split('|');return `<tr><td>${esc((getP(pid)||{}).nom||'—')}</td><td class="l">${esc(matName(mt)||'Non précisée')}</td><td>${st.nc}</td><td>${esc(fmt(st.mean,1))} %</td><td>${esc(fmt(st.inPct,0))} %</td><td>${esc(fmt(st.ph,1))}</td></tr>`}).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" id="e-copy">Copier le tableau (Word, Excel)</button></div>`}
+async function copyCompare(X,P){const R=prodRows(X),L=[['Produit','Machines','Relevés','Conc. moyenne %','Écart-type','Dans la plage %','pH moyen','Concentré ajouté L','L/semaine','L/sem. pour 100 L'].join('\t')].concat(R.map(x=>[x.name,x.ms.join(', '),x.st.nc,fmt(x.st.mean,1),fmt(x.st.sd,2),fmt(x.st.inPct,0),fmt(x.st.ph,1),fmt(x.st.conc,1),fmt(x.st.perWeek,2),fmt(x.st.per100,2)].join('\t')));
+  try{await navigator.clipboard.writeText(`Période : ${P.fr?'du '+frDate(P.fr)+' ':'depuis le début '}au ${frDate(P.to)}\n`+L.join('\n'));toast('Tableau copié : collez-le dans Word ou Excel')}catch(e){toast('Copie refusée par le navigateur')}}
+['#f-per','#f-from','#f-to','#f-m','#f-p','#f-mat'].forEach(s=>$(s).addEventListener('change',()=>{shown=50;drawAnalyse()}));
+const ro4=new ResizeObserver(()=>drawAnalyseCharts());ro4.observe($('#v-analyse'));
+/* Infobulles : toucher un point ou une barre */
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-tip]');$$('.tip').forEach(t=>t.remove());if(!h)return;const fig=h.closest('.fig');if(!fig)return;
+  const x=+(h.dataset.tx||h.getAttribute('cx')),y=+(h.dataset.ty||h.getAttribute('cy')),t=document.createElement('div');t.className='tip';t.textContent=h.dataset.tip;fig.appendChild(t);
+  const tw=t.offsetWidth,fw=fig.clientWidth;t.style.left=(tw+8>=fw?fw/2:Math.max(tw/2+4,Math.min(fw-tw/2-4,x)))+'px';t.style.top=Math.max(t.offsetHeight+16,y)+'px'});
+
+/* ---------- Vue Réglages et données ---------- */
+function drawReglages(){
+  $('#lmach').innerHTML=S.machines.map(m=>{const p=getP(m.produit),[lo,hi]=range(m);return `<div class="item"><div class="h"><b>${esc(m.nom)}</b><span class="tag">${esc(p?p.nom:'Produit à choisir')}</span></div><span class="sub">${[m.matiere?matName(m.matiere):'Matière à préciser',isFinite(num(m.bac))?'Bac '+fmt(num(m.bac),0)+' L':'Bac à renseigner',isFinite(lo)&&isFinite(hi)?'plage '+fmt(lo)+' – '+fmt(hi)+' %':'plage à définir','relevé tous les '+(num(m.freq)||7)+' j',m.bain?'bain depuis le '+frDate(m.bain):''].filter(Boolean).map(esc).join(' · ')}</span><div class="row"><button class="btn ghost sm" data-editm="${esc(m.id)}">Modifier</button></div></div>`}).join('')||'<div class="empty">Aucune machine.</div>';
+  $('#lprod').innerHTML=S.produits.map(p=>`<div class="item"><div class="h"><b>${esc(p.nom)}</b><span class="tag">${isFinite(num(p.facteur))?'facteur '+esc(fmt(num(p.facteur),2)):'facteur à renseigner'}</span></div><span class="sub">${esc([p.fournisseur,isFinite(num(p.cmin))&&isFinite(num(p.cmax))?'conseillé '+fmt(num(p.cmin))+' – '+fmt(num(p.cmax))+' %':'',isFinite(num(p.phmin))?'pH mini '+fmt(num(p.phmin),1):'',isFinite(num(p.phmax))?'pH maxi '+fmt(num(p.phmax),1):''].filter(Boolean).join(' · '))}</span>${p.plages&&Object.keys(p.plages).length?`<span class="sub">${MATS.filter(x=>p.plages[x[0]]).map(x=>`${esc(x[1])} <b>${esc(fmt(p.plages[x[0]][0]))} – ${esc(fmt(p.plages[x[0]][1]))} %</b>`).join(' · ')}</span>`:''}${p.notes?`<span class="sub">${esc(p.notes)}</span>`:''}<div class="row"><button class="btn ghost sm" data-editp="${esc(p.id)}">Modifier</button></div></div>`).join('')||'<div class="empty">Aucun produit.</div>';
+  const n=Object.values(S.rel).reduce((s,a)=>s+a.length,0);
+  const lb=pref('lastBackup');
+  $('#st-info').textContent=`Les données restent sur ce téléphone, sans connexion ni compte. ${S.machines.length} machine(s), ${S.produits.length} produit(s), ${n} relevé(s). `+(lb?`Dernière sauvegarde le ${frDate(lb)}.`:'Aucune sauvegarde pour l’instant : enregistrez-en une régulièrement, elle sert aussi à passer sur un autre téléphone.');
+  drawInstall()}
+function csv(){const q=v=>{const s=String(v==null?'':v);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},d=v=>v!==''&&isFinite(num(v))?String(v).replace('.',','):'';
+  const L=[['Date','Machine','Produit','Matière','Type','°Brix','Facteur','Concentration %','Plage mini %','Plage maxi %','pH','Concentré ajouté L','Eau ajoutée L','Aspect','Opérateur','Observation'].join(';')];
+  S.machines.forEach(m=>relOf(m.id).forEach(r=>L.push([r.date,m.nom,(getP(r.produit)||{}).nom||'',matName(r.matiere),r.type==='vidange'?'Vidange':'Relevé',d(r.brix),d(r.facteur),d(r.conc),...(()=>{const g=rRange(r,m);return[d(g[0]),d(g[1])]})(),d(r.ph),d(r.concAjout),d(r.eauAjout),(r.aspect||[]).join(', '),r.operateur,r.note].map(q).join(';'))));
+  return '﻿'+L.join('\r\n')}
+function saveFile(name,text,type){try{const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('Enregistrement du fichier impossible sur cet appareil');return false}}
+const backup=()=>JSON.stringify({app:'SuiviSoluble',version:1,date:new Date().toISOString(),...S});
+$('#csv-dl').addEventListener('click',()=>{if(saveFile('releves-huiles-solubles-'+today()+'.csv',csv(),'text/csv;charset=utf-8'))toast('Fichier enregistré : ouvrez-le avec Excel')});
+$('#js-dl').addEventListener('click',()=>{if(saveFile('sauvegarde-huiles-solubles-'+today()+'.json',backup(),'application/json')){pref('lastBackup',today());drawReglages();toast('Sauvegarde enregistrée dans vos téléchargements')}});
+$('#js-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#js-ta').value=String(r.result);toast('Fichier chargé : touchez « Remplacer les données »')};r.readAsText(f)});
+$('#csv-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().slice(1));toast('Relevés copiés : collez-les dans Excel')}catch(e){toast('Copie refusée par le navigateur')}});
+$('#js-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());pref('lastBackup',today());drawReglages();toast('Sauvegarde copiée : collez-la dans un mail ou un fichier texte')}catch(e){toast('Copie refusée par le navigateur')}});
+$('#js-go').addEventListener('click',()=>{const b=$('#js-go');let o;try{o=JSON.parse($('#js-ta').value)}catch(e){toast('Sauvegarde illisible');return}
+  if(!o||!Array.isArray(o.machines)){toast('Ce texte n’est pas une sauvegarde de cette appli');return}
+  if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer : tout remplacer';b.className='btn danger';return}
+  b.dataset.ok='';b.textContent='Remplacer les données';b.className='btn ghost';
+  S.machines=o.machines;S.produits=Array.isArray(o.produits)?o.produits:[];S.rel=o.rel&&typeof o.rel==='object'?o.rel:{};
+  flush('suivi/machines');flush('suivi/produits');Object.keys(S.rel).forEach(k=>flush('releves/'+k));saveCache();refresh();toast('Données restaurées')});
+
+/* ---------- Navigation ---------- */
+const VIEWS=['atelier','releve','analyse','reglages'];let view='atelier';
+function refresh(){if(view==='atelier')drawAtelier();else if(view==='machine')drawMachine();else if(view==='releve')drawReleve(true);else if(view==='analyse')drawAnalyse();else drawReglages()}
+function go(v,keep){view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $$('nav.tabs a').forEach(a=>{const on=a.dataset.v===v||(v==='machine'&&a.dataset.v==='atelier');a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='releve')drawReleve(keep);else refresh();window.scrollTo(0,0);if(v==='atelier')requestAnimationFrame(drawCardCharts);if(v==='analyse')requestAnimationFrame(drawAnalyseCharts)}
+const hv=()=>{const h=location.hash.slice(1);return h==='essai'?'analyse':h};
+window.addEventListener('hashchange',()=>{const h=hv();go(VIEWS.includes(h)?h:'atelier')});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go-rel],[data-open],[data-back],[data-editm],[data-editp],[data-add],[data-rel]');if(!t)return;const d=t.dataset;
+  if(d.goRel!==undefined){if(d.goRel){rM=d.goRel;pref('rm',rM)}$('#a-c').value='';if(location.hash!=='#releve')location.hash='releve';else go('releve')}
+  else if(d.open){openM=d.open;go('machine')}
+  else if(d.back!==undefined){if(location.hash!=='#atelier')location.hash='atelier';else go('atelier')}
+  else if(d.editm)editMachine(d.editm);else if(d.editp)editProduit(d.editp);
+  else if(d.add)d.add==='machines'?editMachine():editProduit();
+  else if(d.rel)editRel(d.m||openM,d.rel)});
+
+/* ---------- Installation et fonctionnement hors connexion ---------- */
+let deferred=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function drawInstall(){const h=standalone()?'':deferred
+   ?`<div><b>Installer l’appli</b><div class="sub">Icône sur l’écran d’accueil, plein écran, utilisable sans connexion.</div></div><div class="row"><button class="btn" data-install>Installer</button><button class="btn ghost sm" data-inst-hide>Plus tard</button></div>`
+   :isIOS?`<div><b>Installer l’appli sur l’iPhone</b><div class="sub">Dans Safari, touchez Partager, puis « Sur l’écran d’accueil », puis Ajouter.</div></div><div class="row"><button class="btn ghost sm" data-inst-hide>Plus tard</button></div>`:'';
+  [$('#install'),$('#inst2')].forEach(el=>{el.innerHTML=h;el.hidden=!h||(el.id==='install'&&!!pref('instHide'))});
+  const s2=$('#inst2 [data-inst-hide]');if(s2)s2.remove()}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;drawInstall()});
+window.addEventListener('appinstalled',()=>{deferred=null;drawInstall();toast('Appli installée sur le téléphone')});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-install]');if(b&&deferred){const d=deferred;deferred=null;d.prompt();try{await d.userChoice}catch(x){}drawInstall()}
+  if(e.target.closest('[data-inst-hide]')){pref('instHide',1);drawInstall()}});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Nouvelle version prête : fermez et rouvrez l’appli')})})}).catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* ---------- Démarrage ---------- */
+go(VIEWS.includes(hv())?hv():'atelier');setBadge();
+drawInstall();
+}
+</script>
+</body>
+</html>

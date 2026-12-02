@@ -1,0 +1,48 @@
+# Suivi huiles solubles
+
+Appli mobile de suivi de la concentration des huiles solubles, machine par machine :
+lecture au réfractomètre × facteur du produit, plage visée selon la matière usinée,
+calcul d'appoint, graphiques, analyse et comparaison des produits.
+
+Elle s'installe sur le téléphone, fonctionne sans connexion et garde les relevés sur l'appareil.
+
+## Mettre l'appli en ligne (GitHub Pages)
+
+1. **Settings > General**, tout en bas : « Change visibility » > **Public**.
+   GitHub Pages n'est gratuit que pour les dépôts publics (un dépôt privé demande un abonnement payant).
+2. **Settings > Pages** : Source « Deploy from a branch », Branch **main**, dossier **/ (root)**, puis **Save**.
+3. Après une à deux minutes, l'adresse s'affiche en haut de la page Pages :
+   `https://soyoka5.github.io/Huiles-solubles-suivi/`
+
+## Installer sur le téléphone
+
+- **Android (Chrome)** : ouvrez l'adresse, puis touchez « Installer » dans l'appli
+  (ou menu ⋮ > « Installer l'application »).
+- **iPhone (Safari)** : ouvrez l'adresse, touchez Partager > « Sur l'écran d'accueil » > « Ajouter ».
+
+## Reprendre les relevés de la version Claude
+
+Dans la version Claude : Réglages > « Copier une sauvegarde ».
+Dans l'appli installée : Réglages > « Restaurer une sauvegarde », collez le texte, puis « Remplacer les données ».
+
+## À savoir
+
+- Chaque téléphone garde ses propres relevés : pas de partage entre appareils ni entre opérateurs.
+- Enregistrez une sauvegarde régulièrement (Réglages > « Enregistrer une sauvegarde ») ;
+  elle sert aussi à changer de téléphone. L'appli le rappelle au bout de 30 jours.
+- Dépôt public : le code et les noms des produits et machines préréglés sont visibles.
+  Les relevés ne quittent jamais le téléphone.
+- Mise à jour : remplacez les fichiers du dépôt ; l'appli se met à jour à la prochaine ouverture avec connexion.
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | L'appli (interface, calculs, stockage sur le téléphone) |
+| `sw.js` | Fonctionnement hors connexion et mises à jour |
+| `manifest.webmanifest` | Nom, couleurs et icônes pour l'installation |
+| `icon-*.png`, `apple-touch-icon.png` | Icônes |
+
+Les plages par matière préréglées sont des propositions de départ, à valider avec les fournisseurs
+(IGOL pour l'USISPACE 6100 BF, Quaker Houghton pour le HOCUT 4260). Les valeurs de facteur et de
+concentration globale viennent des fiches techniques des produits.
