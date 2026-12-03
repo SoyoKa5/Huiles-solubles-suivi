@@ -14,10 +14,18 @@ maintenance, fluide de coupe et essais de nouvelles plaquettes ou forets.
 | Suivi huiles solubles | https://soyoka5.github.io/Huiles-solubles-suivi/ |
 | UsiCalc atelier | https://soyoka5.github.io/Huiles-solubles-suivi/usicalc/ |
 | Essais outils | https://soyoka5.github.io/Huiles-solubles-suivi/essais/ |
+| Vie des outils | https://soyoka5.github.io/Huiles-solubles-suivi/vie-outils/ |
 
 **Essais outils** (dossier `essais/`) : essais de nouvelles plaquettes, forets ou fraises face à la référence actuelle,
 avec plusieurs références comparées, coût complet par pièce (outil, temps machine, changements d'arête),
 critères de réussite, décision et actions de suivi, rapport PDF par essai, bilan PDF et classeur Excel.
+
+**Vie des outils** (dossier `vie-outils/`) : prévue pour un poste informatique d'atelier. Le régleur note chaque
+changement d'arête ou d'outil (machine, position, outil retiré, compteur pièces, raison, typologie de pièce).
+L'appli calcule la durée de vie réelle par position, par référence et par typologie, et le coût par pièce
+(prix ÷ arêtes ÷ pièces par arête). Saisies numérotées et horodatées au nom du régleur ; une correction exige un motif
+et garde l'historique ; une saisie annulée reste visible. Référentiel outils importable depuis Excel ou CSV.
+Fiche papier PDF par machine, rapport PDF et classeur Excel (journal et traçabilité inclus).
 
 **Rapports** : l'appli des huiles solubles sort un rapport PDF et un classeur Excel avec graphiques
 (vue Analyse, selon la période et les filtres choisis). Tous les fichiers sont fabriqués sur le téléphone.

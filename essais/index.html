@@ -484,7 +484,8 @@ function pdf(){const PW=595.28,PH=841.89,M=40,CW=PW-2*M,pages=[];let ops=null;
     const head=()=>{d.rect(M,d.y,CW,rh+2,C.BLUE);let x=M;cols.forEach(c=>{d.text(c.r?x+c.w-3:x+3,d.y+rh-3,d.fit(c.h,c.w-6,sz,1),sz,{b:1,c:C.WHITE,al:c.r?'r':''});x+=c.w});d.y+=rh+2};
     d.need(rh*3+4);head();
     rows.forEach((r,i)=>{if(d.y+rh>PH-M-22){d.page();head()}if(i%2)d.rect(M,d.y,CW,rh,C.ZONE);if(r.bold)d.rect(M,d.y,CW,rh,C.LINE);let x=M;
-      cols.forEach((c,j)=>{const v=r[j],s=v&&typeof v==='object'?v:{t:v};d.text(c.r?x+c.w-3:x+3,d.y+rh-4,d.fit(s.t,c.w-6,sz,s.b||r.bold),sz,{al:c.r?'r':'',c:s.c,b:s.b||r.bold});x+=c.w});d.y+=rh});
+      cols.forEach((c,j)=>{const v=r[j],s=v&&typeof v==='object'?v:{t:v};d.text(c.r?x+c.w-3:x+3,d.y+rh-4,d.fit(s.t,c.w-6,sz,s.b||r.bold),sz,{al:c.r?'r':'',c:s.c,b:s.b||r.bold});x+=c.w});
+      if(o.grid){d.box(M,d.y,CW,rh,C.MUTED,.5);let gx=M;cols.slice(0,-1).forEach(c=>{gx+=c.w;d.line(gx,d.y,gx,d.y+rh,C.MUTED,.5)})}d.y+=rh});
     d.y+=6};
   const nice=x=>{const p=10**Math.floor(Math.log10(x)),m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
   /* Courbe datée : P=[{date,v,lo,hi,out}] ; zone verte = plage visée */
