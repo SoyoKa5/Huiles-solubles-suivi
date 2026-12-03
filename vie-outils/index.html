@@ -138,6 +138,11 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .t .l{text-align:left}.t .up{color:var(--ok);font-weight:600}.t .dn{color:var(--bad);font-weight:600}
 .imp textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .sub2{font-size:13.5px;color:var(--mut)}
+.refl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--mut)}.refl b{color:var(--ink);font-weight:600}.refl em{font-style:normal;font-weight:600;color:var(--co)}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rchip{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 2px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px}
+.rchip button{min-width:36px;min-height:34px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;border-radius:8px}.rchip button:hover{color:var(--bad)}
+.refbox{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}.refbox .row input{flex:1;min-width:0}
+.qref{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:-4px;font-size:13.5px;color:var(--mut)}.qref .chip{min-height:36px;padding:0 12px;font-size:14px}
 h3.sec{margin:22px 0 4px}
 @media (max-width:700px){.who span{display:none}}
 </style>
@@ -251,6 +256,7 @@ const isCasse=e=>/Casse|Écaillage/.test(e.raison||'');
 const getO=id=>S.outils.find(o=>o.id===id);
 const getM=id=>S.machines.find(m=>m.id===id);
 const getP=(m,id)=>m&&(m.positions||[]).find(p=>p.id===id);
+const pRefs=p=>[...new Set([p.outilId].concat(p.outils||[]))].filter(id=>id&&getO(id));
 const oLabel=o=>o?[o.ref||o.code,o.fourn,o.desig].filter(Boolean).join(' · '):'';
 const oShort=o=>o?(o.ref||o.code||o.desig||'outil'):'—';
 const evOut=e=>e.outil||{};
@@ -300,23 +306,29 @@ function changeForm(m,p,ev){if(!needWho())return;const isNew=!ev,cur=getO(p&&p.o
     if(!(num(o.pieces)>=0)){toast('Nombre de pièces invalide');return false}
     const data={date:o.date,heure:o.heure,machineId:m.id,posId:p.id,pos:p.pos,outilId:oo?oo.id:'',outilTxt:oo?'':o.outil,outil:oo?{ref:oo.ref,code:oo.code,fourn:oo.fourn,desig:oo.desig,type:oo.type,prix:num(oo.prix),aretes:num(oo.aretes)}:{},
       monteId:mo?mo.id:'',compteur:o.compteur,pieces:o.pieces,raison:o.raison,arete:o.arete,typo:o.typo,piece:o.piece,source:o.source,note:o.note};
-    if(isNew){S.seq++;S.events.push({id:uid(),n:S.seq,...data,by:who(),at:new Date().toISOString(),hist:[]});if(mo&&mo.id!==p.outilId){p.outilId=mo.id;trace(`${m.nom} ${p.pos} : outil monté ${oShort(mo)} (changement n° ${S.seq})`)}
-      else if(!p.outilId&&oo)p.outilId=oo.id;pref('lastTypo',o.typo);pref('lastPiece',o.piece);commit();toast(`Changement n° ${S.seq} enregistré`)}
+    if(isNew){S.seq++;S.events.push({id:uid(),n:S.seq,...data,by:who(),at:new Date().toISOString(),hist:[]});
+      const L=p.outils=pRefs(p);[oo&&oo.id,mo&&mo.id].forEach(id=>{if(id&&!L.includes(id)){L.push(id);trace(`${m.nom} ${p.pos} : référence ${oShort(getO(id))} ajoutée à la position (changement n° ${S.seq})`)}});
+      const np=mo?mo.id:oo?oo.id:p.outilId;if(np&&np!==p.outilId){p.outilId=np;trace(`${m.nom} ${p.pos} : outil en place ${oShort(getO(np))} (changement n° ${S.seq})`)}pref('lastTypo',o.typo);pref('lastPiece',o.piece);commit();toast(`Changement n° ${S.seq} enregistré`)}
     else{const ch={};['date','heure','outilTxt','compteur','pieces','raison','arete','typo','piece','source','note','monteId'].forEach(k=>{if(String(ev[k]??'')!==String(data[k]??''))ch[k]=[ev[k]??'',data[k]??'']});
       if(String(ev.outilId||'')!==String(data.outilId||''))ch.outil=[evName(ev),oo?oShort(oo):o.outil];
       if(!Object.keys(ch).length){toast('Aucune modification');return}Object.assign(ev,data);(ev.hist=ev.hist||[]).push({at:new Date().toISOString(),by:who(),motif:o.motif,ch});commit();toast(`N° ${ev.n} modifié (motif conservé)`)}},
     !isNew&&!ev.annule?{label:'Annuler cette saisie',noConfirm:1,fn:()=>cancelForm(ev)}:null,
-    sh=>{const c=$('#m-compteur',sh),pc=$('#m-pieces',sh);let auto=!ev;c.addEventListener('input',()=>{const v=num(c.value);if(auto&&prv&&isFinite(v)){const d=v-num(prv.compteur);pc.value=d>=0?String(d):'';if(d<0)toast('Compteur plus petit que le précédent (remis à zéro ?) : saisissez les pièces')}});pc.addEventListener('input',()=>{auto=false})})}
+    sh=>{const R=pRefs(p);if(R.length>1)['outil','monte'].forEach(k=>{const lab=$('#m-'+k,sh).closest('label');lab.insertAdjacentHTML('afterend',`<div class="qref wide"><span>Références de ${esc(p.pos)} :</span>${R.map(id=>{const o=getO(id);return `<button type="button" class="chip" data-q="${k}" data-v="${esc(oLabel(o))}">${esc(oShort(o))}${id===p.outilId?' (en place)':''}</button>`}).join('')}</div>`)});
+      $('#mform',sh).addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const inp=$('#m-'+b.dataset.q,sh);inp.value=b.dataset.v;$$(`[data-q="${b.dataset.q}"]`,sh).forEach(x=>x.classList.toggle('on',x===b))});
+      const c=$('#m-compteur',sh),pc=$('#m-pieces',sh);let auto=!ev;c.addEventListener('input',()=>{const v=num(c.value);if(auto&&prv&&isFinite(v)){const d=v-num(prv.compteur);pc.value=d>=0?String(d):'';if(d<0)toast('Compteur plus petit que le précédent (remis à zéro ?) : saisissez les pièces')}});pc.addEventListener('input',()=>{auto=false})})}
 function cancelForm(ev){if(!needWho())return;openForm(`Annuler la saisie n° ${ev.n}`,[{t:'info',k:'x',l:'La saisie reste dans le journal, barrée, avec le motif. Elle ne compte plus dans les durées de vie.'},{k:'motif',l:'Motif de l’annulation',req:1,wide:1}],{},o=>{ev.annule={at:new Date().toISOString(),by:who(),motif:o.motif};commit();toast(`Saisie n° ${ev.n} annulée`)})}
 function drawSaisie(){const M=S.machines;if(!M.find(m=>m.id===curM))curM=M[0]?M[0].id:'';
   $('#mchips').innerHTML=M.map(m=>`<button class="chip${m.id===curM?' on':''}" data-m="${esc(m.id)}" type="button">${esc(m.nom)}</button>`).join('')+`<button class="chip" data-addm type="button">+ Machine</button>`;
   const m=getM(curM);if(!m){$('#mhead').innerHTML=empty('Pour démarrer : 1) créez le régleur dans Référentiel > Régleurs ; 2) créez la machine du test (« + Machine ») avec ses positions d’outils (T01, T02…) ; 3) importez votre liste d’outils dans Référentiel > Outils.');$('#pgrid').innerHTML='';$('#mlast').innerHTML='';return}
   $('#mhead').innerHTML=`<div class="row" style="margin-top:12px"><p class="desc" style="margin:0 auto 0 0">${esc((m.positions||[]).length+' position(s) suivie(s)'+(m.note?' · '+m.note:''))}</p><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier la machine</button></div>`;
-  $('#pgrid').innerHTML=(m.positions||[]).map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),f=st.nf;
+  $('#pgrid').innerHTML=(m.positions||[]).map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),f=st.nf,R=pRefs(p);
+    live().forEach(e=>{if(e.machineId===m.id&&e.posId===p.id&&e.outilId&&getO(e.outilId)&&!R.includes(e.outilId))R.push(e.outilId)});
+    const vie=R.length>1?`<span class="sub2">Durée de vie par référence :</span><ul class="refl">${R.map(id=>{const s=posStats(m.id,p.id,id);return `<li><b>${esc(oShort(getO(id)))}</b>${id===p.outilId?' <em>en place</em>':''} : ${s.nf?`${esc(fmt(s.vie,0))} pièces (${s.nf} fin${s.nf>1?'s':''} de vie)`:'pas encore de fin de vie'}</li>`}).join('')}</ul>`
+      :`<span class="sub2">${f?`Durée de vie de cet outil : <b>${esc(fmt(st.vie,0))} pièces</b> (${f} fin${f>1?'s':''} de vie)`:'Durée de vie de cet outil : pas encore de fin de vie notée'}</span>`;
     return `<div class="pcard"><div class="row" style="justify-content:space-between"><span class="p">${esc(p.pos)}</span><button class="btn ghost sm" data-editp="${esc(m.id)}:${esc(p.id)}" type="button">Modifier</button></div>
-      ${p.op?`<span class="sub2">${esc(p.op)}</span>`:''}<span class="o">${esc(o?oLabel(o):'Outil à choisir')}</span>
+      ${p.op?`<span class="sub2">${esc(p.op)}</span>`:''}<span class="o">${esc(o?(R.length>1?'En place : ':'')+oLabel(o):'Outil à choisir')}</span>
       <span class="sub2">${st.last?'Dernier changement le '+esc(frDate(st.last.date))+(isFinite(num(st.last.compteur))?' · compteur '+esc(fmt(num(st.last.compteur),0)):''):'Aucun changement noté'}</span>
-      <span class="sub2">${f?`Durée de vie de cet outil : <b>${esc(fmt(st.vie,0))} pièces</b> (${f} fin${f>1?'s':''} de vie)`:'Durée de vie de cet outil : pas encore de fin de vie notée'}</span>
+      ${vie}
       <button class="btn" data-chg="${esc(m.id)}:${esc(p.id)}" type="button">Changement</button></div>`}).join('')||empty('Aucune position : ajoutez les positions d’outils de la machine (bouton « + Position »).');
   const L=live().filter(e=>e.machineId===m.id).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).slice(0,8);
   $('#mlast').innerHTML=L.length?jTable(L):empty('Aucun changement noté sur cette machine.')}
@@ -326,12 +338,24 @@ function machineForm(m){const isNew=!m;m=m||{nom:'',note:''};
     if(isNew){const nm={id:uid(),nom:o.nom,note:o.note,positions:String(o.pos||'').split(/[,;]+/).map(s=>s.trim()).filter(Boolean).map(s=>({id:uid(),pos:s,op:'',outilId:''}))};S.machines.push(nm);curM=nm.id;pref('curM',curM);trace(`Machine créée : ${nm.nom} (${nm.positions.length} positions)`)}
     else{if(m.nom!==o.nom)trace(`Machine renommée : ${m.nom} → ${o.nom}`);m.nom=o.nom;m.note=o.note}commit();toast('Machine enregistrée')},
     isNew?null:{label:'Supprimer la machine',fn:()=>{if(S.events.some(e=>e.machineId===m.id)){toast('Impossible : des changements sont enregistrés sur cette machine');return}S.machines=S.machines.filter(x=>x!==m);trace(`Machine supprimée : ${m.nom}`);commit()}})}
-function posForm(m,p){const isNew=!p;p=p||{pos:'',op:'',outilId:''};const cur=getO(p.outilId);
-  openForm(isNew?`Nouvelle position · ${m.nom}`:`Position ${p.pos} · ${m.nom}`,[{k:'pos',l:'Position',req:1,ph:'ex. T03'},{k:'op',l:'Opération',ph:'ex. ébauche, tronçonnage'},{k:'outil',l:'Outil monté',t:'list',o:S.outils.map(oLabel),wide:1}],{...p,outil:cur?oLabel(cur):''},o=>{
+function posForm(m,p){const isNew=!p;p=p||{pos:'',op:'',outilId:'',outils:[]};const cur=getO(p.outilId),outs=S.outils.map(oLabel);let extra=pRefs(p).filter(id=>id!==p.outilId);
+  openForm(isNew?`Nouvelle position · ${m.nom}`:`Position ${p.pos} · ${m.nom}`,[{k:'pos',l:'Position',req:1,ph:'ex. T03'},{k:'op',l:'Opération',ph:'ex. ébauche, tronçonnage'},{k:'outil',l:'Outil en place',t:'list',o:outs,wide:1},{t:'info',k:'refs',l:''}],{...p,outil:cur?oLabel(cur):''},o=>{
     const oo=o.outil?S.outils.find(x=>oLabel(x)===o.outil):null;if(o.outil&&!oo){toast('Outil inconnu : choisissez-le dans la liste ou ajoutez-le au référentiel');return false}
-    if(isNew){(m.positions=m.positions||[]).push({id:uid(),pos:o.pos,op:o.op,outilId:oo?oo.id:''});trace(`${m.nom} : position ${o.pos} ajoutée`)}
-    else{if((p.outilId||'')!==(oo?oo.id:''))trace(`${m.nom} ${o.pos} : outil monté ${oo?oShort(oo):'aucun'}`);p.pos=o.pos;p.op=o.op;p.outilId=oo?oo.id:''}commit();toast('Position enregistrée')},
-    isNew?null:{label:'Retirer la position',fn:()=>{if(S.events.some(e=>e.posId===p.id)){toast('Impossible : des changements sont enregistrés sur cette position');return}m.positions=m.positions.filter(x=>x!==p);trace(`${m.nom} : position ${p.pos} retirée`);commit()}})}
+    if(p.outilId&&getO(p.outilId)&&(!oo||oo.id!==p.outilId)&&!extra.includes(p.outilId))extra.push(p.outilId);
+    const ids=[...new Set([oo?oo.id:''].concat(extra).filter(Boolean))],nm=L=>L.map(i=>oShort(getO(i))).join(', ');
+    if(isNew){(m.positions=m.positions||[]).push({id:uid(),pos:o.pos,op:o.op,outilId:oo?oo.id:'',outils:ids});trace(`${m.nom} : position ${o.pos} ajoutée`+(ids.length?` (références : ${nm(ids)})`:''))}
+    else{const before=pRefs(p),add=ids.filter(i=>!before.includes(i)),rem=before.filter(i=>!ids.includes(i));
+      if((p.outilId||'')!==(oo?oo.id:''))trace(`${m.nom} ${o.pos} : outil en place ${oo?oShort(oo):'aucun'}`);
+      if(add.length)trace(`${m.nom} ${o.pos} : référence(s) ajoutée(s) à la position : ${nm(add)}`);if(rem.length)trace(`${m.nom} ${o.pos} : référence(s) retirée(s) de la position : ${nm(rem)}`);
+      p.pos=o.pos;p.op=o.op;p.outilId=oo?oo.id:'';p.outils=ids}commit();toast('Position enregistrée')},
+    isNew?null:{label:'Retirer la position',fn:()=>{if(S.events.some(e=>e.posId===p.id)){toast('Impossible : des changements sont enregistrés sur cette position');return}m.positions=m.positions.filter(x=>x!==p);trace(`${m.nom} : position ${p.pos} retirée`);commit()}},
+    sh=>{const box=document.createElement('div');box.className='refbox wide';$('#m-refs',sh).replaceWith(box);
+      const draw=()=>{box.innerHTML=`<span>Autres références utilisées sur cette position (selon la pièce ou la matière)</span>
+        <span class="rchips">${extra.map(id=>`<span class="rchip">${esc(oShort(getO(id)))}<button type="button" data-rm="${esc(id)}" aria-label="Retirer ${esc(oShort(getO(id)))} de la position">×</button></span>`).join('')||'<span class="sub2">Aucune pour l’instant.</span>'}</span>
+        <span class="row"><input id="m-addref" list="dlref" autocomplete="off" placeholder="Rechercher une référence du référentiel" aria-label="Référence à ajouter"><datalist id="dlref">${outs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><button class="btn ghost sm" type="button" data-addref>Ajouter</button></span>`};
+      const add=()=>{const inp=$('#m-addref',box),v=inp.value.trim();if(!v)return;const o=S.outils.find(x=>oLabel(x)===v);if(!o){toast('Référence inconnue : choisissez-la dans la liste ou ajoutez-la au référentiel');return}if(!extra.includes(o.id))extra.push(o.id);draw();$('#m-addref',box).focus()};
+      box.addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r){extra=extra.filter(i=>i!==r.dataset.rm);draw()}else if(e.target.closest('[data-addref]'))add()});
+      box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='m-addref'){e.preventDefault();add()}});draw()})}
 
 /* ---------- Journal ---------- */
 function jTable(L){return `<div class="scroll"><table class="t j"><thead><tr><th>N°</th><th>Date</th><th class="l">Machine</th><th>Pos.</th><th class="l">Outil retiré</th><th>Compteur</th><th>Pièces</th><th class="l">Raison</th><th class="l">Typologie / pièce</th><th class="l">Régleur</th><th class="l">Suivi</th></tr></thead><tbody>`+
@@ -386,13 +410,13 @@ function drawRef(){$$('#rchips .chip').forEach(b=>b.classList.toggle('on',b.data
       <p class="note">${S.outils.length} outil${S.outils.length>1?'s':''} au référentiel${L.length===300?' · 300 premiers affichés, affinez la recherche':''}.</p>
       ${L.length?tbl(['Référence','Fournisseur','Désignation','Type','Code article','Arêtes','Prix'],L.map(o=>`<tr data-o="${esc(o.id)}" style="cursor:pointer"><td class="l"><b>${esc(o.ref||'—')}</b></td><td class="l">${esc(o.fourn||'—')}</td><td>${esc(o.desig||'')}</td><td>${esc(o.type||'')}</td><td>${esc(o.code||'')}</td><td>${esc(fmt(num(o.aretes),0))}</td><td>${esc(eur(num(o.prix),2))}</td></tr>`)):empty('Aucun outil : importez votre liste (bouton « Importer ») ou ajoutez-les un par un.')}`;
     const r=$('#rq');r.addEventListener('input',()=>{pref('rq',r.value);const pos=r.selectionStart;drawRef();const n=$('#rq');n.focus();n.setSelectionRange(pos,pos)})}
-  else if(rsub==='machines')B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addm type="button">+ Machine</button></div><div class="list">${S.machines.map(m=>`<div class="item"><div class="h"><b>${esc(m.nom)}</b><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier</button></div><span class="sub">${esc((m.positions||[]).map(p=>p.pos+(getO(p.outilId)?' : '+oShort(getO(p.outilId)):'')).join(' · ')||'Aucune position')}</span><div class="row" style="margin-top:6px"><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button></div></div>`).join('')||empty('Aucune machine.')}</div>`;
+  else if(rsub==='machines')B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addm type="button">+ Machine</button></div><div class="list">${S.machines.map(m=>`<div class="item"><div class="h"><b>${esc(m.nom)}</b><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier</button></div><span class="sub">${esc((m.positions||[]).map(p=>{const R=pRefs(p);return p.pos+(R.length?' : '+R.map(i=>oShort(getO(i))).join(' / '):'')}).join(' · ')||'Aucune position')}</span><div class="row" style="margin-top:6px"><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button></div></div>`).join('')||empty('Aucune machine.')}</div>`;
   else{const k=rsub,lab=k==='typos'?'typologie de pièces':'régleur';B.innerHTML=`<p class="desc" style="margin-top:12px">${k==='typos'?'Familles de pièces suivies, par exemple : axes inox, douilles laiton, pièces de série courte.':'Personnes qui saisissent les changements. Le nom choisi en haut de l’écran signe chaque saisie.'}</p>
     <div class="row" style="margin-top:10px"><input id="nl" placeholder="Nouveau ${esc(lab)}" style="max-width:320px"><button class="btn" data-addl="${k}" type="button">Ajouter</button></div><div class="list">${S[k].map((x,i)=>`<div class="item"><div class="h"><b>${esc(x)}</b><button class="btn ghost sm" data-dell="${k}:${i}" type="button">Retirer</button></div></div>`).join('')||empty('Liste vide.')}</div>`}}
 function outilForm(o){const isNew=!o;o=o||{type:'Plaquette'};
   openForm(isNew?'Nouvel outil':'Modifier l’outil',[{k:'ref',l:'Référence fournisseur',req:1},{k:'fourn',l:'Fournisseur',t:'list',o:[...new Set(S.outils.map(x=>x.fourn).filter(Boolean))].sort()},{k:'desig',l:'Désignation',wide:1},{k:'type',l:'Type',t:'sel',o:TYPES},{k:'nuance',l:'Nuance, revêtement'},{k:'code',l:'Code article (ERP)'},{k:'aretes',l:'Arêtes utilisables',t:'num',u:'1 pour un outil monobloc'},{k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'}],o,x=>{
     if(isNew){S.outils.push({...x,id:uid()});trace(`Outil ajouté : ${x.ref} (${x.fourn||'—'})`)}else{const ch=['ref','fourn','desig','type','nuance','code','aretes','prix'].filter(k=>String(o[k]??'')!==String(x[k]??''));if(ch.length)trace(`Outil ${o.ref} modifié : ${ch.map(k=>`${k} ${o[k]??''} → ${x[k]??''}`).join(', ')}`);Object.assign(o,x)}commit();toast('Outil enregistré')},
-    isNew?null:{label:'Supprimer l’outil',fn:()=>{if(S.events.some(e=>e.outilId===o.id||e.monteId===o.id)||S.machines.some(m=>(m.positions||[]).some(p=>p.outilId===o.id))){toast('Impossible : outil utilisé dans le journal ou monté sur une position');return}S.outils=S.outils.filter(x=>x!==o);trace(`Outil supprimé : ${o.ref}`);commit()}})}
+    isNew?null:{label:'Supprimer l’outil',fn:()=>{if(S.events.some(e=>e.outilId===o.id||e.monteId===o.id)||S.machines.some(m=>(m.positions||[]).some(p=>pRefs(p).includes(o.id)))){toast('Impossible : outil utilisé dans le journal ou rattaché à une position');return}S.outils=S.outils.filter(x=>x!==o);trace(`Outil supprimé : ${o.ref}`);commit()}})}
 /* Import : collage depuis Excel (tabulations) ou CSV (; ou ,) ; colonnes reconnues par leur titre */
 function parseTable(t){t=t.replace(/^﻿/,'').replace(/\r\n?/g,'\n').trim();if(!t)return[];const first=t.split('\n')[0],sep=first.includes('\t')?'\t':(first.split(';').length>=first.split(',').length?';':',');
   const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
@@ -588,7 +612,7 @@ return{pdf,book,deliver,stamp,xdate,nf,frD,C}})();
 
 function fichePDF(m){const d=EXP.pdf(),K=d.C,at=new Date();d.header('Fiche de suivi des changements d’outils',`${m.nom} · à remplir à chaque changement d’arête ou d’outil`);
   d.para('Notez une ligne par changement : la position, l’outil retiré, le compteur pièces de la machine (ou le nombre de pièces), la raison et votre visa. Raisons : U usure · C casse · E écaillage · A arête rapportée · Q qualité (cote ou état de surface) · P préventif · S changement de série · R changement de référence.',8.5,K.GREY);
-  d.table([{h:'Position',w:60},{h:'Opération',w:120},{h:'Outil monté',w:335}],(m.positions||[]).map(p=>[{t:p.pos,b:1},p.op||'',oLabel(getO(p.outilId))||'']),{rh:14,sz:8});
+  d.table([{h:'Position',w:60},{h:'Opération',w:110},{h:'Outil en place · autres références de la position',w:345}],(m.positions||[]).map(p=>{const R=pRefs(p);return[{t:p.pos,b:1},p.op||'',R.length?[oLabel(getO(R[0]))].concat(R.length>1?['autres : '+R.slice(1).map(i=>oShort(getO(i))).join(', ')]:[]).join(' · '):'']}),{rh:14,sz:8});
   const blank=Array.from({length:26},()=>['','','','','','','','','']);d.table([{h:'Date',w:52},{h:'Heure',w:36},{h:'Pos.',w:36},{h:'Outil retiré (réf.)',w:110},{h:'Compteur',w:56},{h:'Pièces',w:44},{h:'Raison',w:40},{h:'Pièce / typologie',w:86},{h:'Visa',w:56}],blank,{rh:20,sz:8,grid:1});
   return d.finish(`Vie des outils · fiche ${m.nom} · imprimée le ${EXP.stamp(at)}`,'Fiche de suivi '+m.nom,at)}
 function filt(){const o=s=>s.selectedOptions[0]?s.selectedOptions[0].textContent:'';return[o($('#am')),o($('#aty')),o($('#ap'))].join(' · ')}
