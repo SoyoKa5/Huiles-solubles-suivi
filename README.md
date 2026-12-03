@@ -13,6 +13,14 @@ maintenance, fluide de coupe et essais de nouvelles plaquettes ou forets.
 |---|---|
 | Suivi huiles solubles | https://soyoka5.github.io/Huiles-solubles-suivi/ |
 | UsiCalc atelier | https://soyoka5.github.io/Huiles-solubles-suivi/usicalc/ |
+| Essais outils | https://soyoka5.github.io/Huiles-solubles-suivi/essais/ |
+
+**Essais outils** (dossier `essais/`) : essais de nouvelles plaquettes, forets ou fraises face à la référence actuelle,
+avec plusieurs références comparées, coût complet par pièce (outil, temps machine, changements d'arête),
+critères de réussite, décision et actions de suivi, rapport PDF par essai, bilan PDF et classeur Excel.
+
+**Rapports** : l'appli des huiles solubles sort un rapport PDF et un classeur Excel avec graphiques
+(vue Analyse, selon la période et les filtres choisis). Tous les fichiers sont fabriqués sur le téléphone.
 
 ## Mettre l'appli en ligne (GitHub Pages)
 
