@@ -503,7 +503,7 @@ function frows(fr,to){const fm=$('#f-m').value,fp=$('#f-p').value,ft=$('#f-mat')
   S.machines.forEach(m=>{if(fm&&m.id!==fm)return;(S.rel[m.id]||[]).forEach(r=>{if(!r.date||(fr&&r.date<fr)||(to&&r.date>to))return;const pid=r.produit||m.produit||'';if(fp&&pid!==fp)return;if(ft&&(r.matiere||'')!==ft)return;o.push({r,m,pid})})});
   return o}
 function statsOf(X,weeks){const MX=new Map(X.map(x=>[x.r,x])),st=C.stats(X.map(x=>x.r),r=>{const x=MX.get(r);return rRange(x.r,x.m)},NaN);if(weeks>0)st.perWeek=st.conc/weeks;return st}
-function fillF(sel,opts,all,key){const v=sel.value||pref(key)||'';sel.innerHTML=`<option value="">${esc(all)}</option>`+opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===v)?v:''}
+function fillF(sel,opts,all,key){const v=sel.dataset.init?sel.value:(pref(key)||'');sel.dataset.init='1';sel.innerHTML=`<option value="">${esc(all)}</option>`+opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===v)?v:''}
 function drawAnalyse(){
   if(!$('#f-per').dataset.init){$('#f-per').value=pref('fper')||'90';$('#f-per').dataset.init='1'}
   fillF($('#f-m'),S.machines.map(m=>[m.id,m.nom]),'Toutes','fm');fillF($('#f-p'),S.produits.map(p=>[p.id,p.nom]),'Tous','fp');fillF($('#f-mat'),MATS,'Toutes','fmat');
