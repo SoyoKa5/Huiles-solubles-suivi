@@ -19,6 +19,9 @@ maintenance, fluide de coupe et essais de nouvelles plaquettes ou forets.
 **Essais outils** (dossier `essais/`) : essais de nouvelles plaquettes, forets ou fraises face à la référence actuelle,
 avec plusieurs références comparées, coût complet par pièce (outil, temps machine, changements d'arête),
 critères de réussite, décision et actions de suivi, rapport PDF par essai, bilan PDF et classeur Excel.
+Onglet Essais : synthèse PDF et synthèse Excel des essais affichés (deux boutons), et liste des plaquettes actuelles
+importée depuis Excel ou CSV (base de l'armoire comprise) ou reprise de Vie des outils sur le même appareil,
+pour remplir une référence d'essai en un clic (fournisseur, prix, arêtes, durée de vie mesurée).
 
 **Vie des outils** (dossier `vie-outils/`) : prévue pour un poste informatique d'atelier. Le régleur note chaque
 changement d'arête ou d'outil (machine, position, outil retiré, compteur pièces, raison, typologie de pièce).
