@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Essais outils</title>
+<meta name="description" content="Essais outils : comparer une nouvelle plaquette, un foret ou une fraise à la référence actuelle. Les données restent sur le téléphone.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Essais outils">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/*@CSS-USICALC@*/
+/* ---------- Essais outils ---------- */
+nav.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.top .qr{flex:none;background:#fff;color:var(--co);border-color:#fff}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.crit{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.crit span{font-size:13.5px;padding:4px 10px;border-radius:99px;background:var(--zone);color:var(--ink)}
+.crit .ok{background:var(--ok);color:var(--onok)}.crit .bad{background:var(--bad);color:var(--onbad)}
+.prog{height:8px;border-radius:99px;background:var(--zone);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc)}
+.t.cmp td,.t.cmp th{padding:7px 8px}.t.cmp td:first-child{white-space:normal;color:var(--mut);min-width:120px}.t.cmp th{text-align:right}.t.cmp th:first-child{text-align:left}
+.t.cmp tr.k td{font-weight:600;color:var(--ink)}.t.cmp .best{color:var(--ok);font-weight:600}
+.acts label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;color:var(--ink)}.acts input{width:22px;height:22px;min-height:0;flex:none}
+.acts .done{color:var(--mut);text-decoration:line-through}
+.todo .item{cursor:pointer}
+h3.sec{margin:22px 0 4px}
+.t th.l,.t td.l{text-align:left}
+.exrow{margin-top:12px}.exrow #b-cat{margin-left:auto}
+label.ck{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}label.ck input{width:auto;min-height:0}
+@media (max-width:520px){.exrow #b-cat{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Essais outils</h1>
+  <button class="btn sm qr" id="qres" type="button">+ Résultat</button>
+  <a class="badge lnk" id="dlink" href="#reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg><span class="vh">Données : </span><span id="sync">Sur ce téléphone</span></a>
+</header>
+<main>
+<section class="view" id="v-bord">
+  <div id="install" class="install" hidden></div>
+  <div id="bkp"></div>
+  <div class="row"><h2>Tableau de bord</h2><button class="btn" data-add="essai" type="button">+ Essai</button></div>
+  <div class="kpis" id="bk"></div>
+  <h3 class="sec">À faire</h3><div class="list todo" id="todo"></div>
+  <h3 class="sec">Essais en cours</h3><div class="list" id="encours"></div>
+</section>
+
+<section class="view" id="v-essais">
+  <div class="row"><h2>Essais</h2><button class="btn" data-add="essai" type="button">+ Essai</button></div>
+  <div class="chips" id="echips" style="margin-top:12px" aria-label="Statut des essais">
+    <button class="chip on" data-e="cours" type="button">En cours</button><button class="chip" data-e="fini" type="button">Terminés</button><button class="chip" data-e="tous" type="button">Tous</button>
+  </div>
+  <div class="row tools"><select id="etype" aria-label="Type d’outil"></select><input id="esearch" type="search" placeholder="Rechercher : référence, fournisseur, pièce, machine"></div>
+  <div class="row exrow"><button class="btn" id="x-spdf" type="button">Synthèse PDF</button><button class="btn" id="x-sxlsx" type="button">Synthèse Excel</button><button class="btn ghost" id="b-cat" type="button">Plaquettes actuelles</button></div>
+  <p class="note" style="margin:4px 0 12px">La synthèse reprend les essais affichés ci-dessous (statut, type d’outil et recherche).</p>
+  <div class="mgrid"><div class="list" id="elist" style="margin-top:0"></div><div id="edet"></div></div>
+</section>
+
+<section class="view" id="v-analyse">
+  <h2>Analyse</h2>
+  <div class="row tools"><select id="aper" aria-label="Période"><option value="365">12 derniers mois</option><option value="730">24 derniers mois</option><option value="all">Depuis le début</option></select></div>
+  <div class="kpis" id="ak"></div>
+  <h3 class="sec">Économie annuelle des essais validés</h3><div id="again"></div>
+  <h3 class="sec">Par fournisseur testé</h3><div id="afourn"></div>
+  <h3 class="sec">Par type d’outil</h3><div id="atype"></div>
+  <div class="row sec"><button class="btn" id="x-xlsx" type="button">Excel avec graphiques</button><button class="btn ghost" id="x-bilan" type="button">Bilan PDF</button></div>
+  <p class="note">Les fichiers reprennent la période choisie. Ils sont fabriqués sur le téléphone, sans rien envoyer.</p>
+</section>
+
+<section class="view" id="v-reglages">
+  <h2>Réglages</h2>
+  <p class="desc" style="margin-top:6px">Valeurs utilisées par défaut dans chaque essai ; un essai peut avoir les siennes.</p>
+  <form class="form" id="rform" style="margin-top:12px">
+    <label class="f"><span>Taux horaire machine <em>(€/h)</em></span><input id="r-taux" inputmode="decimal" placeholder="ex. 60"></label>
+    <label class="f"><span>Arrêt par changement d’arête <em>(min)</em></span><input id="r-chgt" inputmode="decimal" placeholder="ex. 2"></label>
+    <label class="f"><span>Arêtes à suivre avant de décider</span><input id="r-min" inputmode="numeric" placeholder="3"></label>
+    <label class="f"><span>Relance sans résultat après <em>(jours)</em></span><input id="r-relance" inputmode="numeric" placeholder="14"></label>
+    <label class="f wide"><span>Demandeur par défaut</span><input id="r-qui" placeholder="Votre nom"></label>
+  </form>
+  <div id="inst2" class="install" hidden style="margin-top:16px"></div>
+  <h2 class="sec">Données</h2>
+  <p class="desc" id="st-info" style="margin-top:8px"></p>
+  <div class="row" style="margin-top:10px"><button class="btn" id="b-dl" type="button">Télécharger une sauvegarde</button><button class="btn ghost" id="b-cp" type="button">Copier les données</button></div>
+  <div id="imp-u"></div>
+  <details style="margin-top:14px"><summary class="note">Restaurer une sauvegarde (fichier ou texte copié)</summary>
+    <input type="file" id="b-file" accept=".json,application/json" style="margin-top:8px" aria-label="Fichier de sauvegarde">
+    <textarea id="b-ta" rows="4" style="margin-top:8px" placeholder="Ou collez ici une sauvegarde copiée" aria-label="Sauvegarde à restaurer"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+  </details>
+</section>
+</main>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<nav class="tabs" aria-label="Sections">
+  <a href="#bord" data-v="bord"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/></svg>Accueil</a>
+  <a href="#essais" data-v="essais"><svg viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6.2L5 18.4A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.6l-5.5-9.2V3M7.4 15h9.2"/></svg>Essais</a>
+  <a href="#analyse" data-v="analyse"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Analyse</a>
+  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Réglages</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+'use strict';
+/* ---------- Outils ---------- */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const KEY='essaisoutils';
+const num=x=>{if(typeof x==='number')return x;const v=parseFloat(String(x??'').replace(/[\s  ]/g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const fmt=(x,d=1)=>isFinite(x)?Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d}):'—';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const addDays=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return iso(t)};
+const days=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const frDate=s=>{if(!s)return'—';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('fr-FR')};
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
+const pct=x=>isFinite(x)?(x>0?'+':x<0?'−':'')+fmt(Math.abs(x*100),0)+' %':'—';
+const eur=(x,d=0)=>isFinite(x)?fmt(x,d)+' €':'—';
+const pref=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY+'.p.'+k));localStorage.setItem(KEY+'.p.'+k,JSON.stringify(v))}catch(e){return null}};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)};
+const empty=t=>`<div class="empty">${t}</div>`;
+
+/* ---------- Données : uniquement dans ce téléphone ---------- */
+const S={essais:[],reg:{},cat:[],catMaj:null};
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY+'.v1'));if(o){S.essais=Array.isArray(o.essais)?o.essais:[];S.reg=o.reg&&typeof o.reg==='object'?o.reg:{};S.cat=Array.isArray(o.cat)?o.cat:[];S.catMaj=o.catMaj||null}}catch(e){}}
+function save(){try{localStorage.setItem(KEY+'.v1',JSON.stringify(S))}catch(e){toast('Mémoire pleine : téléchargez une sauvegarde puis supprimez d’anciens essais')}}
+function commit(){save();refresh()}
+const REG=()=>({taux:num(S.reg.taux),chgt:num(S.reg.chgt),min:num(S.reg.min)>0?Math.round(num(S.reg.min)):3,relance:num(S.reg.relance)>0?Math.round(num(S.reg.relance)):14,qui:S.reg.qui||''});
+
+/* ---------- Référentiel ---------- */
+const TYPES=['Plaquette','Foret','Fraise','Taraud','Alésoir','Outil à saigner','Autre'];
+const STATUTS=['Préparation','En cours','Validé','Refusé','Abandonné'];
+const OBJ=['Baisser le coût par pièce','Augmenter la durée de vie','Améliorer l’état de surface','Mieux fractionner le copeau','Réduire le temps de cycle','Remplacer une référence indisponible','Fiabiliser le procédé','Autre'];
+const ACTIONS=['Créer ou mettre à jour l’article dans l’ERP','Mettre à jour la gamme et le programme','Informer les régleurs et les opérateurs','Adapter le stock et le réapprovisionnement','Retirer l’ancienne référence','Informer le fournisseur du résultat'];
+const PAL=['#2f6bff','#e8841a','#12a58a','#a855c8','#e0475f'];
+const STAG={'Validé':'ok','Refusé':'bad','Préparation':'warn'};
+const isOpen=e=>!e.statut||e.statut==='En cours'||e.statut==='Préparation';
+const plaq=e=>e.type==='Plaquette';
+const uW=e=>plaq(e)?'arête':'outil';
+const deU=e=>plaq(e)?'d’arête':'d’outil';
+const lU=e=>plaq(e)?'l’arête':'l’outil';
+const nU=(e,n,adj)=>{const f=plaq(e),s=n>1?'s':'';return n+' '+(f?'arête':'outil')+s+(adj?' '+adj+(f?'e':'')+s:'')};
+const getE=id=>S.essais.find(e=>e.id===id);
+const refA=e=>(e.refs||[]).find(r=>r.role==='Actuelle');
+const refsT=e=>(e.refs||[]).filter(r=>r.role!=='Actuelle');
+const rLabel=(e,r)=>r.role==='Actuelle'?'Actuelle':refsT(e).length>1?'Testée '+(refsT(e).indexOf(r)+1):'Testée';
+const rColor=(e,r)=>r.role==='Actuelle'?'#8a93a8':PAL[Math.max(0,refsT(e).indexOf(r))%PAL.length];
+const rName=r=>r&&(r.ref||r.fourn)||'référence à préciser';
+const title=e=>`${e.type||'Outil'} · ${refsT(e).map(rName).join(' / ')||'à préciser'}`;
+const encore=x=>/encore en service/.test(x.fin||'');
+const isCasse=x=>/Casse|Écaillage/.test(x.fin||'');
+const nextNum=()=>{const y=today().slice(0,4),n=S.essais.map(e=>String(e.num||'')).filter(s=>s.startsWith('E'+y+'-')).map(s=>+s.slice(6)||0);return 'E'+y+'-'+String((n.length?Math.max(...n):0)+1).padStart(3,'0')};
+
+/* ---------- Calculs ---------- */
+const costs=e=>{const g=REG();return{taux:num(e.taux)>0?num(e.taux):g.taux,chgt:num(e.chgt)>0?num(e.chgt):g.chgt}};
+function rStats(e,r){const L=(e.res||[]).filter(x=>x.refId===r.id&&num(x.pieces)>0),v=L.map(x=>num(x.pieces)),n=v.length,mean=avg(v);
+  const sd=n>1?Math.sqrt(v.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):NaN,ra=L.map(x=>num(x.ra)).filter(isFinite),cy=L.map(x=>num(x.cycle)).filter(x=>x>0);
+  const vie=n?mean:num(r.vie),ar=num(r.aretes)>0?num(r.aretes):(plaq(e)?NaN:1),rf=num(r.reaff)>0?Math.round(num(r.reaff)):0,pr=num(r.prixReaff)>0?num(r.prixReaff):0;
+  const cycle=cy.length?avg(cy):num(r.cycle),g=costs(e);
+  const outil=(num(r.prix)+rf*pr)/(ar*(1+rf)*vie),mach=g.taux>0&&cycle>0?g.taux*cycle/3600:NaN,chg=g.taux>0&&g.chgt>0&&vie>0?g.taux*g.chgt/60/vie:NaN;
+  return{n,mean,sd,min:n?Math.min(...v):NaN,max:n?Math.max(...v):NaN,open:L.filter(encore).length,casse:L.filter(isCasse).length,nok:L.filter(x=>/tolérance/.test(x.fin||'')).length,
+    ra:avg(ra),cycle,vie,fiche:!n&&isFinite(vie),outil,mach,chg,total:isFinite(outil)?outil+(isFinite(mach)?mach:0)+(isFinite(chg)?chg:0):NaN,complet:isFinite(mach)}}
+function crit(e,s,c){const L=[],m=REG().min,cv=num(e.critVie),cc=num(e.critCout),cr=num(e.critRa);
+  if(cv>0)L.push({l:`Durée de vie +${fmt(cv,0)} % mini`,ok:isFinite(c.dV)?c.dV*100>=cv:null});
+  if(cc>0)L.push({l:`Coût par pièce −${fmt(cc,0)} % mini`,ok:isFinite(c.dT)?-c.dT*100>=cc:null});
+  if(cr>0)L.push({l:`Ra ${fmt(cr,2)} µm maxi`,ok:isFinite(s.ra)?s.ra<=cr:null});
+  L.push({l:'Aucune casse',ok:s.n?s.casse===0:null});L.push({l:`${m} ${uW(e)}s suivi${plaq(e)?'e':''}s`,ok:s.n>=m});return L}
+function eStats(e){const A=refA(e),sa=A?rStats(e,A):null,vol=num(e.volume);
+  const C=refsT(e).map(r=>{const s=rStats(e,r),c=sa?{dV:s.vie/sa.vie-1,dO:s.outil/sa.outil-1,dT:s.total/sa.total-1,dRa:s.ra/sa.ra-1,dCy:s.cycle/sa.cycle-1,
+      gain:vol>0?(sa.total-s.total)*vol:NaN,heures:vol>0&&isFinite(sa.cycle)&&isFinite(s.cycle)?(sa.cycle-s.cycle)*vol/3600:NaN}:{};return{r,s,...c,crit:crit(e,s,c)}});
+  const ok=C.filter(c=>c.s.n>0&&isFinite(c.s.total)),win=e.gagnant&&C.find(c=>c.r.id===e.gagnant);
+  const best=win||(ok.length?ok.reduce((a,b)=>b.s.total<a.s.total?b:a):null);
+  const last=(e.res||[]).map(x=>x.date).filter(Boolean).sort().pop()||'';
+  return{A,sa,C,best,last,vol,ready:C.length>0&&C.every(c=>c.s.n>=REG().min)}}
+function verdict(e,st){const u=uW(e);
+  if(!st.C.length)return{lvl:'warn',txt:'Ajoutez la référence testée (bouton « + Référence »).'};
+  if(!st.A)return{lvl:'warn',txt:'Ajoutez la référence actuelle pour comparer : prix, nombre d’arêtes et durée de vie connue.'};
+  const b=st.best;if(!b)return{lvl:'warn',txt:`Aucun résultat sur la référence testée : à chaque changement ${deU(e)}, notez le nombre de pièces réalisées.`};
+  if(!isFinite(st.sa.vie))return{lvl:'warn',txt:`${nU(e,b.s.n,'suivi')} sur la référence testée. Pour comparer, renseignez la durée de vie de la référence actuelle ou suivez aussi quelques ${u}s actuel${plaq(e)?'le':''}s.`};
+  let t=(st.C.length>1?`Meilleure référence : ${rName(b.r)}. `:'')+`Durée de vie ${pct(b.dV)}, coût ${b.s.complet&&st.sa.complet?'complet ':''}par pièce ${pct(b.dT)}.`;
+  if(isFinite(b.gain))t+=b.gain>=0?` Économie estimée : ${eur(b.gain)} par an.`:` Surcoût estimé : ${eur(-b.gain)} par an.`;
+  if(isFinite(b.heures)&&Math.abs(b.heures)>=1)t+=` ${b.heures>0?'Gain':'Perte'} de ${fmt(Math.abs(b.heures),0)} h machine par an.`;
+  const x=[],m=REG().min;if(b.s.n<m)x.push(`Seulement ${nU(e,b.s.n,'suivi')} : attendez-en ${m} avant de décider.`);
+  if(b.s.casse)x.push(`${b.s.casse} casse${b.s.casse>1?'s':''} ou écaillage${b.s.casse>1?'s':''} sur la référence testée.`);
+  if(b.s.open)x.push(`${nU(e,b.s.open)} encore en service : durée de vie testée sous-estimée.`);
+  if(!(b.s.complet&&st.sa.complet))x.push('Renseignez le taux horaire et les temps de cycle pour le coût complet.');
+  const fails=b.crit.filter(c=>c.ok===false).length,good=isFinite(b.dT)?b.dT<0:b.dV>0;
+  return{lvl:fails||!good?'bad':x.length>1||b.s.n<m?'warn':'',txt:t+(x.length?' '+x.join(' '):'')}}
+
+/* ---------- Fenêtre de saisie ---------- */
+function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+const opts=(o,v)=>{const L=o.map(x=>Array.isArray(x)?x:[x,x]);if(v&&!L.some(x=>x[0]===v))L.unshift([v,v]);return L.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')};
+function openForm(title,defs,obj,save,del,after){const sh=$('#sheet');let dl=0;
+  sh.innerHTML=`<h2>${esc(title)}</h2><form id="mform" class="form">${defs.map(d=>{if(d.t==='h')return `<p class="fh">${esc(d.l)}</p>`;const v=obj[d.k]??'',id='m-'+d.k;let i;
+    if(d.t==='sel')i=`<select id="${id}">${opts(d.o,v)}</select>`;
+    else if(d.t==='area')i=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+    else{const L=d.t==='list'?`dl${++dl}`:'';i=`<input id="${id}" ${d.t==='num'?'inputmode="decimal"':d.t==='date'?'type="date"':''}${d.ph?` placeholder="${esc(d.ph)}"`:''}${L?` list="${L}" autocomplete="off"`:''} value="${esc(typeof v==='number'?String(v).replace('.',','):v)}">`+(L?`<datalist id="${L}">${d.o.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}" label="${esc(x[1])}">`:`<option value="${esc(x)}">`).join('')}</datalist>`:'')}
+    return `<label class="f${d.t==='area'||d.wide?' wide':''}"><span>${esc(d.l)}${d.u?` <em>(${esc(d.u)})</em>`:''}</span>${i}</label>`}).join('')}
+    <div class="row wide" style="margin-top:6px"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-x>Annuler</button>${del?'<button class="btn ghost" type="button" data-del style="margin-left:auto">Supprimer</button>':''}</div></form>`;
+  $('#modal').classList.add('on');sh.scrollTop=0;
+  $('#mform').addEventListener('submit',e=>{e.preventDefault();const o={...obj};defs.forEach(d=>{if(d.t==='h')return;const el=$('#m-'+d.k);if(!el)return;let x=el.value.trim();if(d.t==='num'&&x!=='')x=isFinite(num(x))?num(x):x;o[d.k]=x});closeModal();save(o)});
+  sh.querySelector('[data-x]').addEventListener('click',closeModal);
+  const b=sh.querySelector('[data-del]');if(b)b.addEventListener('click',()=>{if(b.dataset.sure){closeModal();del()}else{b.dataset.sure='1';b.textContent='Confirmer la suppression';b.classList.add('danger')}});
+  if(after)after(sh)}
+const used=k=>[...new Set(S.essais.map(e=>e[k]).filter(Boolean))].sort();
+const fourns=()=>[...new Set(S.essais.flatMap(e=>(e.refs||[]).map(r=>r.fourn)).filter(Boolean))].sort();
+function machList(){const L=used('machine');if(typeof ATELIER!=='undefined')ATELIER.machines().forEach(n=>{if(n&&!L.includes(n))L.push(n)});try{const u=JSON.parse(localStorage.getItem('usicalc.v1'));(u&&u.machines||[]).forEach(m=>{const n=[m.marque,m.modele].filter(Boolean).join(' ')||m.nom;if(n&&!L.includes(n))L.push(n)})}catch(e){}return L}
+const EF=()=>[{t:'h',l:'Essai'},{k:'type',l:'Type d’outil',t:'sel',o:TYPES},{k:'statut',l:'Statut',t:'sel',o:STATUTS},{k:'num',l:'Numéro'},{k:'demandeur',l:'Demandeur',t:'list',o:used('demandeur')},
+  {k:'machine',l:'Machine',t:'list',o:machList()},{k:'piece',l:'Pièce',t:'list',o:used('piece')},{k:'operation',l:'Opération',ph:'ex. ébauche Ø20, perçage Ø6'},{k:'matiere',l:'Matière usinée',t:'list',o:used('matiere')},
+  {k:'objectif',l:'Objectif',t:'sel',o:OBJ},{k:'volume',l:'Volume annuel de la pièce',t:'num',u:'pièces'},{k:'debut',l:'Début',t:'date'},{k:'echeance',l:'Échéance',t:'date'},
+  {t:'h',l:'Critères de réussite (facultatifs)'},{k:'critVie',l:'Gain de durée de vie mini',t:'num',u:'%'},{k:'critCout',l:'Baisse du coût par pièce mini',t:'num',u:'%'},{k:'critRa',l:'Rugosité maxi Ra',t:'num',u:'µm'},
+  {t:'h',l:'Coût machine (vide = réglage par défaut)'},{k:'taux',l:'Taux horaire',t:'num',u:'€/h',ph:isFinite(REG().taux)?fmt(REG().taux):''},{k:'chgt',l:'Arrêt par changement',t:'num',u:'min',ph:isFinite(REG().chgt)?fmt(REG().chgt):''}];
+const RFF=e=>[{k:'role',l:'Rôle',t:'sel',o:['Actuelle','Testée']},{k:'ref',l:'Référence',t:'list',o:catOpts(e),ph:S.cat.length?'Choisir dans les plaquettes actuelles ou saisir':''},{k:'fourn',l:'Fournisseur',t:'list',o:fourns()},{k:'desig',l:'Nuance, revêtement, géométrie'},
+  {k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'aretes',l:plaq(e)?'Arêtes par plaquette':'Arêtes utilisables',t:'num',u:plaq(e)?'':'1 pour un outil monobloc'},
+  {k:'reaff',l:'Réaffûtages prévus',t:'num',u:'nombre'},{k:'prixReaff',l:'Prix d’un réaffûtage',t:'num',u:'€ HT'},{k:'cond',l:'Conditions de coupe',ph:'Vc 180 · f 0,15 · ap 1'},{k:'cycle',l:'Temps de cycle',t:'num',u:'s par pièce'},
+  {k:'vie',l:'Durée de vie connue',t:'num',u:'pièces par '+uW(e)},{k:'note',l:'Remarque',t:'area'}];
+const RESF=e=>[{k:'refId',l:'Référence suivie',t:'sel',o:(e.refs||[]).map(r=>[r.id,rLabel(e,r)+' · '+rName(r)])},{k:'date',l:'Date',t:'date'},{k:'pieces',l:'Pièces réalisées avec '+lU(e),t:'num',u:'pièces'},
+  {k:'fin',l:'Fin de '+lU(e),t:'sel',o:['Usure normale','Écaillage','Casse','Arête rapportée','Cote hors tolérance','État de surface hors tolérance',(plaq(e)?'Arête':'Outil')+' encore en service']},
+  {k:'vb',l:'Usure en dépouille VB',t:'num',u:'mm'},{k:'ra',l:'Rugosité mesurée Ra',t:'num',u:'µm'},{k:'cycle',l:'Temps de cycle mesuré',t:'num',u:'s'},
+  {k:'copeau',l:'Copeau',t:'sel',o:['Non noté','Bien fractionné','Acceptable','Long ou enroulé']},{k:'op',l:'Opérateur',t:'list',o:[...new Set(S.essais.flatMap(x=>(x.res||[]).map(r=>r.op)).filter(Boolean))]},{k:'note',l:'Observation',t:'area'}];
+
+/* ---------- Saisie : essais, références, résultats ---------- */
+let openE=pref('openE')||'',esub=pref('esub')||'cours';
+function newEssai(){const g=REG(),o={type:'Plaquette',statut:'En cours',num:nextNum(),demandeur:g.qui,debut:today(),objectif:OBJ[0]};
+  const defs=EF().filter(d=>d.k!=='statut'&&d.k!=='num').concat([{t:'h',l:'Référence actuelle'},{k:'aRef',l:'Référence'},{k:'aFourn',l:'Fournisseur',t:'list',o:fourns()},{k:'aPrix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'aAretes',l:'Arêtes utilisables',t:'num',u:'1 pour un foret'},{k:'aVie',l:'Durée de vie connue',t:'num',u:'pièces par arête'},
+    {t:'h',l:'Référence testée'},{k:'tRef',l:'Référence'},{k:'tFourn',l:'Fournisseur',t:'list',o:fourns()},{k:'tPrix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'tAretes',l:'Arêtes utilisables',t:'num',u:'1 pour un foret'}]);
+  openForm('Nouvel essai',defs,o,x=>{const e={id:uid(),cree:new Date().toISOString(),refs:[],res:[],actions:[]};
+    ['type','num','demandeur','machine','piece','operation','matiere','objectif','volume','debut','echeance','critVie','critCout','critRa','taux','chgt'].forEach(k=>e[k]=x[k]??'');e.num=o.num;e.statut='En cours';
+    if(x.aRef||x.aFourn||x.aPrix!=='')e.refs.push({id:uid(),role:'Actuelle',ref:x.aRef,fourn:x.aFourn,prix:x.aPrix,aretes:x.aAretes,vie:x.aVie});
+    if(x.tRef||x.tFourn||x.tPrix!=='')e.refs.push({id:uid(),role:'Testée',ref:x.tRef,fourn:x.tFourn,prix:x.tPrix,aretes:x.tAretes});
+    S.essais.push(e);openE=e.id;pref('openE',openE);commit();location.hash='#essais';toast('Essai '+e.num+' créé : notez les pièces réalisées à chaque changement d’arête ou d’outil')})}
+function editEssai(e){openForm('Modifier l’essai '+(e.num||''),EF().concat([{k:'conclusion',l:'Conclusion',t:'area'}]),e,o=>{Object.assign(e,o);e.maj=new Date().toISOString();commit();toast('Essai enregistré')},
+  ()=>{S.essais=S.essais.filter(x=>x!==e);commit();toast('Essai supprimé')})}
+function refForm(e,r){const isNew=!r;r=r||{role:refA(e)?'Testée':'Actuelle',aretes:plaq(e)?'':1};
+  openForm(isNew?'Ajouter une référence':'Modifier la référence',RFF(e),r,o=>{if(isNew)(e.refs=e.refs||[]).push({...o,id:uid()});else Object.assign(r,o);commit();toast('Référence enregistrée')},
+    isNew?null:()=>{e.refs=e.refs.filter(x=>x!==r);e.res=(e.res||[]).filter(x=>x.refId!==r.id);if(e.gagnant===r.id)e.gagnant='';commit();toast('Référence et résultats supprimés')},
+    sh=>{const f=$('#m-ref',sh),lab=f.closest('label'),nt=document.createElement('p');nt.className='note wide';nt.style.margin='-4px 0 0';lab.after(nt);
+      nt.textContent=S.cat.length?'Choisissez la référence dans la liste : fournisseur, prix, arêtes et durée de vie connue se remplissent.':'Astuce : importez vos plaquettes actuelles (onglet Essais, bouton « Plaquettes actuelles ») pour remplir cette fiche en un clic.';
+      const set=(k,x)=>{if(x===''||x==null||(typeof x==='number'&&!isFinite(x)))return;const el=$('#m-'+k,sh);if(el)el.value=typeof x==='number'?String(x).replace('.',','):x};
+      const fill=()=>{const v=f.value.trim(),M=v?S.cat.filter(c=>(c.ref||c.code)===v):[];if(!M.length)return;const fo=$('#m-fourn',sh).value.trim(),c=M.find(x=>x.fourn===fo)||M[0];if(f.dataset.done===catKey(c))return;f.dataset.done=catKey(c);
+        set('fourn',c.fourn);set('desig',[c.nuance,c.desig].filter(Boolean).join(' · '));set('prix',num(c.prix));set('aretes',num(c.aretes));const vie=num(c.vie);if(isFinite(vie)&&!$('#m-vie',sh).value.trim())set('vie',Math.round(vie));
+        nt.textContent=`Complété depuis les plaquettes actuelles${c.code?' (code '+c.code+')':''}.`+(isFinite(vie)?` Durée de vie mesurée dans Vie des outils : ${fmt(vie,0)} pièces par arête (${c.nVie} fin${c.nVie>1?'s':''} de vie).`:'')+' Vérifiez le prix avant d’enregistrer.'};
+      f.addEventListener('change',fill);f.addEventListener('input',fill)})}
+function resForm(e,x){if(!(e.refs||[]).length){toast('Ajoutez d’abord une référence à l’essai');refForm(e);return}
+  const isNew=!x,T=refsT(e),last=(e.res||[]).slice(-1)[0];x=x||{date:today(),refId:(last&&last.refId)||(T[0]||e.refs[0]).id,fin:'Usure normale',copeau:'Non noté',op:(last&&last.op)||''};
+  openForm((isNew?'Résultat · ':'Modifier le résultat · ')+(e.num||title(e)),RESF(e),x,o=>{if(isNew)(e.res=e.res||[]).push({...o,id:uid()});else Object.assign(x,o);
+    if(e.statut==='Préparation')e.statut='En cours';commit();toast(isNew?'Résultat enregistré':'Enregistré')},isNew?null:()=>{e.res=e.res.filter(y=>y!==x);commit();toast('Résultat supprimé')})}
+function decide(e,st){const T=refsT(e);
+  if(st==='En cours'){const was=e.statut;e.statut='En cours';e.finDate='';if(!e.debut)e.debut=today();esub='cours';pref('esub',esub);commit();toast(was==='Préparation'?'Essai démarré':'Essai rouvert');return}
+  const defs=[{k:'finDate',l:'Date de la décision',t:'date'}];if(st==='Validé'&&T.length>1)defs.push({k:'gagnant',l:'Référence retenue',t:'sel',o:T.map(r=>[r.id,rName(r)])});defs.push({k:'conclusion',l:'Conclusion',t:'area'});
+  const b=eStats(e).best;openForm(st==='Validé'?'Valider la référence testée':st==='Refusé'?'Refuser la référence testée':'Abandonner l’essai',defs,{finDate:today(),gagnant:e.gagnant||(b&&b.r.id)||'',conclusion:e.conclusion||''},o=>{
+    e.statut=st;e.finDate=o.finDate||today();e.conclusion=o.conclusion;openE=e.id;pref('openE',openE);if(esub==='cours'){esub='fini';pref('esub',esub)}if(st==='Validé'){e.gagnant=o.gagnant||(T[0]&&T[0].id)||'';if(!(e.actions||[]).length)e.actions=ACTIONS.map(t=>({id:uid(),txt:t,done:false}))}
+    commit();toast(st==='Validé'?'Référence validée : pensez aux actions de suivi':st==='Refusé'?'Essai clos : référence refusée':'Essai abandonné')})}
+function dupEssai(e){const map={},n={...JSON.parse(JSON.stringify(e)),id:uid(),num:nextNum(),statut:'Préparation',debut:today(),echeance:'',finDate:'',conclusion:'',gagnant:'',res:[],actions:[],src:'',cree:new Date().toISOString()};
+  n.refs=n.refs.map(r=>{const id=uid();map[r.id]=id;return{...r,id}});S.essais.push(n);openE=n.id;pref('openE',openE);commit();toast('Essai dupliqué en '+n.num+' : changez la machine ou la pièce')}
+
+/* ---------- Tableau de bord ---------- */
+function todos(){const g=REG(),t=today(),L=[];
+  S.essais.forEach(e=>{const st=eStats(e),nm=`${e.num||''} · ${title(e)}`;
+    if(isOpen(e)){
+      if(!st.A||!st.C.length||!(e.refs||[]).every(r=>isFinite(num(r.prix))))L.push({e,lvl:'warn',tag:'À compléter',txt:`${nm} · références ou prix manquants`});
+      if(e.echeance&&e.echeance<t)L.push({e,lvl:'bad',tag:'Échéance',txt:`${nm} · échéance dépassée le ${frDate(e.echeance)}`});
+      const ref=st.last||e.debut;if(e.statut!=='Préparation'&&ref&&days(ref,t)>=g.relance)L.push({e,lvl:'warn',tag:'Relance',txt:`${nm} · ${st.last?'pas de résultat depuis '+days(ref,t)+' jours':'aucun résultat depuis le début'}`});
+      if(st.ready)L.push({e,lvl:'ok',tag:'À décider',txt:`${nm} · ${nU(e,Math.min(...st.C.map(c=>c.s.n)),'suivi')} : vous pouvez valider ou refuser`})}
+    else if(e.statut==='Validé'){const k=(e.actions||[]).filter(a=>!a.done).length;if(k)L.push({e,lvl:'',tag:'Suivi',txt:`${nm} · ${k} action${k>1?'s':''} de suivi à faire`})}});
+  const o={bad:0,warn:1,ok:2,'':3};return L.sort((a,b)=>o[a.lvl]-o[b.lvl])}
+function drawBord(){const all=S.essais,lim=addDays(today(),-365),cl=all.filter(e=>!isOpen(e)&&(e.finDate||e.debut||'')>=lim),val=cl.filter(e=>e.statut==='Validé'),ref=cl.filter(e=>e.statut==='Refusé');
+  const gain=val.map(e=>eStats(e).best).filter(b=>b&&isFinite(b.gain)).reduce((s,b)=>s+b.gain,0),T=todos();
+  $('#bk').innerHTML=`<div><small>Essais en cours</small><b>${all.filter(isOpen).length}</b></div><div><small>À décider</small><b>${all.filter(e=>isOpen(e)&&eStats(e).ready).length}</b></div>`+
+    `<div><small>Validés sur 12 mois</small><b>${val.length}</b></div><div><small>Économie par an (validés)</small><b>${val.length?eur(gain):'—'}</b></div><div><small>Taux de réussite</small><b>${val.length+ref.length?fmt(val.length/(val.length+ref.length)*100,0)+' %':'—'}</b></div>`;
+  $('#todo').innerHTML=T.length?T.slice(0,12).map(x=>`<button class="item" data-open="${esc(x.e.id)}" type="button"><div class="h"><b>${esc(x.txt)}</b><span class="tag ${x.lvl}">${esc(x.tag)}</span></div></button>`).join(''):empty(all.length?'Rien à faire pour l’instant.':'Aucun essai. Créez-en un avec « + Essai » : la référence actuelle, la référence testée, puis notez les pièces réalisées à chaque changement d’arête ou d’outil.');
+  const O=all.filter(isOpen).sort((a,b)=>String(b.debut||'').localeCompare(String(a.debut||'')));
+  $('#encours').innerHTML=O.length?O.map(card).join(''):empty('Aucun essai en cours.')}
+function card(e){const st=eStats(e),b=st.best,m=REG().min,n=st.C.length?Math.min(...st.C.map(c=>c.s.n)):0;
+  return `<button class="item${e.id===openE&&view==='essais'?' sel':''}" data-open="${esc(e.id)}" type="button"><div class="h"><b>${esc((e.num?e.num+' · ':'')+title(e))}</b><span class="tag ${STAG[e.statut]||''}">${esc(e.statut||'En cours')}</span></div>
+    <span class="sub">${esc([st.A&&'remplace '+rName(st.A),e.machine,e.piece].filter(Boolean).join(' · ')||'Fiche à compléter')}</span>
+    <span class="sub">${esc(b&&b.s.n?`${nU(e,b.s.n,'suivi')} · durée de vie ${pct(b.dV)} · coût par pièce ${pct(b.dT)}${isFinite(b.gain)?' · '+(b.gain>=0?'économie ':'surcoût ')+eur(Math.abs(b.gain))+'/an':''}`:'Aucun résultat pour l’instant')}</span>
+    ${isOpen(e)?`<div class="prog" title="Avancement"><i style="width:${Math.min(100,n/m*100)}%"></i></div>`:''}</button>`}
+
+/* ---------- Essais : liste et fiche ---------- */
+function eList(){const ty=$('#etype').value,q=$('#esearch').value.trim().toLowerCase();
+  return S.essais.filter(e=>(esub==='tous'||(esub==='cours')===isOpen(e))&&(!ty||e.type===ty)&&(!q||JSON.stringify([e.num,e.type,e.machine,e.piece,e.operation,e.matiere,e.demandeur,e.conclusion,(e.refs||[]).map(r=>[r.ref,r.fourn,r.desig])]).toLowerCase().includes(q)))
+    .sort((a,b)=>(isOpen(b)-isOpen(a))||String(b.debut||'').localeCompare(String(a.debut||'')))}
+function eLabel(){const ty=$('#etype').value,q=$('#esearch').value.trim(),c=$('#echips .chip.on');return['Essais : '+(c?c.textContent.toLowerCase():'tous'),ty,q?'recherche « '+q+' »':''].filter(Boolean).join(' · ')}
+function drawEssais(){$$('#echips .chip').forEach(b=>b.classList.toggle('on',b.dataset.e===esub));
+  const ty=$('#etype').value,q=$('#esearch').value.trim().toLowerCase(),L=eList();
+  if(!L.length){$('#elist').innerHTML=empty(!S.essais.length?'Aucun essai. Créez-en un avec « + Essai ».':q||ty?'Aucun essai pour ce filtre.':esub==='cours'?'Aucun essai en cours. Les essais clos sont dans « Terminés ».':'Aucun essai terminé pour l’instant.');$('#edet').innerHTML='';return}
+  if(!L.some(e=>e.id===openE))openE=L[0].id;
+  $('#elist').innerHTML=L.map(card).join('');drawDet(getE(openE))}
+function cmpTable(e,st){const R=[st.A,...st.C.map(c=>c.r)].filter(Boolean),S_=r=>r.role==='Actuelle'?st.sa:st.C.find(c=>c.r===r).s,Cx=r=>st.C.find(c=>c.r===r)||{};
+  const u=uW(e),bestId=st.best&&st.best.r.id,cell=(r,v,cls)=>`<td class="${cls||''}${r.id===bestId&&cls!=='nb'?' best':''}">${esc(v)}</td>`;
+  const row=(lbl,f,k)=>`<tr${k?' class="k"':''}><td>${esc(lbl)}</td>${R.map(r=>cell(r,f(r,S_(r),Cx(r)))).join('')}</tr>`;
+  return `<div class="scroll"><table class="t cmp"><thead><tr><th></th>${R.map(r=>`<th><span class="dotc" style="background:${rColor(e,r)}"></span>${esc(rLabel(e,r))}</th>`).join('')}</tr></thead><tbody>`+
+    row('Référence',r=>rName(r))+row('Fournisseur',r=>r.fourn||'—')+row('Nuance, revêtement',r=>r.desig||'—')+row('Prix unitaire',r=>eur(num(r.prix),2))+
+    row(plaq(e)?'Arêtes par plaquette':'Arêtes',r=>fmt(num(r.aretes),0))+(R.some(r=>num(r.reaff)>0)?row('Réaffûtages',r=>num(r.reaff)>0?fmt(num(r.reaff),0)+' × '+eur(num(r.prixReaff),2):'—'):'')+
+    row('Conditions de coupe',r=>r.cond||'—')+row(`${u[0].toUpperCase()+u.slice(1)}s suivi${plaq(e)?'e':''}s`,(r,s)=>String(s.n))+
+    row(`Pièces par ${u}`,(r,s)=>fmt(s.vie,0)+(s.fiche?' (fiche)':'')+(s.n>1?' ± '+fmt(s.sd,0):''),1)+row('Écart de durée de vie',(r,s,c)=>r.role==='Actuelle'?'—':pct(c.dV))+
+    row('Coût outil par pièce',(r,s)=>eur(s.outil,3))+row('Temps de cycle',(r,s)=>isFinite(s.cycle)?fmt(s.cycle,1)+' s':'—')+row('Coût machine par pièce',(r,s)=>eur(s.mach,3))+row(`Arrêts de changement par pièce`,(r,s)=>eur(s.chg,3))+
+    row('Coût total par pièce',(r,s)=>eur(s.total,3),1)+row('Écart de coût par pièce',(r,s,c)=>r.role==='Actuelle'?'—':pct(c.dT),1)+row('Économie par an',(r,s,c)=>r.role==='Actuelle'?'—':isFinite(c.gain)?(c.gain>=0?'':'−')+eur(Math.abs(c.gain)):'—',1)+
+    row('Ra moyen',(r,s)=>isFinite(s.ra)?fmt(s.ra,2)+' µm':'—')+row('Casses ou écaillages',(r,s)=>String(s.casse))+`</tbody></table></div>`}
+function drawDet(e){const st=eStats(e),v=verdict(e,st),u=uW(e),R=(e.res||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))),mx=Math.max(1,...R.map(x=>num(x.pieces)).filter(isFinite)),rf=id=>(e.refs||[]).find(r=>r.id===id);
+  const b=st.best,acts=e.actions||[];
+  $('#edet').innerHTML=`<div class="row"><h2>${esc(title(e))}</h2><span class="tag ${STAG[e.statut]||''}">${esc(e.statut||'En cours')}</span></div>
+   <p class="sub" style="margin-top:6px">${esc([e.num,e.machine,[e.piece,e.operation].filter(Boolean).join(' – '),e.matiere,e.objectif,e.demandeur&&'demandé par '+e.demandeur,e.debut&&'depuis le '+frDate(e.debut),e.echeance&&isOpen(e)&&'échéance '+frDate(e.echeance),e.finDate&&'décision le '+frDate(e.finDate)].filter(Boolean).join(' · '))}</p>
+   <div class="row" style="margin-top:10px"><button class="btn" data-res="${esc(e.id)}" type="button">+ Résultat</button><button class="btn ghost" data-edit="${esc(e.id)}" type="button">Modifier</button><button class="btn ghost" data-pdf="${esc(e.id)}" type="button">Rapport PDF</button></div>
+   <div class="w ${v.lvl}">${esc(v.txt)}</div>
+   ${b?`<div class="crit" aria-label="Critères de réussite">${b.crit.map(c=>`<span class="${c.ok===true?'ok':c.ok===false?'bad':''}">${c.ok===true?'✓ ':c.ok===false?'✗ ':''}${esc(c.l)}</span>`).join('')}</div>`:''}
+   <h3 class="sec">Comparaison</h3>${(e.refs||[]).length?cmpTable(e,st):empty('Aucune référence : ajoutez la référence actuelle et la référence testée.')}
+   ${R.length?`<h3 class="sec">Pièces par ${esc(u)}</h3><div class="leg">${(e.refs||[]).map(r=>`<span><i style="background:${rColor(e,r)}"></i>${esc(rLabel(e,r))}</span>`).join('')}</div>
+     <div class="bars" role="img" aria-label="Pièces réalisées par ${esc(u)}, dans l’ordre des résultats">${R.map(x=>{const p=num(x.pieces),r=rf(x.refId);return `<div class="bar"><span>${esc(frDate(x.date).slice(0,5))}</span><i style="width:${isFinite(p)?Math.max(1,p/mx*100):0}%;background:${r?rColor(e,r):'var(--mut)'}"></i><b>${esc(fmt(p,0))}</b></div>`}).join('')}</div>`:''}
+   <div class="row sec"><h3 style="margin:0 auto 0 0">Références</h3><button class="btn ghost sm" data-addref="${esc(e.id)}" type="button">+ Référence</button></div>
+   <div class="list">${(e.refs||[]).map(r=>`<div class="item"><div class="h"><b><span class="dotc" style="background:${rColor(e,r)}"></span>${esc(rLabel(e,r)+' · '+rName(r))}</b><button class="btn ghost sm" data-refed="${esc(e.id)}:${esc(r.id)}" type="button">Modifier</button></div>
+     <span class="sub">${esc([r.fourn,r.desig,isFinite(num(r.prix))&&eur(num(r.prix),2),num(r.aretes)>0&&fmt(num(r.aretes),0)+' arête'+(num(r.aretes)>1?'s':''),r.cond,num(r.cycle)>0&&fmt(num(r.cycle),1)+' s de cycle',num(r.vie)>0&&fmt(num(r.vie),0)+' pièces par '+u+' (connu)'].filter(Boolean).join(' · ')||'À compléter')}</span>${r.note?`<span class="sub">${esc(r.note)}</span>`:''}</div>`).join('')||empty('Aucune référence.')}</div>
+   <div class="row sec"><h3 style="margin:0 auto 0 0">Résultats</h3><button class="btn ghost sm" data-vie="${esc(e.id)}" type="button">Depuis Vie des outils</button><button class="btn sm" data-res="${esc(e.id)}" type="button">+ Résultat</button></div>
+   <div class="list">${R.slice().reverse().map(x=>{const r=rf(x.refId),d=[isFinite(num(x.vb))&&'VB '+fmt(num(x.vb),2)+' mm',isFinite(num(x.ra))&&'Ra '+fmt(num(x.ra),2)+' µm',num(x.cycle)>0&&fmt(num(x.cycle),1)+' s',x.copeau&&x.copeau!=='Non noté'&&'copeau '+x.copeau.toLowerCase(),x.op].filter(Boolean).join(' · ');
+     return `<div class="item"><div class="h"><b><span class="dotc" style="background:${r?rColor(e,r):'var(--mut)'}"></span>${esc(frDate(x.date))} · ${esc(r?rLabel(e,r):'?')} · ${esc(fmt(num(x.pieces),0))} pièces</b>${x.fin?`<span class="tag ${isCasse(x)?'bad':/tolérance/.test(x.fin)?'warn':''}">${esc(x.fin)}</span>`:''}</div>
+     ${d?`<span class="sub">${esc(d)}</span>`:''}${x.note?`<span class="sub">${esc(x.note)}</span>`:''}<div class="row" style="margin-top:6px"><button class="btn ghost sm" data-resed="${esc(e.id)}:${esc(x.id)}" type="button">Modifier</button></div></div>`}).join('')||empty(`Aucun résultat. À chaque changement ${deU(e)}, notez le nombre de pièces réalisées et la raison du changement.`)}</div>
+   <h3 class="sec">Décision</h3>
+   ${e.conclusion?`<p class="desc">${esc(e.conclusion)}</p>`:''}${e.statut==='Validé'&&e.gagnant&&rf(e.gagnant)?`<p class="desc">Référence retenue : <b>${esc(rName(rf(e.gagnant)))}</b></p>`:''}
+   <div class="row" style="margin-top:8px">${e.statut==='Préparation'?`<button class="btn" data-dec="${esc(e.id)}:En cours" type="button">Démarrer l’essai</button>`:''}
+     ${isOpen(e)?`<button class="btn${e.statut==='Préparation'?' ghost':''}" data-dec="${esc(e.id)}:Validé" type="button">Valider</button><button class="btn ghost" data-dec="${esc(e.id)}:Refusé" type="button">Refuser</button><button class="btn ghost" data-dec="${esc(e.id)}:Abandonné" type="button">Abandonner</button>`
+       :`<button class="btn ghost" data-dec="${esc(e.id)}:En cours" type="button">Rouvrir l’essai</button>`}</div>
+   ${acts.length?`<h3 class="sec">Actions de suivi</h3><div class="acts">${acts.map(a=>`<label><input type="checkbox" data-act="${esc(e.id)}:${esc(a.id)}"${a.done?' checked':''}><span class="${a.done?'done':''}">${esc(a.txt)}</span></label>`).join('')}</div>`:''}
+   <div class="row sec"><button class="btn ghost" data-copy="${esc(e.id)}" type="button">Copier la synthèse</button><button class="btn ghost" data-dup="${esc(e.id)}" type="button">Dupliquer l’essai</button></div>
+   <p class="note">Coût total par pièce = coût outil (prix et réaffûtages ÷ pièces produites) + temps machine (taux horaire × temps de cycle) + arrêts de changement ${deU(e)}. Les valeurs suivies remplacent celles de la fiche dès le premier résultat.</p>`}
+
+/* ---------- Analyse ---------- */
+function inPer(){const v=$('#aper').value,lim=v==='all'?'':addDays(today(),-(+v));return S.essais.filter(e=>!lim||(isOpen(e)?(e.debut||today()):(e.finDate||e.debut||''))>=lim)}
+function drawAnalyse(){const L=inPer(),cl=L.filter(e=>!isOpen(e)),val=cl.filter(e=>e.statut==='Validé'),ref=cl.filter(e=>e.statut==='Refusé'),B=val.map(e=>({e,b:eStats(e).best})).filter(x=>x.b);
+  const g=B.filter(x=>isFinite(x.b.gain)).reduce((s,x)=>s+x.b.gain,0),h=B.filter(x=>isFinite(x.b.heures)).reduce((s,x)=>s+x.b.heures,0);
+  $('#ak').innerHTML=`<div><small>Essais</small><b>${L.length}</b></div><div><small>Clos</small><b>${cl.length}</b></div><div><small>Taux de réussite</small><b>${val.length+ref.length?fmt(val.length/(val.length+ref.length)*100,0)+' %':'—'}</b></div><div><small>Économie par an</small><b>${B.length?eur(g):'—'}</b></div><div><small>Heures machine par an</small><b>${B.some(x=>isFinite(x.b.heures))?fmt(h,0)+' h':'—'}</b></div>`;
+  const G=B.filter(x=>isFinite(x.b.gain)).sort((a,b)=>b.b.gain-a.b.gain),mx=Math.max(1,...G.map(x=>Math.abs(x.b.gain)));
+  $('#again').innerHTML=G.length?`<div class="bars">${G.map(x=>`<div class="bar" style="grid-template-columns:110px minmax(0,1fr) 74px"><span title="${esc(title(x.e))}">${esc(x.e.num||x.e.type)}</span><i style="width:${Math.max(1,Math.abs(x.b.gain)/mx*100)}%;background:var(${x.b.gain>=0?'--ok':'--bad'})"></i><b>${esc(eur(x.b.gain))}</b></div>`).join('')}</div>`:empty('Aucun essai validé avec volume annuel sur la période.');
+  const agg=(key,lbl)=>{const m=new Map();L.forEach(e=>{const st=eStats(e);st.C.forEach(c=>{const k=key(e,c.r)||'Non renseigné';if(!m.has(k))m.set(k,{n:0,v:0,r:0,g:0});const o=m.get(k);o.n++;
+      if(e.statut==='Validé'&&(!e.gagnant||e.gagnant===c.r.id)){o.v++;if(isFinite(c.gain))o.g+=c.gain}if(e.statut==='Refusé')o.r++})});
+    const R=[...m].sort((a,b)=>b[1].g-a[1].g||b[1].n-a[1].n);
+    return R.length?`<div class="scroll"><table class="t"><thead><tr><th style="text-align:left">${lbl}</th><th>Références testées</th><th>Validées</th><th>Refusées</th><th>Économie par an</th></tr></thead><tbody>${R.map(([k,o])=>`<tr><td style="text-align:left">${esc(k)}</td><td>${o.n}</td><td>${o.v}</td><td>${o.r}</td><td>${o.v?esc(eur(o.g)):'—'}</td></tr>`).join('')}</tbody></table></div>`:empty('Aucun essai sur la période.')};
+  $('#afourn').innerHTML=agg((e,r)=>r.fourn,'Fournisseur');$('#atype').innerHTML=agg(e=>e.type,'Type d’outil')}
+
+/* ---------- Exports PDF et Excel ---------- */
+/*@EXPORT@*/
+const hexRGB=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255)};
+function essaiPDF(e){const st=eStats(e),v=verdict(e,st),d=EXP.pdf(),K=d.C,u=uW(e),b=st.best,R=(e.res||[]).slice().sort((a,c)=>String(a.date).localeCompare(String(c.date))),rf=id=>(e.refs||[]).find(r=>r.id===id),at=new Date();
+  d.header(`Rapport d’essai ${e.num||''}`,[title(e),e.machine,e.piece].filter(Boolean).join(' · '));
+  d.text(d.M,d.y,'Statut : '+(e.statut||'En cours'),9,{b:1,c:e.statut==='Validé'?K.GREEN:e.statut==='Refusé'?K.RED:K.INK});d.text(d.PW-d.M,d.y,'Édité le '+EXP.stamp(at),9,{al:'r',c:K.GREY});d.y+=12;
+  d.kv([['Type d’outil',e.type],['Objectif',e.objectif],['Machine',e.machine],['Pièce et opération',[e.piece,e.operation].filter(Boolean).join(' – ')],['Matière',e.matiere],['Volume annuel',num(e.volume)>0?fmt(num(e.volume),0)+' pièces':''],
+    ['Début',e.debut?frDate(e.debut):''],[isOpen(e)?'Échéance':'Décision',isOpen(e)?(e.echeance?frDate(e.echeance):''):(e.finDate?frDate(e.finDate):'')],['Demandeur',e.demandeur],['Taux horaire',isFinite(costs(e).taux)?fmt(costs(e).taux,0)+' €/h':''],
+    ['Arrêt par changement',isFinite(costs(e).chgt)?fmt(costs(e).chgt,1)+' min':''],['Arêtes suivies',b?String(b.s.n):'0']]);
+  d.y+=4;if(b)d.kpis([['Durée de vie',pct(b.dV),b.dV>0?K.GREEN:b.dV<0?K.RED:K.INK],['Coût par pièce',pct(b.dT),b.dT<0?K.GREEN:b.dT>0?K.RED:K.INK],['Économie par an',isFinite(b.gain)?(b.gain<0?'−':'')+eur(Math.abs(b.gain)):'—',b.gain>=0?K.GREEN:K.RED],['Pièces par '+u,fmt(b.s.vie,0)]]);
+  d.para(v.txt,9.5,v.lvl==='bad'?K.RED:v.lvl==='warn'?K.ORANGE:K.GREEN);
+  if(b){d.y+=2;d.para('Critères : '+b.crit.map(c=>(c.ok===true?'[OK] ':c.ok===false?'[NON] ':'[?] ')+c.l).join('   '),8.5,K.GREY)}
+  const RF=[st.A,...st.C.map(c=>c.r)].filter(Boolean),S_=r=>r.role==='Actuelle'?st.sa:st.C.find(c=>c.r===r).s,Cx=r=>st.C.find(c=>c.r===r)||{};
+  if(RF.length){d.h2('Comparaison des références');const cols=[{h:'',w:150}].concat(RF.map(r=>({h:rLabel(e,r),w:(d.CW-150)/RF.length,r:1})));
+    const row=(l,f,bold)=>{const x=[l].concat(RF.map(r=>({t:f(r,S_(r),Cx(r)),c:b&&r.id===b.r.id&&bold?K.GREEN:K.INK,b:!!bold})));return x};
+    d.table(cols,[row('Référence',r=>rName(r)),row('Fournisseur',r=>r.fourn||'—'),row('Nuance, revêtement',r=>r.desig||'—'),row('Prix unitaire',r=>eur(num(r.prix),2)),row('Arêtes',r=>fmt(num(r.aretes),0)),
+      row('Conditions de coupe',r=>r.cond||'—'),row(`${u[0].toUpperCase()+u.slice(1)}s suivi${plaq(e)?'e':''}s`,(r,s)=>String(s.n)),row(`Pièces par ${u}`,(r,s)=>fmt(s.vie,0)+(s.fiche?' (fiche)':''),1),row('Écart de durée de vie',(r,s,c)=>r.role==='Actuelle'?'—':pct(c.dV)),
+      row('Coût outil par pièce',(r,s)=>eur(s.outil,3)),row('Temps de cycle',(r,s)=>isFinite(s.cycle)?fmt(s.cycle,1)+' s':'—'),row('Coût machine par pièce',(r,s)=>eur(s.mach,3)),row('Arrêts de changement / pièce',(r,s)=>eur(s.chg,3)),
+      row('Coût total par pièce',(r,s)=>eur(s.total,3),1),row('Écart de coût par pièce',(r,s,c)=>r.role==='Actuelle'?'—':pct(c.dT),1),row('Économie par an',(r,s,c)=>r.role==='Actuelle'?'—':isFinite(c.gain)?(c.gain<0?'−':'')+eur(Math.abs(c.gain)):'—',1),
+      row('Ra moyen',(r,s)=>isFinite(s.ra)?fmt(s.ra,2)+' µm':'—'),row('Casses ou écaillages',(r,s)=>String(s.casse))],{rh:14,sz:8})}
+  if(R.length){d.need(225);d.h2(`Pièces par ${u}`,(e.refs||[]).map(r=>rLabel(e,r)+' : '+rName(r)).join('  ·  ')+(st.sa&&isFinite(st.sa.vie)?`  ·  pointillé rouge : actuelle (${fmt(st.sa.vie,0)})`:''));
+    d.barChart(d.M,d.y,d.CW,160,R.map(x=>{const r=rf(x.refId);return{label:frDate(x.date).slice(0,5),v:num(x.pieces),c:r?hexRGB(rColor(e,r)):K.MUTED}}),{ref:st.sa&&isFinite(st.sa.vie)?{v:st.sa.vie,label:''}:null});d.y+=170;
+    d.h2('Résultats');d.table([{h:'Date',w:52},{h:'Référence',w:90},{h:'Pièces',w:42,r:1},{h:'Fin',w:96},{h:'VB mm',w:38,r:1},{h:'Ra µm',w:38,r:1},{h:'Cycle s',w:40,r:1},{h:'Observation',w:120}],
+      R.map(x=>{const r=rf(x.refId);return[frDate(x.date),r?rLabel(e,r)+' · '+rName(r):'?',fmt(num(x.pieces),0),{t:x.fin||'',c:isCasse(x)?K.RED:/tolérance/.test(x.fin||'')?K.ORANGE:K.INK},fmt(num(x.vb),2),fmt(num(x.ra),2),fmt(num(x.cycle),1),[x.copeau&&x.copeau!=='Non noté'?'Copeau '+x.copeau.toLowerCase():'',x.op,x.note].filter(Boolean).join(' · ')]}))}
+  d.h2('Décision');d.para(`Statut : ${e.statut||'En cours'}${e.finDate?' le '+frDate(e.finDate):''}.`+(e.statut==='Validé'&&e.gagnant&&rf(e.gagnant)?` Référence retenue : ${rName(rf(e.gagnant))}.`:''),9.5);
+  if(e.conclusion)d.para('Conclusion : '+e.conclusion,9.5);
+  if((e.actions||[]).length){d.y+=4;(e.actions||[]).forEach(a=>d.para((a.done?'[fait] ':'[à faire] ')+a.txt,8.5,a.done?K.GREY:K.INK))}
+  d.signatures(['Méthodes','Production','Achats']);
+  d.para('Coût total par pièce = coût outil (prix et réaffûtages ÷ pièces produites) + temps machine (taux horaire × temps de cycle) + arrêts de changement. Rapport fabriqué sur le téléphone à partir des résultats saisis dans l’appli Essais outils.',7.5,K.GREY);
+  return d.finish(`Essais outils · ${e.num||''} · édité le ${EXP.stamp(at)}`,`Rapport d’essai ${e.num||''}`,at)}
+function perLabel(){return $('#aper').selectedOptions[0].textContent}
+function bilanPDF(L){const d=EXP.pdf(),K=d.C,at=new Date(),cl=L.filter(e=>!isOpen(e)),val=cl.filter(e=>e.statut==='Validé'),ref=cl.filter(e=>e.statut==='Refusé');
+  const B=val.map(e=>({e,b:eStats(e).best})).filter(x=>x.b&&isFinite(x.b.gain)),g=B.reduce((s,x)=>s+x.b.gain,0);
+  d.header('Bilan des essais outils',perLabel()+' · '+L.length+' essai'+(L.length>1?'s':''));d.text(d.PW-d.M,d.y,'Édité le '+EXP.stamp(at),9,{al:'r',c:K.GREY});d.y+=10;
+  d.kpis([['Essais',String(L.length)],['En cours',String(L.filter(isOpen).length)],['Validés',String(val.length),K.GREEN],['Taux de réussite',val.length+ref.length?fmt(val.length/(val.length+ref.length)*100,0)+' %':'—'],['Économie par an',B.length?eur(g):'—',K.GREEN]]);
+  if(B.length){d.h2('Économie annuelle des essais validés');d.need(180);d.barChart(d.M,d.y,d.CW,160,B.sort((a,c)=>c.b.gain-a.b.gain).map(x=>({label:x.e.num||x.e.type,v:x.b.gain,c:x.b.gain>=0?K.GREEN:K.RED})));d.y+=170}
+  d.h2('Liste des essais');d.table([{h:'N°',w:56},{h:'Type',w:56},{h:'Machine',w:66},{h:'Référence testée',w:92},{h:'Fournisseur',w:66},{h:'Statut',w:52},{h:'Vie',w:36,r:1},{h:'Coût',w:36,r:1},{h:'Économie/an',w:56,r:1}],
+    L.slice().sort((a,c)=>String(c.debut||'').localeCompare(String(a.debut||''))).map(e=>{const b=eStats(e).best;return[e.num||'',e.type||'',e.machine||'',b?rName(b.r):refsT(e).map(rName).join(' / '),b?b.r.fourn||'':'',{t:e.statut||'En cours',c:e.statut==='Validé'?K.GREEN:e.statut==='Refusé'?K.RED:K.INK,b:1},b?pct(b.dV):'—',b?pct(b.dT):'—',b&&isFinite(b.gain)?eur(b.gain):'—']}));
+  return d.finish('Essais outils · bilan édité le '+EXP.stamp(at),'Bilan des essais outils',at)}
+function synthPDF(L,lbl){const d=EXP.pdf(),K=d.C,at=new Date(),cl=L.filter(e=>!isOpen(e)),val=cl.filter(e=>e.statut==='Validé'),ref=cl.filter(e=>e.statut==='Refusé');
+  const B=val.map(e=>({e,b:eStats(e).best})).filter(x=>x.b&&isFinite(x.b.gain)),g=B.reduce((s,x)=>s+x.b.gain,0),stc=e=>e.statut==='Validé'?K.GREEN:e.statut==='Refusé'?K.RED:K.INK;
+  d.header('Synthèse des essais outils',lbl+' · '+L.length+' essai'+(L.length>1?'s':''));d.text(d.PW-d.M,d.y,'Édité le '+EXP.stamp(at),9,{al:'r',c:K.GREY});d.y+=10;
+  d.kpis([['Essais',String(L.length)],['En cours',String(L.filter(isOpen).length)],['Validés',String(val.length),K.GREEN],['Refusés',String(ref.length),ref.length?K.RED:K.INK],['Économie par an',B.length?eur(g):'—',K.GREEN]]);
+  d.h2('Vue d’ensemble','écarts de la meilleure référence testée face à l’actuelle');
+  d.table([{h:'N°',w:50},{h:'Machine · pièce',w:100},{h:'Actuelle',w:70},{h:'Testée',w:70},{h:'Suivis',w:34,r:1},{h:'Vie',w:40,r:1},{h:'Coût',w:46,r:1},{h:'Écon./an',w:56,r:1},{h:'Statut',w:49}],
+    L.map(e=>{const st=eStats(e),b=st.best;return[{t:e.num||'',b:1},[e.machine,e.piece].filter(Boolean).join(' · '),st.A?rName(st.A):'—',b?rName(b.r):refsT(e).map(rName).join(' / ')||'—',b?String(b.s.n):'0',b?pct(b.dV):'—',b?pct(b.dT):'—',b&&isFinite(b.gain)?eur(b.gain):'—',{t:e.statut||'En cours',c:stc(e),b:1}]}));
+  d.h2('Détail par essai');
+  L.forEach((e,i)=>{const st=eStats(e),u=uW(e),v=verdict(e,st),R=[st.A,...st.C.map(c=>c.r)].filter(Boolean);d.need(120+R.length*14);if(i)d.line(d.M,d.y,d.PW-d.M,d.y,K.MUTED,.5);d.y+=12;
+    d.text(d.M,d.y,d.fit(`${e.num||''} · ${title(e)}`,d.CW-110,11,1),11,{b:1});d.text(d.PW-d.M,d.y,e.statut||'En cours',10,{b:1,al:'r',c:stc(e)});d.y+=8;
+    d.para([e.machine,e.piece,e.operation,e.matiere].filter(Boolean).join(' · ')+(e.objectif?' · objectif : '+e.objectif:'')+(e.debut?' · début le '+frDate(e.debut):'')+(e.finDate?' · décision le '+frDate(e.finDate):e.echeance?' · échéance le '+frDate(e.echeance):''),8.5,K.GREY);
+    if(R.length)d.table([{h:'Rôle',w:52},{h:'Référence',w:88},{h:'Fournisseur',w:78},{h:'Prix',w:50,r:1},{h:'Arêtes',w:40,r:1},{h:'Suivis',w:40,r:1},{h:'Pièces/'+u,w:62,r:1},{h:'Coût/pièce',w:55,r:1},{h:'Écart coût',w:50,r:1}],
+      R.map(r=>{const c=r.role==='Actuelle'?null:st.C.find(x=>x.r===r),s=c?c.s:st.sa;return[{t:r.role==='Actuelle'?'Actuelle':rLabel(e,r),b:r.role==='Actuelle'},rName(r),r.fourn||'',eur(num(r.prix),2),fmt(num(r.aretes),0),String(s.n),fmt(s.vie,0)+(s.fiche?' (fiche)':''),eur(s.total,3),c&&isFinite(c.dT)?{t:pct(c.dT),c:c.dT<0?K.GREEN:K.RED,b:1}:'—']}),{rh:14,sz:8});
+    d.y+=2;d.para('Bilan : '+v.txt,8.5,v.lvl==='bad'?K.RED:K.INK);if(e.conclusion)d.para('Conclusion : '+e.conclusion,8.5,K.INK);d.y+=4});
+  return d.finish('Essais outils · synthèse éditée le '+EXP.stamp(at),'Synthèse des essais outils',at)}
+function essaisXLSX(L,lbl,ttl){lbl=lbl||perLabel();ttl=ttl||'Bilan des essais outils';const bk=EXP.book(),at=new Date(),BL='1240E0',GR='0B7A3E',GY='8A94A6';
+  const rowsE=[['N°','Type','Statut','Machine','Pièce','Opération','Matière','Objectif','Demandeur','Début','Échéance','Décision','Volume annuel','Référence actuelle','Référence testée retenue','Fournisseur testé','Arêtes suivies','Pièces par arête actuelle','Pièces par arête testée','Écart durée de vie (%)','Coût par pièce actuel (€)','Coût par pièce testé (€)','Écart coût (%)','Économie par an (€)','Heures machine par an','Bilan','Conclusion'].map(h=>[h,1])];
+  const rowsR=[['Essai','Rôle','Référence','Fournisseur','Nuance, revêtement','Prix (€)','Arêtes','Réaffûtages','Prix réaffûtage (€)','Conditions de coupe','Temps de cycle (s)','Arêtes suivies','Pièces par arête','Écart-type','Coût outil par pièce (€)','Coût total par pièce (€)','Ra moyen (µm)','Casses'].map(h=>[h,1])];
+  const rowsX=[['Essai','Date','Rôle','Référence','Pièces','Fin','Usure VB (mm)','Ra (µm)','Cycle (s)','Copeau','Opérateur','Observation'].map(h=>[h,1])];
+  const sorted=L.slice().sort((a,c)=>String(a.debut||'').localeCompare(String(c.debut||'')));
+  sorted.forEach(e=>{const st=eStats(e),b=st.best,dt=s=>s?[EXP.xdate(s),2]:'';
+    rowsE.push([e.num||'',e.type||'',[e.statut||'En cours',e.statut==='Validé'?7:e.statut==='Refusé'?16:0],e.machine||'',e.piece||'',e.operation||'',e.matiere||'',e.objectif||'',e.demandeur||'',dt(e.debut),dt(e.echeance),dt(e.finDate),[num(e.volume),13],
+      st.A?rName(st.A):'',b?rName(b.r):'',b?b.r.fourn||'':'',[b?b.s.n:0,5],[st.sa?st.sa.vie:NaN,13],[b?b.s.vie:NaN,13],[b?b.dV*100:NaN,3],[st.sa?st.sa.total:NaN,12],[b?b.s.total:NaN,12],[b?b.dT*100:NaN,b&&b.dT>0?9:3],[b?b.gain:NaN,13],[b?b.heures:NaN,3],verdict(e,st).txt,e.conclusion||'']);
+    [st.A,...st.C.map(c=>c.r)].filter(Boolean).forEach(r=>{const s=r.role==='Actuelle'?st.sa:st.C.find(c=>c.r===r).s;rowsR.push([e.num||'',r.role,rName(r),r.fourn||'',r.desig||'',[num(r.prix),4],[num(r.aretes),5],[num(r.reaff),5],[num(r.prixReaff),4],r.cond||'',[s.cycle,3],[s.n,5],[s.vie,13],[s.sd,13],[s.outil,12],[s.total,12],[s.ra,4],[s.casse,5]])});
+    (e.res||[]).slice().sort((a,c)=>String(a.date).localeCompare(String(c.date))).forEach(x=>{const r=(e.refs||[]).find(y=>y.id===x.refId);rowsX.push([e.num||'',dt(x.date),r?r.role:'',r?rName(r):'',[num(x.pieces),5],[x.fin||'',isCasse(x)?16:/tolérance/.test(x.fin||'')?8:0],[num(x.vb),4],[num(x.ra),4],[num(x.cycle),3],x.copeau||'',x.op||'',x.note||''])})});
+  const val=sorted.filter(e=>e.statut==='Validé').map(e=>({e,b:eStats(e).best})).filter(x=>x.b&&isFinite(x.b.gain)),clos=sorted.filter(e=>!isOpen(e)),nv=clos.filter(e=>e.statut==='Validé').length,nr=clos.filter(e=>e.statut==='Refusé').length;
+  const syn=[[[ttl,6]],[lbl+' · édité le '+EXP.stamp(at)],[],['Indicateur','Valeur'].map(h=>[h,1]),['Essais',[sorted.length,5]],['En cours',[sorted.filter(isOpen).length,5]],['Validés',[nv,5]],['Refusés',[nr,5]],
+    ['Taux de réussite (%)',[nv+nr?nv/(nv+nr)*100:NaN,3]],['Économie par an des validés (€)',[val.reduce((s,x)=>s+x.b.gain,0),15]],[],['Essai validé','Économie par an (€)','Écart durée de vie (%)','Écart coût (%)'].map(h=>[h,1])];
+  const h1=syn.length;val.forEach(x=>syn.push([x.e.num||x.e.type,[x.b.gain,13],[x.b.dV*100,3],[x.b.dT*100,3]]));
+  const F=new Map();sorted.forEach(e=>eStats(e).C.forEach(c=>{const k=c.r.fourn||'Non renseigné';if(!F.has(k))F.set(k,{n:0,v:0,g:0});const o=F.get(k);o.n++;if(e.statut==='Validé'&&(!e.gagnant||e.gagnant===c.r.id)){o.v++;if(isFinite(c.gain))o.g+=c.gain}}));
+  syn.push([]);syn.push(['Fournisseur testé','Références testées','Validées','Économie par an (€)'].map(h=>[h,1]));const h2=syn.length;[...F].sort((a,c)=>c[1].g-a[1].g).forEach(([k,o])=>syn.push([k,[o.n,5],[o.v,5],[o.g,13]]));
+  const V=sorted.map(e=>({e,st:eStats(e)})).filter(x=>x.st.best&&x.st.sa&&isFinite(x.st.sa.vie)&&x.st.best.s.n>0);let h3=0;
+  if(V.length){syn.push([]);syn.push(['Essai','Pièces par arête actuelle','Pièces par arête testée','Coût par pièce actuel (€)','Coût par pièce testé (€)'].map(h=>[h,1]));h3=syn.length;V.forEach(x=>syn.push([x.e.num||x.e.type,[x.st.sa.vie,13],[x.st.best.s.vie,13],[x.st.sa.total,12],[x.st.best.s.total,12]]))}
+  const ch=[];if(V.length)ch.push({title:'Durée de vie : référence actuelle et référence testée (pièces par arête)',kind:'bar',cat:0,head:h3,r1:h3+1,r2:h3+V.length,min:0,series:[{col:1,color:GY},{col:2,color:BL}],at:[5,40,13,58]});if(val.length)ch.push({title:'Économie par an des essais validés (€)',kind:'bar',cat:0,head:h1,r1:h1+1,r2:h1+val.length,min:0,series:[{col:1,color:GR}],at:[5,2,13,20]});
+  if(F.size)ch.push({title:'Références testées et validées par fournisseur',kind:'bar',cat:0,head:h2,r1:h2+1,r2:h2+F.size,min:0,series:[{col:1,color:BL},{col:2,color:GR}],at:[5,21,13,39]});
+  bk.sheet('Synthèse',syn,{cols:[30,20,20,20,20]},ch);
+  bk.sheet('Essais',rowsE,{cols:[11,11,11,16,18,18,16,24,14,11,11,11,12,20,20,16,9,12,12,12,13,13,11,13,12,60,40],freeze:1,filter:1,hr:{0:45}});
+  bk.sheet('Références',rowsR,{cols:[11,10,22,16,22,9,8,10,12,22,11,9,10,10,13,13,10,8],freeze:1,filter:1,hr:{0:32}});
+  bk.sheet('Résultats',rowsX,{cols:[11,11,10,22,9,24,11,9,9,16,14,36],freeze:1,filter:1,hr:{0:32}});
+  return bk.blob()}
+function synth(e){const st=eStats(e),u=uW(e);return[`Essai ${e.num||''} – ${title(e)}`,[e.machine,e.piece,e.operation,e.matiere].filter(Boolean).join(' · '),`Statut : ${e.statut||'En cours'}${e.debut?' · début le '+frDate(e.debut):''}${e.finDate?' · décision le '+frDate(e.finDate):''}`,
+  st.A?`Actuelle : ${rName(st.A)}${st.A.fourn?' ('+st.A.fourn+')':''} · ${eur(num(st.A.prix),2)} · ${fmt(st.sa.vie,0)} pièces par ${u} · ${eur(st.sa.total,3)} par pièce`:'',
+  ...st.C.map(c=>`${rLabel(e,c.r)} : ${rName(c.r)}${c.r.fourn?' ('+c.r.fourn+')':''} · ${eur(num(c.r.prix),2)} · ${fmt(c.s.vie,0)} pièces par ${u} (${nU(e,c.s.n,'suivi')}) · ${eur(c.s.total,3)} par pièce`),
+  'Bilan : '+verdict(e,st).txt,e.conclusion?'Conclusion : '+e.conclusion:''].filter(Boolean).join('\n')}
+
+/* ---------- Résultats repris de Vie des outils ---------- */
+function vieData(){let v=null;try{v=JSON.parse(localStorage.getItem('vieoutils.v1'))}catch(x){}return v&&Array.isArray(v.events)&&v.events.length?v:null}
+function vieCands(e,V){const mk=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+  const done=new Set((e.res||[]).map(r=>r.src).filter(Boolean)),M=new Map((V.machines||[]).map(m=>[m.id,m])),O=new Map((V.outils||[]).map(o=>[o.id,o]));
+  const match=o=>(e.refs||[]).find(r=>mk(r.ref||r.code)&&mk(r.ref||r.code)===mk(o.ref||o.code)&&(!r.fourn||!o.fourn||mk(r.fourn)===mk(o.fourn)));
+  return(V.events||[]).filter(x=>!x.annule&&VFIN.includes(x.raison)&&num(x.pieces)>0&&(!e.debut||String(x.date)>=e.debut)&&(!e.finDate||String(x.date)<=e.finDate))
+    .map(x=>{const o=O.get(x.outilId)||x.outil||{},r=match(o),m=M.get(x.machineId);if(!r)return null;if(e.machine&&m&&mk(m.nom)!==mk(e.machine))return null;return{x,r,m,src:'vie:'+x.id,deja:done.has('vie:'+x.id)}})
+    .filter(Boolean).sort((a,b)=>String(a.x.date).localeCompare(String(b.x.date))||(a.x.n||0)-(b.x.n||0))}
+function vieForm(e,V,orig){const sh=$('#sheet');V=V||vieData();const C=V?vieCands(e,V):[],N=C.filter(c=>!c.deja);
+  sh.innerHTML=`<h2>Résultats depuis Vie des outils</h2><p class="desc">Les fins de vie notées par le régleur deviennent des résultats de cet essai : même référence (fournisseur et référence)${e.machine?', machine « '+esc(e.machine)+' »':''}${e.debut?', à partir du '+esc(frDate(e.debut)):''}${e.finDate?' jusqu’au '+esc(frDate(e.finDate)):''}. Les changements préventifs ou de série ne comptent pas.</p>
+    <p class="note">${V?`Source : ${esc(orig||'Vie des outils sur cet appareil')} · ${(V.events||[]).length} changement(s) enregistré(s).`:'Vie des outils n’est pas utilisé sur cet appareil.'} Vous pouvez aussi choisir un fichier de sauvegarde (Vie des outils ou 4 applis).</p>
+    <input type="file" id="v-file" accept=".json,application/json" aria-label="Fichier de sauvegarde Vie des outils" style="margin-top:6px">
+    ${V?(C.length?`<div class="scroll" style="margin-top:10px"><table class="t"><thead><tr><th class="l"><input type="checkbox" id="v-all" ${N.length?'checked':''} aria-label="Tout cocher"></th><th class="l">Date</th><th class="l">Machine · position</th><th class="l">Référence</th><th>Pièces</th><th class="l">Fin</th><th class="l">Régleur</th></tr></thead><tbody>
+      ${C.map((c,i)=>`<tr><td class="l"><input type="checkbox" data-i="${i}" ${c.deja?'disabled':'checked'} aria-label="Reprendre le changement n° ${esc(c.x.n||'')}"></td><td class="l">${esc(frDate(c.x.date))}</td><td class="l">${esc([c.m&&c.m.nom,c.x.pos].filter(Boolean).join(' · '))}</td><td class="l">${esc(rLabel(e,c.r)+' · '+rName(c.r))}</td><td>${esc(fmt(num(c.x.pieces),0))}</td><td class="l">${esc(c.x.raison)}${c.deja?' · déjà repris':''}</td><td class="l">${esc(c.x.by||'')}</td></tr>`).join('')}</tbody></table></div>`
+      :empty('Aucun changement ne correspond. Vérifiez que les références de l’essai ont le même fournisseur et la même référence que dans Vie des outils, ainsi que la machine et les dates de l’essai.')):''}
+    <div class="row" style="margin-top:12px"><button class="btn" id="v-go" type="button"${N.length?'':' disabled'}>Ajouter ${N.length} résultat${N.length>1?'s':''}</button><button class="btn ghost" type="button" data-x>Fermer</button></div>`;
+  $('#modal').classList.add('on');sh.scrollTop=0;
+  const upd=()=>{const k=$$('[data-i]:checked',sh).length,b=$('#v-go',sh);b.disabled=!k;b.textContent=`Ajouter ${k} résultat${k>1?'s':''}`};
+  $$('[data-i]',sh).forEach(c=>c.addEventListener('change',upd));const all=$('#v-all',sh);if(all)all.addEventListener('change',()=>{$$('[data-i]:not(:disabled)',sh).forEach(c=>c.checked=all.checked);upd()});
+  sh.querySelector('[data-x]').addEventListener('click',closeModal);
+  $('#v-file',sh).addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){toast('Fichier illisible');return}
+    const v=o&&o.donnees?o.donnees['vieoutils.v1']:o&&Array.isArray(o.events)?o:null;if(!v||!Array.isArray(v.events)){toast('Ce fichier ne contient pas de données Vie des outils');return}vieForm(e,v,'fichier '+f.name)});
+  $('#v-go',sh).addEventListener('click',()=>{const pick=$$('[data-i]:checked',sh).map(c=>C[+c.dataset.i]).filter(c=>c&&!c.deja);if(!pick.length)return;
+    pick.forEach(c=>(e.res=e.res||[]).push({id:uid(),refId:c.r.id,date:c.x.date,pieces:num(c.x.pieces),fin:c.x.raison,op:c.x.by||'',copeau:'Non noté',note:['Vie des outils n° '+(c.x.n||''),[c.m&&c.m.nom,c.x.pos].filter(Boolean).join(' '),c.x.typo,c.x.piece].filter(Boolean).join(' · '),src:c.src}));
+    closeModal();commit();toast(`${pick.length} résultat${pick.length>1?'s':''} repris de Vie des outils`)})}
+
+/* ---------- Plaquettes actuelles (liste importée) ---------- */
+const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,'');
+const catKey=c=>norm(c.fourn)+'|'+norm(c.ref||c.code||c.desig);
+function catOpts(e){const t=e&&e.type;return S.cat.slice().sort((a,b)=>((b.type===t)-(a.type===t))||String(a.ref||a.code).localeCompare(String(b.ref||b.code))).filter(c=>c.ref||c.code)
+  .map(c=>[c.ref||c.code,[c.fourn,c.desig,isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+' arêtes':'',isFinite(num(c.vie))?'vie '+fmt(num(c.vie),0)+' p.':'',c.ref&&c.code?c.code:''].filter(Boolean).join(' · ')])}
+function catMerge(items,src){const ex=new Map(S.cat.map(c=>[catKey(c),c]));let nw=0,up=0;
+  items.forEach(o=>{const k=catKey(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&v!=null&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});up++}else{const x={...o,id:uid()};['aretes','prix','vie'].forEach(f=>{if(typeof x[f]==='number'&&!isFinite(x[f]))x[f]=''});S.cat.push(x);ex.set(k,x);nw++}});
+  S.catMaj={date:new Date().toISOString(),src};commit();return[nw,up]}
+const VFIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
+function vieCat(){let v;try{v=JSON.parse(localStorage.getItem('vieoutils.v1'))}catch(x){}if(!v||!Array.isArray(v.outils)||!v.outils.length)return null;const E=(v.events||[]).filter(x=>!x.annule&&VFIN.includes(x.raison)&&num(x.pieces)>0);
+  return v.outils.map(o=>{const P=E.filter(x=>x.outilId===o.id).map(x=>num(x.pieces));return{ref:o.ref||'',code:o.code||'',fourn:o.fourn||'',desig:o.desig||'',type:o.type||'',nuance:o.nuance||'',aretes:num(o.aretes),prix:num(o.prix),vie:P.length?avg(P):NaN,nVie:P.length}})}
+function parseTable(t){t=t.replace(/^﻿/,'').replace(/\r\n?/g,'\n').trim();if(!t)return[];const first=t.split('\n')[0],sep=first.includes('\t')?'\t':(first.split(';').length>=first.split(',').length?';':',');
+  const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  row.push(f);rows.push(row);return rows.filter(r=>r.some(x=>x.trim()!==''))}
+const COLS=[['code',/(^|\.)articlenumber$|code ?article|^code$/i],['ref',/sourcearticlenumber|r[ée]f[ée]rence|^r[ée]f\.?$|ref.*fournisseur/i],['fourn',/supplier.*name|^supplier$|fournisseur|fabricant|marque/i],['desig',/(^|\.)label$|d[ée]signation|libell[ée]/i],
+  ['type',/(^|\.)description$|^type|typologie|famille/i],['nuance',/nuance|grade|revêtement/i],['aretes',/ar[êe]tes?|edges/i],['prix',/price|prix/i]];
+const guessType=(t,d)=>{const s=(t+' '+d).toLowerCase();return /plaquette/.test(s)?'Plaquette':/foret/.test(s)?'Foret':/fraise/.test(s)?'Fraise':/taraud/.test(s)?'Taraud':/al[ée]soir/.test(s)?'Alésoir':/tron[çc]on|saign/.test(s)?'Outil à saigner':t||'Autre'};
+function catForm(){const sh=$('#sheet'),V=vieCat();let q='';
+  sh.innerHTML=`<h2>Plaquettes actuelles</h2><p class="desc">Les plaquettes et outils en service, avec leur prix et leur nombre d’arêtes. Dans un essai, en ajoutant la référence actuelle, choisissez-la dans la liste : fournisseur, prix, arêtes et durée de vie connue se remplissent.</p>
+    <div class="row" style="margin-top:12px"><button class="btn" data-ci type="button">Importer une liste (Excel, CSV)</button>${V?`<button class="btn ghost" data-cv type="button">Reprendre depuis Vie des outils</button>`:''}</div>
+    ${V?`<p class="note">Vie des outils est utilisé sur cet appareil : ${V.length} outil${V.length>1?'s':''}, dont ${V.filter(x=>x.nVie).length} avec une durée de vie mesurée. La reprise ajoute cette durée de vie.</p>`:''}
+    <div id="c-list"></div><div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-x>Fermer</button><button class="btn ghost" type="button" data-cz style="margin-left:auto"${S.cat.length?'':' hidden'}>Vider la liste</button></div>`;
+  $('#modal').classList.add('on');sh.scrollTop=0;
+  const list=()=>{const L=S.cat.filter(c=>!q||JSON.stringify([c.ref,c.code,c.fourn,c.desig,c.nuance]).toLowerCase().includes(q)).slice(0,150);
+    $('#c-list',sh).innerHTML=S.cat.length?`<p class="note" style="margin-top:12px">${S.cat.length} référence${S.cat.length>1?'s':''}${S.catMaj?` · dernière mise à jour le ${frDate(S.catMaj.date.slice(0,10))} (${esc(S.catMaj.src)})`:''}${L.length===150?' · 150 premières affichées, affinez la recherche':''}.</p>
+      <div class="scroll"><table class="t"><thead><tr><th class="l">Référence</th><th class="l">Fournisseur</th><th class="l">Désignation</th><th>Arêtes</th><th>Prix</th><th>Vie mesurée</th></tr></thead><tbody>${L.map(c=>`<tr><td class="l"><b>${esc(c.ref||c.code||'—')}</b></td><td class="l">${esc(c.fourn||'—')}</td><td class="l">${esc([c.desig,c.nuance].filter(Boolean).join(' · '))}</td><td>${esc(fmt(num(c.aretes),0))}</td><td>${esc(eur(num(c.prix),2))}</td><td>${isFinite(num(c.vie))?esc(fmt(num(c.vie),0))+' p.':'—'}</td></tr>`).join('')||`<tr><td class="l" colspan="6">Aucune référence pour cette recherche.</td></tr>`}</tbody></table></div>`
+      :empty('Aucune plaquette pour l’instant : importez votre liste (export Excel ou CSV de l’armoire ou de l’ERP).')};
+  if(S.cat.length){$('#c-list',sh).insertAdjacentHTML('beforebegin','<div class="row tools"><input id="c-q" type="search" placeholder="Rechercher : référence, fournisseur, désignation, code" aria-label="Rechercher une plaquette"></div>');$('#c-q',sh).addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();list()})}list();
+  sh.querySelector('[data-x]').addEventListener('click',closeModal);sh.querySelector('[data-ci]').addEventListener('click',catImport);
+  const bv=sh.querySelector('[data-cv]');if(bv)bv.addEventListener('click',()=>{const[nw,up]=catMerge(V,'Vie des outils');toast(`${nw} ajoutée(s), ${up} mise(s) à jour depuis Vie des outils`);catForm()});
+  const bz=sh.querySelector('[data-cz]');bz.addEventListener('click',()=>{if(!bz.dataset.sure){bz.dataset.sure='1';bz.textContent=`Confirmer : retirer les ${S.cat.length} références`;bz.classList.add('danger');return}S.cat=[];S.catMaj=null;commit();toast('Liste vidée (les essais ne changent pas)');catForm()})}
+function catImport(){const sh=$('#sheet');
+  sh.innerHTML=`<h2>Importer les plaquettes actuelles</h2><p class="desc">Dans Excel, sélectionnez les colonnes avec leurs titres (référence, fournisseur, désignation, code article, arêtes, prix), copiez, puis collez ci-dessous. Un fichier CSV fonctionne aussi, par exemple la base de l’armoire.</p>
+    <input type="file" id="i-file" accept=".csv,.txt,.articlesource,text/csv" style="margin-top:8px" aria-label="Fichier CSV"><textarea id="i-ta" rows="8" style="margin-top:8px" placeholder="Collez ici les cellules copiées depuis Excel" aria-label="Liste à importer"></textarea>
+    <label class="ck"><input type="checkbox" id="i-cts"> Prix en centimes (8,58 € écrit 858, comme dans la base de l’armoire)</label>
+    <label class="ck"><input type="checkbox" id="i-skip" checked> Ignorer les lignes Métrologie et « Not assigned articles »</label>
+    <p class="note" id="i-prev">Collez une liste pour voir l’aperçu.</p>
+    <div class="row" style="margin-top:10px"><button class="btn" id="i-go" type="button" disabled>Importer</button><button class="btn ghost" type="button" data-b>Retour</button></div>`;
+  $('#modal').classList.add('on');sh.scrollTop=0;sh.querySelector('[data-b]').addEventListener('click',catForm);let plan=null,ctsAuto=false;
+  const prev=()=>{const R=parseTable($('#i-ta').value);plan=null;$('#i-go').disabled=true;if(R.length<2){$('#i-prev').textContent=R.length?'Il faut une ligne de titres puis au moins une ligne.':'Collez une liste pour voir l’aperçu.';return}
+    const H=R[0].map(h=>h.trim()),map={};COLS.forEach(([k,re])=>{const i=H.findIndex((h,j)=>re.test(h)&&!Object.values(map).includes(j)&&!(k==='code'&&/sourcearticle/i.test(h))&&!(k==='type'&&/detailed/i.test(h)));if(i>=0)map[k]=i});
+    if(!ctsAuto&&/articlesource/i.test(H.join(' '))){$('#i-cts').checked=true;ctsAuto=true}
+    if(map.ref===undefined&&map.code===undefined&&map.desig===undefined){$('#i-prev').textContent='Colonnes non reconnues : la première ligne doit contenir les titres (Référence, Fournisseur, Désignation, Prix…).';return}
+    const skip=$('#i-skip').checked,cts=$('#i-cts').checked,items=[];R.slice(1).forEach(r=>{const g=k=>map[k]!==undefined?String(r[map[k]]??'').trim():'';const fo=g('fourn');if(skip&&/m[ée]trologie|not assigned/i.test(fo))return;
+      const o={ref:g('ref'),code:g('code'),fourn:fo,desig:g('desig'),type:'',nuance:g('nuance'),aretes:num(g('aretes')),prix:num(g('prix'))};if(cts&&isFinite(o.prix))o.prix=o.prix/100;if(!o.ref&&!o.code&&!o.desig)return;o.type=guessType(g('type'),o.desig);items.push(o)});
+    const ex=new Set(S.cat.map(catKey));let nw=0,up=0;items.forEach(o=>{ex.has(catKey(o))?up++:nw++});plan=items;$('#i-go').disabled=!items.length;
+    $('#i-prev').innerHTML=esc(`Colonnes reconnues : ${Object.keys(map).map(k=>({code:'code article',ref:'référence',fourn:'fournisseur',desig:'désignation',type:'type',nuance:'nuance',aretes:'arêtes',prix:'prix'})[k]+' = « '+H[map[k]]+' »').join(', ')}. `)+`<b>${items.length} ligne${items.length>1?'s':''} : ${nw} nouvelle${nw>1?'s':''}, ${up} mise${up>1?'s':''} à jour.</b>`+(map.aretes===undefined?' Le nombre d’arêtes n’est pas dans la liste : complétez-le dans l’essai (indispensable pour le coût par pièce).':'')};
+  ['input','change'].forEach(t=>{$('#i-ta').addEventListener(t,prev);$('#i-cts').addEventListener(t,prev);$('#i-skip').addEventListener(t,prev)});
+  $('#i-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(b);$('#i-ta').value=t;prev()});
+  $('#i-go').addEventListener('click',()=>{if(!plan)return;const[nw,up]=catMerge(plan,'import de liste');toast(`${nw} référence(s) ajoutée(s), ${up} mise(s) à jour`);catForm()})}
+
+/* ---------- Réglages et données ---------- */
+const RK=['taux','chgt','min','relance','qui'];
+function drawReglages(){RK.forEach(k=>{const el=$('#r-'+k);if(document.activeElement!==el)el.value=S.reg[k]??''});
+  const n=S.essais.length,r=S.essais.reduce((s,e)=>s+(e.res||[]).length,0),lb=pref('lastBackup');
+  $('#st-info').textContent=`Les données restent sur ce téléphone : pas de compte, aucun envoi, personne d’autre n’y a accès. ${n} essai${n>1?'s':''}, ${r} résultat${r>1?'s':''}. `+(lb?`Dernière sauvegarde le ${frDate(lb)}.`:'Aucune sauvegarde pour l’instant : téléchargez-en une régulièrement.');
+  const U=usiList();$('#imp-u').innerHTML=U.length?`<div class="w" style="margin-top:14px">UsiCalc contient ${U.length} essai${U.length>1?'s':''} pas encore repris ici. <button class="btn sm" id="b-usi" type="button" style="margin-left:6px">Importer</button></div>`:'';drawInstall()}
+$('#rform').addEventListener('input',e=>{const k=e.target.id.slice(2);if(!RK.includes(k))return;S.reg[k]=k==='qui'?e.target.value:e.target.value.trim();save()});
+const backup=()=>JSON.stringify({app:'Essais outils',version:1,date:new Date().toISOString(),essais:S.essais,reg:S.reg,cat:S.cat},null,1);
+$('#b-dl').addEventListener('click',()=>{EXP.deliver('sauvegarde-essais-outils-'+today()+'.json',new Blob([backup()],{type:'application/json'}),'Sauvegarde enregistrée dans vos téléchargements');pref('lastBackup',today());drawReglages();drawBkp()});
+$('#b-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());pref('lastBackup',today());drawReglages();drawBkp();toast('Données copiées')}catch(e){toast('Copie refusée : utilisez « Télécharger une sauvegarde »')}});
+$('#b-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('#b-ta').value=await f.text()});
+$('#b-go').addEventListener('click',()=>{let o;try{o=JSON.parse($('#b-ta').value)}catch(e){toast('Texte de sauvegarde illisible');return}
+  if(!o||!Array.isArray(o.essais)){toast('Ce n’est pas une sauvegarde d’Essais outils');return}
+  const b=$('#b-go');if(!b.dataset.sure){b.dataset.sure='1';b.textContent=`Confirmer : remplacer par ${o.essais.length} essai(s)`;b.classList.add('danger');return}
+  S.essais=o.essais;S.reg=o.reg||{};if(Array.isArray(o.cat))S.cat=o.cat;commit();b.dataset.sure='';b.textContent='Remplacer les données';b.classList.remove('danger');$('#b-ta').value='';toast('Données restaurées')});
+function usiList(){try{const u=JSON.parse(localStorage.getItem('usicalc.v1'));const done=new Set(S.essais.map(e=>e.src).filter(Boolean));return(u&&Array.isArray(u.essais)?u.essais:[]).filter(x=>!done.has('usicalc:'+x.id))}catch(e){return[]}}
+function importUsi(){let u;try{u=JSON.parse(localStorage.getItem('usicalc.v1'))}catch(e){}const M=new Map((u&&u.machines||[]).map(m=>[m.id,[m.marque,m.modele].filter(Boolean).join(' ')||m.nom||''])),L=usiList();
+  L.forEach(x=>{const A={id:uid(),role:'Actuelle',ref:x.refA||'',fourn:x.fournA||'',prix:x.prixA??'',aretes:x.aretesA??'',vie:x.vieA??'',cond:x.condA||''},T={id:uid(),role:'Testée',ref:x.refT||'',fourn:x.fournT||'',prix:x.prixT??'',aretes:x.aretesT??'',cond:x.condT||''};
+    S.essais.push({id:uid(),src:'usicalc:'+x.id,num:nextNum(),type:TYPES.includes(x.type)?x.type:'Autre',statut:STATUTS.includes(x.statut)?x.statut:'En cours',machine:M.get(x.machine)||'',piece:x.piece||'',matiere:x.matiere||'',objectif:x.objectif||'',volume:x.volume??'',
+      debut:x.debut||'',finDate:x.finDate||'',conclusion:x.conclusion||'',refs:[A,T],res:(x.res||[]).map(r=>({id:uid(),refId:r.ref==='Actuelle'?A.id:T.id,date:r.date||'',pieces:r.pieces??'',fin:String(r.fin||'').replace('Cote ou état de surface hors tolérance','Cote hors tolérance'),ra:r.ra??'',copeau:r.copeau||'Non noté',note:r.note||''})),actions:[],cree:new Date().toISOString()})});
+  commit();toast(L.length+' essai'+(L.length>1?'s':'')+' repris depuis UsiCalc')}
+function drawBkp(){if(typeof ATELIER!=='undefined'){$('#bkp').innerHTML='';return}const n=S.essais.reduce((t,e)=>t+1+(e.res||[]).length,0),lb=pref('lastBackup'),age=lb?days(lb,today()):1e9;
+  $('#bkp').innerHTML=n>=5&&age>30?`<div class="w warn" style="margin:0 0 14px">Pensez à sauvegarder vos données : ${lb?'dernière sauvegarde il y a '+age+' jours':'aucune sauvegarde pour l’instant'}. <a href="#reglages">Sauvegarder</a></div>`:''}
+
+/* ---------- Navigation et clics ---------- */
+const VIEWS=['bord','essais','analyse','reglages'];let view='bord';
+function refresh(){if(view==='bord')drawBord();else if(view==='essais')drawEssais();else if(view==='analyse')drawAnalyse();else drawReglages();drawBkp()}
+function go(v){if(!VIEWS.includes(v))v='bord';view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $$('nav.tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});refresh();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+$('#etype').innerHTML='<option value="">Tous types</option>'+TYPES.map(t=>`<option>${esc(t)}</option>`).join('');$('#etype').value=pref('etype')||'';
+$('#etype').addEventListener('change',()=>{pref('etype',$('#etype').value);drawEssais()});$('#esearch').addEventListener('input',drawEssais);
+$('#echips').addEventListener('click',ev=>{const b=ev.target.closest('[data-e]');if(!b)return;esub=b.dataset.e;pref('esub',esub);drawEssais()});
+$('#aper').value=pref('aper')||'365';$('#aper').addEventListener('change',()=>{pref('aper',$('#aper').value);drawAnalyse()});
+$('#qres').addEventListener('click',()=>{const O=S.essais.filter(e=>isOpen(e)&&(e.refs||[]).length);if(!O.length){toast('Aucun essai en cours avec des références');return}
+  if(O.length===1){resForm(O[0]);return}const cur=O.find(e=>e.id===openE)||O[0];
+  openForm('Nouveau résultat',[{k:'e',l:'Essai',t:'sel',o:O.map(e=>[e.id,(e.num?e.num+' · ':'')+title(e)+(e.machine?' · '+e.machine:'')])}],{e:cur.id},o=>{const e=getE(o.e);if(e){openE=e.id;pref('openE',openE);resForm(e)}})});
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-add],[data-open],[data-res],[data-vie],[data-edit],[data-pdf],[data-addref],[data-refed],[data-resed],[data-dec],[data-copy],[data-dup],#b-usi');if(!t)return;const d=t.dataset,sp=s=>{const i=s.indexOf(':');return[s.slice(0,i),s.slice(i+1)]};
+  if(t.id==='b-usi')importUsi();
+  else if(d.add)newEssai();
+  else if(d.open){openE=d.open;pref('openE',openE);if(view!=='essais'){const e=getE(openE);if(e)esub=isOpen(e)?'cours':'fini';location.hash='#essais'}else{drawEssais();if(innerWidth<860)$('#edet').scrollIntoView({block:'start'})}}
+  else if(d.res){const e=getE(d.res);if(e)resForm(e)}else if(d.vie){const e=getE(d.vie);if(e)vieForm(e)}
+  else if(d.edit){const e=getE(d.edit);if(e)editEssai(e)}
+  else if(d.addref){const e=getE(d.addref);if(e)refForm(e)}
+  else if(d.refed){const[a,b]=sp(d.refed),e=getE(a),r=e&&(e.refs||[]).find(x=>x.id===b);if(r)refForm(e,r)}
+  else if(d.resed){const[a,b]=sp(d.resed),e=getE(a),x=e&&(e.res||[]).find(y=>y.id===b);if(x)resForm(e,x)}
+  else if(d.dec){const[a,b]=sp(d.dec),e=getE(a);if(e)decide(e,b)}
+  else if(d.dup){const e=getE(d.dup);if(e)dupEssai(e)}
+  else if(d.copy){const e=getE(d.copy);if(!e)return;const txt=synth(e);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Synthèse copiée : collez-la dans un mail'),()=>{const sh=$('#sheet');sh.innerHTML=`<h2>Synthèse de l’essai</h2><textarea readonly rows="10">${esc(txt)}</textarea><div class="row" style="margin-top:10px"><button class="btn ghost" type="button" data-x>Fermer</button></div>`;$('#modal').classList.add('on');sh.querySelector('[data-x]').addEventListener('click',closeModal)})}
+  else if(d.pdf){const e=getE(d.pdf);if(!e)return;try{EXP.deliver(`rapport-essai-${(e.num||'outil').replace(/[^\w-]+/g,'-')}.pdf`,essaiPDF(e),'Rapport PDF enregistré dans vos téléchargements')}catch(x){console.error(x);toast('Rapport impossible à créer')}}});
+document.addEventListener('change',ev=>{const t=ev.target.closest('[data-act]');if(!t)return;const i=t.dataset.act.indexOf(':'),e=getE(t.dataset.act.slice(0,i)),a=e&&(e.actions||[]).find(x=>x.id===t.dataset.act.slice(i+1));if(a){a.done=t.checked;commit()}});
+$('#x-spdf').addEventListener('click',()=>{const L=eList();if(!L.length){toast('Aucun essai affiché : changez le filtre');return}try{EXP.deliver(`synthese-essais-outils_${today()}.pdf`,synthPDF(L,eLabel()),'Synthèse PDF enregistrée dans vos téléchargements')}catch(x){console.error(x);toast('Synthèse PDF impossible : '+x.message)}});
+$('#x-sxlsx').addEventListener('click',()=>{const L=eList();if(!L.length){toast('Aucun essai affiché : changez le filtre');return}try{EXP.deliver(`synthese-essais-outils_${today()}.xlsx`,essaisXLSX(L,eLabel(),'Synthèse des essais outils'),'Synthèse Excel enregistrée dans vos téléchargements')}catch(x){console.error(x);toast('Synthèse Excel impossible : '+x.message)}});
+$('#b-cat').addEventListener('click',catForm);
+$('#x-xlsx').addEventListener('click',()=>{const L=inPer();if(!L.length){toast('Aucun essai sur la période');return}try{EXP.deliver(`essais-outils_${today()}.xlsx`,essaisXLSX(L),'Fichier Excel enregistré dans vos téléchargements')}catch(x){console.error(x);toast('Fichier Excel impossible à créer')}});
+$('#x-bilan').addEventListener('click',()=>{const L=inPer();if(!L.length){toast('Aucun essai sur la période');return}try{EXP.deliver(`bilan-essais-outils_${today()}.pdf`,bilanPDF(L),'Bilan PDF enregistré dans vos téléchargements')}catch(x){console.error(x);toast('Bilan impossible à créer')}});
+
+/* ---------- Installation et hors connexion ---------- */
+let deferred=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function drawInstall(){const h=standalone()?'':deferred
+   ?`<div><b>Installer l’appli</b><div class="sub">Icône sur l’écran d’accueil, plein écran, utilisable sans connexion.</div></div><div class="row"><button class="btn" data-install type="button">Installer</button><button class="btn ghost sm" data-inst-hide type="button">Plus tard</button></div>`
+   :isIOS?`<div><b>Installer l’appli sur l’iPhone</b><div class="sub">Dans Safari, touchez Partager, puis « Sur l’écran d’accueil », puis Ajouter.</div></div><div class="row"><button class="btn ghost sm" data-inst-hide type="button">Plus tard</button></div>`:'';
+  [$('#install'),$('#inst2')].forEach(el=>{el.innerHTML=h;el.hidden=!h||(el.id==='install'&&!!pref('instHide'))});const s2=$('#inst2 [data-inst-hide]');if(s2)s2.remove()}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;drawInstall()});
+window.addEventListener('appinstalled',()=>{deferred=null;drawInstall();toast('Appli installée sur le téléphone')});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-install]');if(b&&deferred){const x=deferred;deferred=null;x.prompt();try{await x.userChoice}catch(y){}drawInstall()}if(e.target.closest('[data-inst-hide]')){pref('instHide',1);drawInstall()}});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Nouvelle version prête : fermez et rouvrez l’appli')})})}).catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+window.addEventListener('storage',e=>{if(e.key===KEY+'.v1'){load();refresh()}});
+
+/* ---------- Démarrage ---------- */
+load();go(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'bord');drawInstall();
+}
+</script>
+</body>
+</html>
