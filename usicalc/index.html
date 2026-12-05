@@ -135,7 +135,7 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 <header class="top">
   <h1>UsiCalc</h1>
   <label class="act"><span>Machine</span><select id="act" aria-label="Machine utilisée pour les calculs"></select></label>
-  <a class="badge lnk" id="dlink" href="#donnees"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg><span class="vh">Données : </span><span id="sync">Sur cet appareil</span></a>
+  <button class="at-btn" id="at-btn" type="button" aria-label="Applis de l’atelier, sauvegarde et export Power BI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Applis</span></button><a class="badge lnk" id="dlink" href="#donnees"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg><span class="vh">Données : </span><span id="sync">Sur cet appareil</span></a>
 </header>
 
 <main>
@@ -469,6 +469,390 @@ return{num:num,fmt:fmt,esc:esc,dur:dur,MATS:MATS,CALCS:CALCS,shaft:shaft,hole:ho
 })();
 </script>
 
+<script>/*@COMMUN-DEBUT@*/
+/* Module commun aux 4 applis de l'atelier (même site, même appareil) :
+   listes communes des machines et des outils, menu Applis, sauvegarde des 4 applis,
+   export Power BI, étiquettes QR des machines. Données dans ce navigateur uniquement. */
+const ATELIER=(()=>{
+/* ===== Exports PDF et Excel fabriqués sur l'appareil (aucun envoi, aucune bibliothèque externe) ===== */
+const EXP=(()=>{
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,278,222,556,333,1000,556,556,333,1000,667,333,1000,278,611,278,278,222,222,333,333,350,556,1000,333,1000,500,333,944,278,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],HBW=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,278,278,556,500,1000,556,556,333,1000,667,333,1000,278,611,278,278,278,278,500,500,350,556,1000,333,1000,556,333,944,278,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+const WIN={0x20AC:128,0x201A:130,0x192:131,0x201E:132,0x2026:133,0x2020:134,0x2021:135,0x2C6:136,0x2030:137,0x160:138,0x2039:139,0x152:140,0x17D:142,0x2018:145,0x2019:146,0x201C:147,0x201D:148,0x2022:149,0x2013:150,0x2014:151,0x2DC:152,0x2122:153,0x161:154,0x203A:155,0x153:156,0x17E:158,0x178:159};
+const enc=s=>{let o='';for(const ch of String(s??'')){const c=ch.codePointAt(0);let b=c<128||(c>=160&&c<256)?c:WIN[c];if(b===undefined)b=c===0x202F||c===0x2009?32:c===0x2212?45:c===0x2265?62:c===0x2264?60:63;o+=String.fromCharCode(b<32?32:b)}return o};
+const tw=(t,sz,b)=>{const W=b?HBW:HW;let s=0;for(let i=0;i<t.length;i++)s+=W[t.charCodeAt(i)-32]||556;return s*sz/1000};
+const nf=(x,d)=>isFinite(x)?Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d}):'—';
+const frD=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const stamp=d=>d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const C={INK:[.06,.07,.1],GREY:[.36,.4,.48],BLUE:[.07,.25,.88],ORANGE:[.86,.42,.04],RED:[.76,.07,.18],GREEN:[.04,.48,.24],ZONE:[.93,.95,1],LINE:[.83,.86,.93],WHITE:[1,1,1],BAND:[.84,.95,.88],MUTED:[.6,.64,.72],PAPER:[.975,.98,1]};
+
+/* ---------- PDF A4 ---------- */
+function pdf(){const PW=595.28,PH=841.89,M=40,CW=PW-2*M,pages=[];let ops=null;
+  const n=v=>String(Math.round(v*100)/100),cl=c=>c.map(n).join(' ');
+  const d={PW,PH,M,CW,C,y:M,nf,frD};
+  d.page=()=>{ops=[];pages.push(ops);d.y=M};
+  d.need=h=>{if(!ops||d.y+h>PH-M-22)d.page()};
+  d.text=(x,y,s,sz,o={})=>{const t=enc(s),w=tw(t,sz,o.b),xx=o.al==='r'?x-w:o.al==='c'?x-w/2:x;
+    ops.push(`BT /${o.b?'F2':'F1'} ${sz} Tf ${cl(o.c||C.INK)} rg 1 0 0 1 ${n(xx)} ${n(PH-y)} Tm (${t.replace(/[\\()]/g,'\\$&')}) Tj ET`)};
+  d.width=(s,sz,b)=>tw(enc(s),sz,b);
+  d.fit=(s,w,sz,b)=>{s=String(s??'');if(tw(enc(s),sz,b)<=w)return s;while(s.length>1&&tw(enc(s+'…'),sz,b)>w)s=s.slice(0,-1);return s+'…'};
+  d.rect=(x,y,w,h,c)=>ops.push(`${cl(c)} rg ${n(x)} ${n(PH-y-h)} ${n(w)} ${n(h)} re f`);
+  d.box=(x,y,w,h,c,lw)=>ops.push(`${cl(c)} RG ${lw||.6} w [] 0 d ${n(x)} ${n(PH-y-h)} ${n(w)} ${n(h)} re S`);
+  d.line=(x1,y1,x2,y2,c,lw,dash)=>ops.push(`${cl(c)} RG ${lw||.6} w ${dash?'[3 2] 0 d':'[] 0 d'} ${n(x1)} ${n(PH-y1)} m ${n(x2)} ${n(PH-y2)} l S`);
+  d.poly=(P,c,lw,dash)=>ops.push(`${cl(c)} RG ${lw} w ${dash?'[3 2] 0 d':'[] 0 d'} 1 J 1 j ${P.map((p,i)=>`${n(p[0])} ${n(PH-p[1])} ${i?'l':'m'}`).join(' ')} S`);
+  d.fillPoly=(P,c)=>ops.push(`${cl(c)} rg ${P.map((p,i)=>`${n(p[0])} ${n(PH-p[1])} ${i?'l':'m'}`).join(' ')} h f`);
+  d.dot=(x,y,r,c)=>{const k=r*.5523,Y=PH-y;ops.push(`${cl(c)} rg ${n(x+r)} ${n(Y)} m ${n(x+r)} ${n(Y+k)} ${n(x+k)} ${n(Y+r)} ${n(x)} ${n(Y+r)} c ${n(x-k)} ${n(Y+r)} ${n(x-r)} ${n(Y+k)} ${n(x-r)} ${n(Y)} c ${n(x-r)} ${n(Y-k)} ${n(x-k)} ${n(Y-r)} ${n(x)} ${n(Y-r)} c ${n(x+k)} ${n(Y-r)} ${n(x+r)} ${n(Y-k)} ${n(x+r)} ${n(Y)} c f`)};
+  d.header=(title,sub)=>{d.page();d.rect(0,0,PW,70,C.BLUE);d.text(M,32,d.fit(title,CW,18,1),18,{b:1,c:C.WHITE});if(sub)d.text(M,52,d.fit(sub,CW,10),10,{c:C.WHITE});d.y=88};
+  d.h2=(t,right)=>{d.need(46);d.y+=8;d.text(M,d.y+8,t,13,{b:1});if(right)d.text(PW-M,d.y+8,d.fit(right,CW-d.width(t,13,1)-20,8),8,{al:'r',c:C.GREY});d.y+=18};
+  d.para=(s,sz,c,lead)=>{sz=sz||9;const lh=lead||sz*1.35,words=String(s??'').split(/\s+/).filter(Boolean);let line='';
+    const flush=()=>{if(!line)return;d.need(lh);d.text(M,d.y+sz,line,sz,{c});d.y+=lh;line=''};
+    words.forEach(w=>{const t=line?line+' '+w:w;if(d.width(t,sz)>CW&&line){flush();line=w}else line=t});flush()};
+  d.kv=(pairs,cols)=>{cols=cols||2;const cw=CW/cols;for(let i=0;i<pairs.length;i+=cols){d.need(15);pairs.slice(i,i+cols).forEach((p,j)=>{const x=M+j*cw,lw=Math.min(d.width(p[0]+' : ',8.5),cw*.45);
+      d.text(x,d.y+10,p[0]+' :',8.5,{c:C.GREY});d.text(x+lw+3,d.y+10,d.fit(p[1]||'—',cw-lw-10,8.5,1),8.5,{b:1})});d.y+=15}};
+  d.kpis=K=>{const g=8,w=(CW-g*(K.length-1))/K.length;d.need(52);K.forEach((k,i)=>{const x=M+i*(w+g);d.rect(x,d.y,w,44,C.ZONE);d.text(x+8,d.y+15,d.fit(k[0],w-14,8),8,{c:C.GREY});d.text(x+8,d.y+35,d.fit(k[1],w-14,14,1),14,{b:1,c:k[2]||C.INK})});d.y+=54};
+  d.table=(cols,rows,o={})=>{const sz=o.sz||8,rh=o.rh||14,W=cols.reduce((s,c)=>s+c.w,0),k=CW/W;cols=cols.map(c=>({...c,w:c.w*k}));
+    const head=()=>{d.rect(M,d.y,CW,rh+2,C.BLUE);let x=M;cols.forEach(c=>{d.text(c.r?x+c.w-3:x+3,d.y+rh-3,d.fit(c.h,c.w-6,sz,1),sz,{b:1,c:C.WHITE,al:c.r?'r':''});x+=c.w});d.y+=rh+2};
+    d.need(rh*3+4);head();
+    rows.forEach((r,i)=>{if(d.y+rh>PH-M-22){d.page();head()}if(i%2)d.rect(M,d.y,CW,rh,C.ZONE);if(r.bold)d.rect(M,d.y,CW,rh,C.LINE);let x=M;
+      cols.forEach((c,j)=>{const v=r[j],s=v&&typeof v==='object'?v:{t:v};d.text(c.r?x+c.w-3:x+3,d.y+rh-4,d.fit(s.t,c.w-6,sz,s.b||r.bold),sz,{al:c.r?'r':'',c:s.c,b:s.b||r.bold});x+=c.w});
+      if(o.grid){d.box(M,d.y,CW,rh,C.MUTED,.5);let gx=M;cols.slice(0,-1).forEach(c=>{gx+=c.w;d.line(gx,d.y,gx,d.y+rh,C.MUTED,.5)})}d.y+=rh});
+    d.y+=6};
+  const nice=x=>{const p=10**Math.floor(Math.log10(x)),m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+  /* Courbe datée : P=[{date,v,lo,hi,out}] ; zone verte = plage visée */
+  d.timeChart=(x0,y0,w,h,P,o={})=>{d.rect(x0,y0,w,h,C.PAPER);P=P.filter(p=>isFinite(p.v)&&p.date);
+    if(!P.length){d.text(x0+w/2,y0+h/2,o.empty||'Aucune valeur sur la période',9,{al:'c',c:C.GREY});return}
+    const L=x0+36,R=x0+w-12,T=y0+10,B=y0+h-22;let v=P.map(p=>p.v).concat(P.flatMap(p=>[p.lo,p.hi]).filter(isFinite)),lo=Math.min(...v),hi=Math.max(...v);
+    if(hi-lo<1){lo-=.5;hi+=.5}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;if(o.zero&&lo>0&&lo<(hi-lo))lo=0;
+    const t=s=>new Date(s+'T12:00:00').getTime(),t0=t(P[0].date),t1=t(P[P.length-1].date);
+    const X=s=>t1>t0?L+(R-L)*(t(s)-t0)/(t1-t0):(L+R)/2,Y=v=>T+(B-T)*(1-(v-lo)/(hi-lo));
+    const st=nice((hi-lo)/4);for(let k=Math.ceil(lo/st);k*st<=hi+1e-9;k++){const g=k*st;d.line(L,Y(g),R,Y(g),C.LINE,.5);d.text(L-4,Y(g)+2.5,nf(g,st<1?1:0),7,{al:'r',c:C.GREY})}
+    const bd=p=>isFinite(p.lo)&&isFinite(p.hi);
+    for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1];if(bd(a)&&bd(b))d.fillPoly([[X(a.date),Y(a.hi)],[X(b.date),Y(b.hi)],[X(b.date),Y(b.lo)],[X(a.date),Y(a.lo)]],C.BAND)}
+    if(P.length===1&&bd(P[0]))d.rect(X(P[0].date)-12,Y(P[0].hi),24,Y(P[0].lo)-Y(P[0].hi),C.BAND);
+    if(P.length>1)d.poly(P.map(p=>[X(p.date),Y(p.v)]),C.BLUE,1.4);
+    P.forEach(p=>d.dot(X(p.date),Y(p.v),2.4,p.out?C.ORANGE:C.BLUE));
+    d.line(L,B,R,B,C.GREY,.6);d.text(L,B+12,frD(P[0].date),7,{c:C.GREY});if(t1>t0)d.text(R,B+12,frD(P[P.length-1].date),7,{al:'r',c:C.GREY});
+    if(P.length>2&&t1>t0){const m=P[Math.floor(P.length/2)];if(X(m.date)-L>60&&R-X(m.date)>60)d.text(X(m.date),B+12,frD(m.date),7,{al:'c',c:C.GREY})}};
+  /* Barres verticales : items=[{label,v,c}] ; o.ref={v,label} trace une ligne de référence */
+  d.barChart=(x0,y0,w,h,items,o={})=>{d.rect(x0,y0,w,h,C.PAPER);const I=items.filter(i=>isFinite(i.v));
+    if(!I.length){d.text(x0+w/2,y0+h/2,o.empty||'Aucune valeur',9,{al:'c',c:C.GREY});return}
+    const L=x0+36,R=x0+w-10,T=y0+14,B=y0+h-20;let mx=Math.max(...I.map(i=>i.v),o.ref&&isFinite(o.ref.v)?o.ref.v:0,0),mn=Math.min(0,...I.map(i=>i.v));if(mx===mn)mx=mn+1;mx*=1.12;
+    const Y=v=>T+(B-T)*(1-(v-mn)/(mx-mn)),st=nice((mx-mn)/4);
+    for(let k=Math.ceil(mn/st);k*st<=mx+1e-9;k++){const g=k*st;d.line(L,Y(g),R,Y(g),C.LINE,.5);d.text(L-4,Y(g)+2.5,nf(g,st<1?1:0),7,{al:'r',c:C.GREY})}
+    const sl=(R-L)/items.length,bw=Math.min(34,sl*.68),every=Math.ceil(items.length/Math.max(1,Math.floor((R-L)/46)));
+    items.forEach((it,i)=>{if(!isFinite(it.v))return;const cx=L+sl*(i+.5),y1=Y(Math.max(0,it.v)),y2=Y(Math.min(0,it.v));d.rect(cx-bw/2,y1,bw,Math.max(.8,y2-y1),it.c||C.BLUE);
+      if(sl>=18)d.text(cx,(it.v>=0?y1:y2+8)-3,nf(it.v,o.dec??0),6.5,{al:'c',c:C.INK});
+      if(i%every===0)d.text(cx,B+11,d.fit(it.label,Math.max(sl*every-4,20),6.5),6.5,{al:'c',c:C.GREY})});
+    d.line(L,Y(0),R,Y(0),C.GREY,.6);
+    if(o.ref&&isFinite(o.ref.v)){d.line(L,Y(o.ref.v),R,Y(o.ref.v),C.RED,.8,1);d.text(R,Y(o.ref.v)-3,o.ref.label||'',6.5,{al:'r',c:C.RED})}};
+  d.signatures=labels=>{d.need(70);d.y+=10;const w=(CW-20*(labels.length-1))/labels.length;labels.forEach((l,i)=>{const x=M+i*(w+20);d.text(x,d.y+10,l,8.5,{c:C.GREY});d.box(x,d.y+16,w,42,C.LINE)});d.y+=66};
+  d.finish=(foot,title,at)=>{pages.forEach((p,i)=>{ops=p;d.line(M,PH-30,PW-M,PH-30,C.LINE,.5);d.text(M,PH-20,foot,7.5,{c:C.GREY});d.text(PW-M,PH-20,`Page ${i+1} / ${pages.length}`,7.5,{al:'r',c:C.GREY})});
+    const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
+    pages.forEach(p=>{const s=p.join('\n'),id=objs.length+1;kids.push(id+' 0 R');objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${id+1} 0 R >>`,`<< /Length ${s.length} >>\nstream\n${s}\nendstream`)});
+    objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
+    const z=v=>String(v).padStart(2,'0');objs.push(`<< /Title (${enc(title).replace(/[\\()]/g,'\\$&')}) /Producer (Appli atelier) /CreationDate (D:${at.getFullYear()}${z(at.getMonth()+1)}${z(at.getDate())}${z(at.getHours())}${z(at.getMinutes())}${z(at.getSeconds())}) >>`);
+    let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+    const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info ${objs.length} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+    const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return new Blob([b],{type:'application/pdf'})};
+  return d}
+
+/* ---------- Excel .xlsx avec graphiques natifs ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let k=0;k<256;k++){let c=k;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[k]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipBlob(files,type){const te=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255],dt=new Date();
+  const tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dd=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  files.forEach(([name,data])=>{const nb=te.encode(name),b=te.encode(data),c=crc32(b);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(tm),...u16(dd),...u32(c),...u32(b.length),...u32(b.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,b);cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(tm),...u16(dd),...u32(c),...u32(b.length),...u32(b.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+b.length});
+  const cs=cen.reduce((s,a)=>s+a.length,0);
+  return new Blob([...parts,...cen,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)])],{type})}
+const xe=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const xdate=s=>(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-Date.UTC(1899,11,30))/864e5;
+const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NM='http://schemas.openxmlformats.org/spreadsheetml/2006/main',NR='http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  NC='http://schemas.openxmlformats.org/drawingml/2006/chart',NA='http://schemas.openxmlformats.org/drawingml/2006/main';
+const xrels=L=>XH+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${L.map((x,i)=>`<Relationship Id="rId${i+1}" Type="${NR}/${x[0]}" Target="${x[1]}"/>`).join('')}</Relationships>`;
+/* Styles : 0 texte, 1 en-tête, 2 date, 3 0,0, 4 0,00, 5 entier, 6 titre, 7 texte vert, 8 texte orange gras, 9 0,0 orange gras, 10 gras, 11 0,0 gras, 12 0,000, 13 entier séparé, 14 0,000 gras, 15 entier séparé gras, 16 texte rouge gras */
+const XSTYLES=XH+`<styleSheet xmlns="${NM}"><numFmts count="5"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="0.0"/><numFmt numFmtId="166" formatCode="0.00"/><numFmt numFmtId="167" formatCode="0.000"/><numFmt numFmtId="168" formatCode="#,##0"/></numFmts>`+
+  `<fonts count="7"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="15"/><color rgb="FF1240E0"/><name val="Calibri"/><family val="2"/></font><font><sz val="11"/><color rgb="FF0B7A3E"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFC04A00"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFC3112E"/><name val="Calibri"/><family val="2"/></font></fonts>`+
+  `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1240E0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`+
+  `<cellXfs count="17">`+[[0,0],[0,1,2,'<alignment vertical="center" wrapText="1"/>'],[164,0],[165,0],[166,0],[1,0],[0,2],[0,3],[0,4],[165,4],[0,5],[165,5],[167,0],[168,0],[167,5],[168,5],[0,6]]
+    .map(([f,fo,fi,al])=>`<xf numFmtId="${f}" fontId="${fo}" fillId="${fi||0}" borderId="0" xfId="0"${f?' applyNumberFormat="1"':''}${fo?' applyFont="1"':''}${fi?' applyFill="1"':''}${al?' applyAlignment="1">'+al+'</xf>':'/>'}`).join('')+
+  `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const unwrap=c=>Array.isArray(c)?c:[c,0];
+function book(){const SH=[],used=new Set();
+  const sname=s=>{let b=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'Feuille',x=b,k=2;while(used.has(x.toLowerCase()))x=b.slice(0,25)+' ('+k+++')';used.add(x.toLowerCase());return x};
+  const cellX=(ref,v,s)=>{const st=s?` s="${s}"`:'';if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return s?`<c r="${ref}"${st}/>`:'';
+    return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+  /* rows : tableaux de cellules [valeur, style] ; charts : [{title,kind:'line'|'bar',dates,cat:col,head:ligne,r1,r2,series:[{col,color,marker,dash}],at:[c1,r1,c2,r2],min}] */
+  const b={sheet(name,rows,o={},charts=[]){const nm=sname(name),q=`'${nm.replace(/'/g,"''")}'`,last=rows.reduce((m,r)=>Math.max(m,r.length),1);
+      const data=rows.map((r,i)=>`<row r="${i+1}"${o.hr&&o.hr[i]?` ht="${o.hr[i]}" customHeight="1"`:''}>${r.map((c,j)=>{const[v,s]=unwrap(c);return cellX(colL(j)+(i+1),v,s)}).join('')}</row>`).join('');
+      const fr=o.filter?`A${o.filter}:${colL(last-1)}${rows.length}`:'';
+      const xml=XH+`<worksheet xmlns="${NM}" xmlns:r="${NR}"><sheetViews><sheetView workbookViewId="0"${SH.length?'':' tabSelected="1"'}>${o.freeze?`<pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`+
+        (o.cols?`<cols>${o.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'')+`<sheetData>${data}</sheetData>`+(fr?`<autoFilter ref="${fr}"/>`:'')+
+        `<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>`+(charts.length?'<drawing r:id="rId1"/>':'')+`</worksheet>`;
+      const val=(r,c)=>{const x=unwrap((rows[r-1]||[])[c]||'')[0];return x};
+      const ch=charts.map(g=>{const bar=g.kind==='bar',ref=c=>`${q}!$${colL(c)}$${g.r1}:$${colL(c)}$${g.r2}`,rng=[];for(let r=g.r1;r<=g.r2;r++)rng.push(r);
+        const nc=(v,f)=>`<c:numCache><c:formatCode>${f}</c:formatCode><c:ptCount val="${v.length}"/>${v.map((x,i)=>typeof x==='number'&&isFinite(x)?`<c:pt idx="${i}"><c:v>${x}</c:v></c:pt>`:'').join('')}</c:numCache>`;
+        const sc=v=>`<c:strCache><c:ptCount val="${v.length}"/>${v.map((x,i)=>`<c:pt idx="${i}"><c:v>${xe(x)}</c:v></c:pt>`).join('')}</c:strCache>`;
+        const cv=rng.map(r=>val(r,g.cat));
+        const ser=g.series.map((s,i)=>`<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:strRef><c:f>${q}!$${colL(s.col)}$${g.head}</c:f>${sc([val(g.head,s.col)])}</c:strRef></c:tx>`+
+          (bar?`<c:spPr><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill></c:spPr><c:invertIfNegative val="0"/>`
+            :`<c:spPr><a:ln w="${s.dash?19050:28575}" cap="rnd"><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill>${s.dash?'<a:prstDash val="dash"/>':''}<a:round/></a:ln></c:spPr>`+
+             (s.marker?`<c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:marker>`:'<c:marker><c:symbol val="none"/></c:marker>'))+
+          `<c:cat>${g.dates?`<c:numRef><c:f>${ref(g.cat)}</c:f>${nc(cv,'dd/mm/yyyy')}</c:numRef>`:`<c:strRef><c:f>${ref(g.cat)}</c:f>${sc(cv.map(x=>x??''))}</c:strRef>`}</c:cat>`+
+          `<c:val><c:numRef><c:f>${ref(s.col)}</c:f>${nc(rng.map(r=>val(r,s.col)),'General')}</c:numRef></c:val>${bar?'':'<c:smooth val="0"/>'}</c:ser>`).join('');
+        const cat=g.dates?`<c:dateAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="dd/mm" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblOffset val="100"/><c:baseTimeUnit val="days"/></c:dateAx>`
+          :`<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+        const vax=`<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/>${isFinite(g.min)?`<c:min val="${g.min}"/>`:''}</c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="D9DEEA"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
+        const plot=bar?`<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${ser}<c:gapWidth val="80"/><c:axId val="1001"/><c:axId val="1002"/></c:barChart>`
+          :`<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${ser}<c:marker val="1"/><c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`;
+        return XH+`<c:chartSpace xmlns:c="${NC}" xmlns:a="${NA}" xmlns:r="${NR}"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="fr-FR" sz="1200" b="1"/><a:t>${xe(g.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${cat}${vax}</c:plotArea>`+
+          (g.series.length>1?'<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>':'')+`<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`});
+      SH.push({name:nm,xml,charts:ch,at:charts.map(g=>g.at),filter:fr?`${q}!$A$${o.filter}:$${colL(last-1)}$${rows.length}`:''});return nm},
+    blob(){const F=[],CT=[];let nd=0,nc=0;
+      SH.forEach((s,i)=>{F.push([`xl/worksheets/sheet${i+1}.xml`,s.xml]);CT.push([`/xl/worksheets/sheet${i+1}.xml`,'spreadsheetml.worksheet']);if(!s.charts.length)return;nd++;
+        F.push([`xl/worksheets/_rels/sheet${i+1}.xml.rels`,xrels([['drawing',`../drawings/drawing${nd}.xml`]])]);
+        F.push([`xl/drawings/drawing${nd}.xml`,XH+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${NA}">`+s.at.map((p,k)=>`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${p[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${p[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${p[2]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${p[3]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>`+
+          `<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k+2}" name="Graphique ${k+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NC}"><c:chart xmlns:c="${NC}" xmlns:r="${NR}" r:id="rId${k+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`).join('')+`</xdr:wsDr>`]);
+        CT.push([`/xl/drawings/drawing${nd}.xml`,'drawing']);F.push([`xl/drawings/_rels/drawing${nd}.xml.rels`,xrels(s.charts.map((c,k)=>['chart',`../charts/chart${nc+k+1}.xml`]))]);
+        s.charts.forEach(c=>{nc++;F.push([`xl/charts/chart${nc}.xml`,c]);CT.push([`/xl/charts/chart${nc}.xml`,'drawingml.chart'])})});
+      const flt=SH.map((s,i)=>s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${s.filter}</definedName>`:'').join('');
+      F.unshift(['[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`+
+          CT.map(c=>`<Override PartName="${c[0]}" ContentType="application/vnd.openxmlformats-officedocument.${c[1]}+xml"/>`).join('')+`</Types>`],
+        ['_rels/.rels',xrels([['officeDocument','xl/workbook.xml']])],
+        ['xl/workbook.xml',XH+`<workbook xmlns="${NM}" xmlns:r="${NR}"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="16000" windowHeight="9000"/></bookViews><sheets>${SH.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${flt?`<definedNames>${flt}</definedNames>`:''}</workbook>`],
+        ['xl/_rels/workbook.xml.rels',xrels(SH.map((s,i)=>['worksheet',`worksheets/sheet${i+1}.xml`]).concat([['styles','styles.xml']]))],['xl/styles.xml',XSTYLES]);
+      return zipBlob(F,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}};
+  return b}
+
+/* ---------- Remise du fichier : téléchargement (ou partage sur iPhone) ---------- */
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function deliver(name,blob,msg){const say=m=>{if(typeof toast==='function')toast(m)};const f=new File([blob],name,{type:blob.type});
+  if(ios&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(msg||'Fichier enregistré dans vos téléchargements')}
+  catch(e){say('Enregistrement du fichier impossible sur cet appareil')}}
+return{pdf,book,deliver,stamp,xdate,nf,frD,C}})();
+
+const K='atelier.commun.v1';
+const APPS=[{id:'huiles',nom:'Suivi huiles solubles',cle:'suivisoluble.v1',dossier:''},{id:'usicalc',nom:'UsiCalc',cle:'usicalc.v1',dossier:'usicalc/'},
+  {id:'essais',nom:'Essais outils',cle:'essaisoutils.v1',dossier:'essais/'},{id:'vie',nom:'Vie des outils',cle:'vieoutils.v1',dossier:'vie-outils/'}];
+const FO=['code','ref','fourn','desig','type','nuance','aretes','prix'];
+const FIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
+let A=null,cfg=null;
+const $q=(s,r=document)=>r.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nk=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const okey=o=>nk(o.fourn)+'|'+nk(o.ref||o.code||o.desig);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nv=v=>v==null||(typeof v==='number'&&!isFinite(v))?'':String(v);
+const sig=o=>FO.map(f=>nv(o[f])).join('\u0001');
+const num=v=>{if(v===''||v==null)return NaN;const n=typeof v==='number'?v:parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:NaN};
+const say=m=>{try{if(cfg&&cfg.toast){cfg.toast(m);return}}catch(e){}console.log(m)};
+const root=()=>new URL(A&&A.dossier?'../':'./',location.href.split('#')[0].split('?')[0]).href;
+const jour=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('fr-FR')};
+const ilya=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<=0?'aujourd’hui':n===1?'hier':'il y a '+n+' jours'};
+
+/* ---------- Données communes ---------- */
+function rd(){let o=null;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}o=o&&typeof o==='object'?o:{};
+  ['machines','outils'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['alias','pres','ign','opres','oign','auto'].forEach(k=>{if(!o[k]||typeof o[k]!=='object')o[k]={}});
+  if(!o.premier)o.premier=new Date().toISOString();return o}
+function wr(C){try{localStorage.setItem(K,JSON.stringify(C));return true}catch(e){say('Mémoire de l’appareil pleine : liste commune non enregistrée');return false}}
+function stores(){const D={};APPS.forEach(a=>{try{const v=JSON.parse(localStorage.getItem(a.cle));if(v)D[a.id]=v}catch(e){}});return D}
+
+/* Machines : liaison par nom, renommage dans les deux sens, ajout proposé, suppression locale respectée */
+function syncM(C){const M=cfg.machines;if(!M)return{ch:false,manque:[]};const L=M.list(),now=Date.now();let ch=false;
+  const ign=new Set(C.ign[A.id]||[]),avant=new Set(C.pres[A.id]||[]);
+  L.forEach(m=>{let g=0;while(m.cid&&C.alias[m.cid]&&g++<20){m.cid=C.alias[m.cid];ch=true}});
+  L.forEach(m=>{const n=String(M.nom(m)||'').trim();if(!n)return;let c=m.cid&&C.machines.find(x=>x.id===m.cid);
+    if(!c){c=C.machines.find(x=>nk(x.nom)===nk(n));if(!c){c={id:uid(),nom:n,maj:now};C.machines.push(c)}m.cid=c.id;m.cnom=n;ch=true;return}
+    if(m.cnom!==undefined&&n!==m.cnom){const o=C.machines.find(x=>x!==c&&nk(x.nom)===nk(n));
+      if(o){C.alias[c.id]=o.id;C.machines=C.machines.filter(x=>x!==c);m.cid=o.id;c=o}else{c.nom=n;c.maj=now}m.cnom=c.nom;ch=true}
+    else if(c.nom!==n){M.renommer(m,c.nom,n);m.cnom=c.nom;ch=true}
+    else if(m.cnom===undefined){m.cnom=n;ch=true}});
+  const pres=new Set(L.map(m=>m.cid).filter(Boolean));avant.forEach(id=>{if(!pres.has(id))ign.add(id)});pres.forEach(id=>ign.delete(id));
+  C.pres[A.id]=[...pres];C.ign[A.id]=[...ign];
+  let manque=C.machines.filter(c=>!pres.has(c.id)&&!ign.has(c.id));
+  if(!L.length&&manque.length&&!C.auto[A.id]){manque.forEach(c=>{const m=M.creer(c.nom);m.cid=c.id;m.cnom=c.nom});C.pres[A.id]=manque.map(c=>c.id);ch=true;
+    say(manque.length+' machine'+(manque.length>1?'s':'')+' reprise'+(manque.length>1?'s':'')+' de la liste commune');manque=[]}
+  C.auto[A.id]=1;
+  const vus=new Set(Object.values(C.pres).flat());C.machines=C.machines.filter(c=>vus.has(c.id)||!Object.values(C.ign).some(l=>l.includes(c.id)));
+  return{ch,manque}}
+/* Outils : même référence = fournisseur + référence ; ajouts et modifications partagés, suppression locale respectée */
+function syncO(C){const O=cfg.outils;if(!O)return false;if(O.prep)O.prep();const L=O.list(),now=Date.now();let ch=false;const cm=new Map(C.outils.map(c=>[okey(c),c]));
+  const ign=new Set(C.oign[A.id]||[]),avant=new Set(C.opres[A.id]||[]),ici=new Set();
+  L.forEach(o=>{const k=okey(o);if(k==='|')return;ici.add(k);ign.delete(k);let c=cm.get(k);const s=sig(o);
+    if(!c){c={id:uid(),maj:now};FO.forEach(f=>c[f]=nv(o[f])===''?'':o[f]);C.outils.push(c);cm.set(k,c);o.csig=s;ch=true}
+    else if(o.csig===undefined){FO.forEach(f=>{if(nv(o[f])==='')o[f]=c[f]??'';else c[f]=o[f]});c.maj=now;o.csig=sig(o);ch=true}
+    else if(o.csig!==s){FO.forEach(f=>c[f]=o[f]??'');c.maj=now;o.csig=s;ch=true}
+    else if(sig(c)!==s){FO.forEach(f=>o[f]=c[f]??'');o.csig=sig(o);ch=true;if(O.maj)O.maj(o)}
+    if(O.mesure){const v=O.mesure(o);c.vie=v?v.vie:'';c.nVie=v?v.nVie:0}else if(O.recoit&&c.nVie!==undefined&&(nv(o.vie)!==nv(c.vie)||(o.nVie||0)!==(c.nVie||0))){o.vie=c.vie;o.nVie=c.nVie;ch=true}});
+  avant.forEach(k=>{if(!ici.has(k))ign.add(k)});
+  C.outils.forEach(c=>{const k=okey(c);if(ici.has(k)||ign.has(k))return;const o={};FO.forEach(f=>o[f]=c[f]??'');if(O.recoit&&c.nVie!==undefined){o.vie=c.vie;o.nVie=c.nVie}const x=O.creer(o);x.csig=sig(x);ici.add(k);ch=true});
+  C.opres[A.id]=[...ici];C.oign[A.id]=[...ign];return ch}
+let manque=[];
+function sync(redraw){if(!cfg)return;const C=rd();const r=syncM(C);const o=syncO(C);manque=r.manque;wr(C);if(r.ch||o)cfg.enregistrer(!!redraw);if(redraw)rappel()}
+
+/* ---------- Ouverture d'une machine par l'adresse (QR code) ---------- */
+function ouvrirParAdresse(){let h=location.hash||'';try{h=decodeURIComponent(h)}catch(e){}const m=h.match(/^#machine=(.+)$/);if(!m||!cfg.machines||!cfg.ouvrirMachine)return;
+  const n=m[1].trim(),x=cfg.machines.list().find(y=>nk(cfg.machines.nom(y))===nk(n));
+  if(x)cfg.ouvrirMachine(x);else{say('Machine « '+n+' » introuvable sur cet appareil');history.replaceState(null,'',location.pathname+location.search)}}
+
+/* ---------- Sauvegarde des 4 applis ---------- */
+function livrer(nom,blob,msg){if(typeof EXP!=='undefined'&&EXP.deliver){EXP.deliver(nom,blob,msg);return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);say(msg)}
+const slug=s=>nk(s||'appareil').slice(0,24)||'appareil';
+function sauvegarder(){sync(false);const C=rd(),D={};APPS.forEach(a=>{const v=localStorage.getItem(a.cle);if(v)D[a.cle]=JSON.parse(v)});D[K]=C;
+  const o={app:'Atelier',version:1,date:new Date().toISOString(),appareil:C.appareil||'',donnees:D};
+  livrer(`atelier-sauvegarde_${slug(C.appareil)}_${new Date().toISOString().slice(0,10)}.json`,new Blob([JSON.stringify(o)],{type:'application/json'}),'Sauvegarde des applis enregistrée dans vos téléchargements');
+  C.sauv=o.date;delete C.plusTard;wr(C);rappel()}
+function contenu(D){const n=(x,k)=>x&&Array.isArray(x[k])?x[k].length:0,L=[];const h=D['suivisoluble.v1'];if(h)L.push(`Suivi huiles : ${n(h,'machines')} machine(s), ${Object.values(h.rel||{}).reduce((s,x)=>s+(x||[]).length,0)} relevé(s)`);
+  const u=D['usicalc.v1'];if(u)L.push(`UsiCalc : ${n(u,'machines')} machine(s), ${n(u,'journal')} entrée(s) de journal`);const e=D['essaisoutils.v1'];if(e)L.push(`Essais outils : ${n(e,'essais')} essai(s), ${n(e,'cat')} plaquette(s)`);
+  const v=D['vieoutils.v1'];if(v)L.push(`Vie des outils : ${n(v,'machines')} machine(s), ${n(v,'events')} changement(s), ${n(v,'outils')} outil(s)`);return L}
+
+/* ---------- Export Power BI : une feuille par table, colonnes fixes ---------- */
+const DT=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m&&typeof EXP!=='undefined'?[EXP.xdate(m[0]),2]:''};
+const ON=b=>b?'Oui':'Non',N=v=>{const x=num(v);return isFinite(x)?x:''};
+const MATS={acier:'Acier non allié / décolletage',allie:'Acier allié / traité',inox:'Inox',alu:'Aluminium',cuivreux:'Laiton / cuivreux',fonte:'Fonte',refractaire:'Titane / base nickel'};
+function powerbi(){if(typeof EXP==='undefined'){say('Export indisponible dans cette appli');return}sync(false);const C=rd(),D=stores(),ap=C.appareil||'Cet appareil',bk=EXP.book();
+  const sheet=(nom,H,R)=>bk.sheet(nom,[H.map(h=>[h,1])].concat(R),{cols:H.map(h=>Math.max(10,Math.min(28,h.length+4))),freeze:1,filter:1});
+  const mN=(L,id)=>(L||[]).find(x=>x.id===id)||null;
+  const h=D.huiles||{},u=D.usicalc||{},v=D.vie||{},e=D.essais||{};const uName=m=>m?([m.marque,m.modele].filter(Boolean).join(' ')||'Machine sans nom'):'';
+  // Machines
+  const noms=new Map();const add=(n,app)=>{n=String(n||'').trim();if(!n)return;const k=nk(n);if(!noms.has(k))noms.set(k,{nom:n,apps:new Set()});noms.get(k).apps.add(app)};
+  (h.machines||[]).forEach(m=>add(m.nom,'huiles'));(u.machines||[]).forEach(m=>add(uName(m),'usicalc'));(v.machines||[]).forEach(m=>add(m.nom,'vie'));(e.essais||[]).forEach(x=>add(x.machine,'essais'));C.machines.forEach(c=>add(c.nom,'liste'));
+  sheet('Machines',['Appareil','Machine','Suivi huiles','UsiCalc','Vie des outils','Essais outils'],[...noms.values()].map(x=>[ap,x.nom,ON(x.apps.has('huiles')),ON(x.apps.has('usicalc')),ON(x.apps.has('vie')),ON(x.apps.has('essais'))]));
+  // Huiles
+  const P=id=>(h.produits||[]).find(p=>p.id===id)||{};
+  const plage=(m,r)=>{if(isFinite(num(r.cmin))&&isFinite(num(r.cmax)))return[num(r.cmin),num(r.cmax)];if(isFinite(num(m.cmin))&&isFinite(num(m.cmax)))return[num(m.cmin),num(m.cmax)];const p=P(r.produit||m.produit),pl=p.plages&&p.plages[r.matiere];
+    if(pl&&isFinite(num(pl[0]))&&isFinite(num(pl[1])))return[num(pl[0]),num(pl[1])];return[num(p.cmin),num(p.cmax)]};
+  const RH=[];(h.machines||[]).forEach(m=>{((h.rel||{})[m.id]||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(r=>{let c=num(r.conc);if(!isFinite(c)&&isFinite(num(r.brix))&&isFinite(num(r.facteur)))c=num(r.brix)*num(r.facteur);const[lo,hi]=plage(m,r);
+    RH.push([ap,m.nom||'',P(r.produit||m.produit).nom||'',DT(r.date),r.type==='vidange'?'Vidange':'Relevé',MATS[r.matiere]||r.matiere||'',N(r.brix),N(r.facteur),isFinite(c)?Math.round(c*100)/100:'',N(lo),N(hi),isFinite(c)&&isFinite(lo)&&isFinite(hi)?ON(c>=lo&&c<=hi):'',N(r.ph),N(r.concAjout),N(r.eauAjout),r.operateur||'',Array.isArray(r.aspects)?r.aspects.join(', '):(r.aspects||''),r.note||''])})});
+  sheet('Huiles_Releves',['Appareil','Machine','Produit','Date','Type','Matière','Brix','Facteur','Concentration','Plage mini','Plage maxi','Dans la plage','pH','Concentré ajouté (L)','Eau ajoutée (L)','Opérateur','Aspects','Observation'],RH);
+  // Vie des outils
+  const RV=(v.events||[]).slice().sort((a,b)=>(a.n||0)-(b.n||0)).map(x=>{const m=mN(v.machines,x.machineId),o=(v.outils||[]).find(y=>y.id===x.outilId)||x.outil||{},fin=FIN.includes(x.raison),pc=num(x.pieces),pr=num(o.prix),ar=num(o.aretes)>0?num(o.aretes):1;
+    return[ap,x.n||'',DT(x.date),x.heure||'',m?m.nom:'',x.pos||'',o.ref||x.outilTxt||'',o.fourn||'',o.desig||'',o.type||'',o.code||'',N(pr),N(o.aretes),N(x.compteur),N(pc),x.raison||'',ON(fin),fin&&!x.annule&&pc>0&&isFinite(pr)?Math.round(pr/ar/pc*10000)/10000:'',x.arete||'',x.typo||'',x.piece||'',x.source||'',x.by||'',DT(x.at),ON(!!x.annule),x.annule?x.annule.motif||'':'',x.note||'']});
+  sheet('Vie_Changements',['Appareil','N°','Date','Heure','Machine','Position','Outil','Fournisseur','Désignation','Type','Code article','Prix','Arêtes','Compteur','Pièces','Raison','Fin de vie','Coût par pièce','N° arête','Typologie','Pièce ou OF','Origine','Régleur','Saisi le','Annulée','Motif annulation','Note'],RV);
+  // Outils (liste commune)
+  sheet('Outils',['Appareil','Code article','Référence','Fournisseur','Désignation','Type','Nuance','Arêtes','Prix','Durée de vie mesurée','Fins de vie mesurées'],C.outils.map(c=>[ap,c.code||'',c.ref||'',c.fourn||'',c.desig||'',c.type||'',c.nuance||'',N(c.aretes),N(c.prix),N(c.vie),N(c.nVie)]));
+  // Essais
+  const E=e.essais||[],ref=(x,id)=>(x.refs||[]).find(r=>r.id===id)||{};
+  sheet('Essais',['Appareil','Essai','Type','Statut','Machine','Pièce','Opération','Matière','Objectif','Volume par an','Début','Échéance','Décision le','Demandeur','Référence retenue','Conclusion'],E.map(x=>[ap,x.num||'',x.type||'',x.statut||'',x.machine||'',x.piece||'',x.operation||'',x.matiere||'',x.objectif||'',N(x.volume),DT(x.debut),DT(x.echeance),DT(x.finDate),x.demandeur||'',x.gagnant?ref(x,x.gagnant).ref||'':'',x.conclusion||'']));
+  sheet('Essais_References',['Appareil','Essai','Rôle','Référence','Fournisseur','Désignation','Prix','Arêtes','Réaffûtages','Prix réaffûtage','Temps de cycle (s)','Durée de vie connue'],E.flatMap(x=>(x.refs||[]).map(r=>[ap,x.num||'',r.role||'',r.ref||'',r.fourn||'',r.desig||'',N(r.prix),N(r.aretes),N(r.reaff),N(r.prixReaff),N(r.cycle),N(r.vie)])));
+  sheet('Essais_Resultats',['Appareil','Essai','Référence','Rôle','Date','Pièces','Fin','Usure VB','Ra','Temps de cycle (s)','Copeau','Opérateur','Note','Source'],E.flatMap(x=>(x.res||[]).map(r=>{const f=ref(x,r.refId);return[ap,x.num||'',f.ref||'',f.role||'',DT(r.date),N(r.pieces),r.fin||'',N(r.vb),N(r.ra),N(r.cycle),r.copeau||'',r.op||'',r.note||'',r.src?'Vie des outils':'Saisie']})));
+  // UsiCalc : colonnes fixes (mêmes champs que les formulaires de l'appli)
+  const UT={journal:[['date','Date','d'],['machine','Machine','m'],['type','Type'],['alarme','Code alarme'],['symptome','Symptôme'],['cause','Cause'],['action','Action réalisée'],['pieces','Pièces utilisées'],['intervenant','Intervenant'],['temps','Temps d’intervention (h)','n'],['arret','Arrêt machine (h)','n']],
+    fluide:[['date','Date','d'],['machine','Machine','m'],['produit','Produit'],['brix','Brix','n'],['facteur','Facteur','n'],['_conc','Concentration','n'],['ph','pH','n'],['note','Observation']],
+    essais:[['type','Type d’outil'],['statut','Statut'],['machine','Machine','m'],['debut','Début','d'],['piece','Pièce'],['matiere','Matière'],['objectif','Objectif'],['volume','Volume','n'],['refA','Référence actuelle'],['fournA','Fournisseur actuel'],['prixA','Prix actuel','n'],['aretesA','Arêtes actuelle','n'],['vieA','Durée de vie actuelle','n'],['condA','Conditions actuelle'],['refT','Référence testée'],['fournT','Fournisseur testé'],['prixT','Prix testé','n'],['aretesT','Arêtes testée','n'],['condT','Conditions testée'],['conclusion','Conclusion']],
+    alarmes:[['machine','Machine','m'],['cn','Commande numérique'],['code','Code alarme'],['libelle','Libellé'],['niveau','Qui intervient'],['cause','Cause probable'],['action','Action corrective']],
+    plans:[['machine','Machine','m'],['tache','Tâche'],['unite','Fréquence en'],['freq','Fréquence','n'],['derniere','Dernière réalisation','d'],['derniereH','Compteur à la dernière réalisation (h)','n'],['duree','Durée estimée (min)','n'],['consigne','Consigne']],
+    pieces:[['machine','Machine','m'],['categorie','Catégorie'],['designation','Désignation'],['refConst','Référence constructeur'],['refFourn','Référence fournisseur'],['fournisseur','Fournisseur'],['codeInterne','Code article interne'],['emplacement','Emplacement'],['stock','Stock','n'],['seuil','Seuil mini','n'],['prix','Prix unitaire','n'],['notes','Notes']]};
+  Object.entries(UT).forEach(([k,F])=>{const L=Array.isArray(u[k])?u[k]:[];
+    sheet('UsiCalc_'+k,['Appareil'].concat(F.map(f=>f[1])),L.map(r=>[ap].concat(F.map(([f,,t])=>{if(f==='_conc'){const c=num(r.brix)*num(r.facteur);return isFinite(c)?Math.round(c*100)/100:''}const v=r[f];return t==='d'?DT(v):t==='n'?N(v):t==='m'?uName(mN(u.machines,v))||v||'':Array.isArray(v)?v.join(', '):v==null?'':String(v)}))))});
+  sheet('Export',['Appareil','Exporté le','Version'],[[ap,[EXP.xdate(new Date().toISOString().slice(0,10)),2],1]]);
+  livrer(`atelier_powerbi_${slug(C.appareil)}.xlsx`,bk.blob(),'Fichier Power BI enregistré dans vos téléchargements')}
+
+/* ---------- QR code (mode octet, correction M, versions 1 à 10) ---------- */
+const QRT=[[0,0,0],[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,0,0,2,38,2,39],[22,0,0,3,36,2,37],[26,0,0,4,43,1,44]];
+const QRA=[[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+function qr(text){const data=[...new TextEncoder().encode(text)];let ver=0,tot=0;
+  for(let v=1;v<=10;v++){const t=QRT[v],dc=t[3]?t[3]*t[4]+t[5]*t[6]:t[1]*t[2];if(4+(v<10?8:16)+data.length*8<=dc*8){ver=v;tot=dc;break}}if(!ver)throw new Error('Adresse trop longue pour le QR code');
+  const T=QRT[ver],ecl=T[0],blocks=T[3]?[...Array(T[3]).fill(T[4]),...Array(T[5]).fill(T[6])]:Array(T[1]).fill(T[2]);
+  const bits=[];const put=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>>i)&1)};put(4,4);put(data.length,ver<10?8:16);data.forEach(b=>put(b,8));
+  put(0,Math.min(4,tot*8-bits.length));while(bits.length%8)bits.push(0);const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(''),2));for(let p=0;cw.length<tot;p^=1)cw.push(p?0x11:0xEC);
+  const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z&255};
+  const div=[];for(let i=0;i<ecl-1;i++)div.push(0);div.push(1);let rt=1;for(let i=0;i<ecl;i++){for(let j=0;j<div.length;j++){div[j]=mul(div[j],rt);if(j+1<div.length)div[j]^=div[j+1]}rt=mul(rt,2)}
+  const rem=d=>{const r=Array(ecl).fill(0);d.forEach(b=>{const f=b^r.shift();r.push(0);div.forEach((c,i)=>r[i]^=mul(c,f))});return r};
+  let k=0;const B=blocks.map(n=>{const d=cw.slice(k,k+n);k+=n;return{d,e:rem(d)}});const all=[];const mx=Math.max(...blocks);
+  for(let i=0;i<mx;i++)B.forEach(b=>{if(i<b.d.length)all.push(b.d[i])});for(let i=0;i<ecl;i++)B.forEach(b=>all.push(b.e[i]));
+  const n=ver*4+17,M=[...Array(n)].map(()=>Array(n).fill(false)),F=[...Array(n)].map(()=>Array(n).fill(false));
+  const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+  for(let i=0;i<n;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  [[3,3],[n-4,3],[3,n-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<n&&y>=0&&y<n)set(x,y,d!==2&&d!==4)}});
+  const al=QRA[ver],la=al.length-1;al.forEach((a,i)=>al.forEach((b,j)=>{if((i===0&&j===0)||(i===0&&j===la)||(i===la&&j===0))return;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(a+dx,b+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}));
+  const fmt=mask=>{const d=mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=(d<<10|r)^0x5412,g=i=>((b>>>i)&1)===1;
+    for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+    for(let i=0;i<8;i++)set(n-1-i,8,g(i));for(let i=8;i<15;i++)set(8,n-15+i,g(i));set(8,n-8,true)};
+  fmt(0);
+  if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=ver<<12|r;for(let i=0;i<18;i++){const bit=((b>>>i)&1)===1,a=n-11+i%3,c=Math.floor(i/3);set(a,c,bit);set(c,a,bit)}}
+  let i=0;for(let right=n-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<n;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?n-1-vert:vert;
+    if(!F[y][x]&&i<all.length*8){M[y][x]=((all[i>>>3]>>>(7-(i&7)))&1)===1;i++}}}
+  const MK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply=m=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!F[y][x]&&MK[m](x,y))M[y][x]=!M[y][x]};
+  const pen=()=>{let p=0;const line=g=>{for(let a=0;a<n;a++){let run=1;for(let b=1;b<=n;b++){if(b<n&&g(a,b)===g(a,b-1))run++;else{if(run>=5)p+=run-2;run=1}}}};line((a,b)=>M[a][b]);line((a,b)=>M[b][a]);
+    for(let y=0;y<n-1;y++)for(let x=0;x<n-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+    const pat=[1,0,1,1,1,0,1,0,0,0,0],tp=[0,0,0,0,1,0,1,1,1,0,1];for(let y=0;y<n;y++)for(let x=0;x+11<=n;x++){let a=true,b=true,c=true,d=true;for(let t=0;t<11;t++){const h=M[y][x+t]?1:0,v=M[x+t][y]?1:0;if(h!==pat[t])a=false;if(h!==tp[t])b=false;if(v!==pat[t])c=false;if(v!==tp[t])d=false}p+=40*(a+b+c+d)}
+    let dk=0;M.forEach(r=>r.forEach(c=>{if(c)dk++}));p+=10*Math.floor(Math.abs(dk*20-n*n*10)/(n*n));return p};
+  let best=0,bp=Infinity;for(let m=0;m<8;m++){apply(m);fmt(m);const s=pen();if(s<bp){bp=s;best=m}apply(m)}apply(best);fmt(best);return M}
+function urlMachine(nom,app){return root()+(app?app.dossier:A.dossier)+'#machine='+encodeURIComponent(nom)}
+function dessinQR(d,u,X,Y,taille,ink){const Q=qr(u),s=taille/(Q.length+2);Q.forEach((r,yy)=>r.forEach((c,xx)=>{if(c)d.rect(X+s+xx*s,Y+s+yy*s,s+.06,s+.06,ink)}))}
+function etiquettes(){if(typeof EXP==='undefined'||!cfg.machines){say('Étiquettes indisponibles dans cette appli');return}const L=cfg.machines.list();if(!L.length){say('Aucune machine dans cette appli');return}
+  const d=EXP.pdf(),C2=d.C;d.header('Étiquettes QR des machines',A.nom+' · à découper et coller sur chaque machine');let x=0,y=d.y+6;const W=(d.CW-20)/2,H=200;
+  L.forEach(m=>{if(y+H>d.PH-50){d.page();y=d.y+6}const X=d.M+x*(W+20),nom=cfg.machines.nom(m),u=urlMachine(nom);
+    d.box(X,y,W,H,C2.MUTED,.8);dessinQR(d,u,X+(W-140)/2,y+8,140,C2.INK);
+    d.text(X+W/2,y+H-36,d.fit(nom,W-16,13,1),13,{b:1,al:'c'});d.text(X+W/2,y+H-20,'Scanner pour ouvrir '+A.nom,9,{al:'c',c:C2.GREY});d.text(X+W/2,y+H-8,d.fit(u.replace(/^https?:\/\//,''),W-16,6.5),6.5,{al:'c',c:C2.GREY});
+    x++;if(x>1){x=0;y+=H+16}});
+  livrer(`etiquettes-qr_${slug(A.nom)}.pdf`,d.finish(A.nom+' · étiquettes QR des machines','Étiquettes QR des machines',new Date()),'Étiquettes QR enregistrées dans vos téléchargements')}
+
+/* ---------- Interface : bouton Applis, menu, rappel de sauvegarde ---------- */
+const CSS=`.at-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.at-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}.at-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:560px){.at-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.at-btn{padding:4px 9px}}
+.at-apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0 4px}.at-apps a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--card);min-height:44px}
+.at-apps a b{font-size:15px}.at-apps a span{font-size:12.5px;color:var(--mut)}.at-apps a[aria-current]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.at-sec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.at-sec h3{font-size:16px;margin:0 0 6px}.at-sec p{margin:4px 0;font-size:14px;color:var(--mut)}
+.at-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.at-row input[type=text]{flex:1;min-width:160px}
+.at-ml{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.at-ml li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.at-ml li b{margin-right:auto}.at-ml .tg{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.at-rappel{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--warn);border-radius:12px;background:var(--card);font-size:14px;color:var(--ink)}.at-rappel span{flex:1 1 220px}`;
+function ui(){if($q('#at-style'))return;const st=document.createElement('style');st.id='at-style';st.textContent=CSS;document.head.appendChild(st);
+  const md=document.createElement('div');md.className='modal';md.id='at-modal';md.setAttribute('role','dialog');md.setAttribute('aria-modal','true');md.setAttribute('aria-labelledby','at-h');md.innerHTML='<div class="sheet" id="at-sheet"></div>';document.body.appendChild(md);
+  md.addEventListener('click',e=>{if(e.target===md)fermer()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&md.classList.contains('on'))fermer()});
+  const b=$q('#at-btn');if(b)b.addEventListener('click',menu)}
+let retour=null;
+function fermer(){$q('#at-modal').classList.remove('on');if(retour&&retour.focus)retour.focus()}
+function menu(){sync(true);const C=rd(),sh=$q('#at-sheet');if(!$q('#at-modal').classList.contains('on'))retour=document.activeElement;
+  const presence=c=>APPS.filter(a=>(C.pres[a.id]||[]).includes(c.id)).map(a=>`<span class="tg">${esc(a.nom.replace('Suivi huiles solubles','Huiles'))}</span>`).join('');
+  sh.innerHTML=`<h2 id="at-h">Applis de l’atelier</h2>
+   <div class="at-apps">${APPS.map(a=>`<a href="${esc(root()+a.dossier)}"${a.id===A.id?' aria-current="page"':''}><b>${esc(a.nom)}</b><span>${a.id===A.id?'Ouverte':'Ouvrir'}</span></a>`).join('')}</div>
+   <div class="at-sec"><h3>Cet appareil</h3><p>Le nom de l’appareil apparaît dans les sauvegardes et dans l’export Power BI.</p>
+    <div class="at-row"><input type="text" id="at-nom" value="${esc(C.appareil||'')}" placeholder="ex. PC atelier, téléphone" aria-label="Nom de cet appareil"><button class="btn ghost sm" type="button" id="at-nom-ok">Enregistrer le nom</button></div></div>
+   <div class="at-sec"><h3>Sauvegarde des 4 applis</h3><p>${C.sauv?'Dernière sauvegarde : '+jour(C.sauv)+' ('+ilya(C.sauv)+').':'Aucune sauvegarde des applis sur cet appareil.'} Un seul fichier contient les données des 4 applis de cet appareil.</p>
+    <div class="at-row"><button class="btn" type="button" id="at-sv">Sauvegarder les 4 applis</button><button class="btn ghost" type="button" id="at-rb">Restaurer une sauvegarde</button><input type="file" id="at-rf" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde"></div><div id="at-rp"></div></div>
+   <div class="at-sec"><h3>Export Power BI</h3><p>Un classeur Excel, une table par feuille, toujours les mêmes colonnes : machines, relevés d’huile, changements d’outils, outils, essais, références, résultats, tables UsiCalc. Enregistrez-le toujours au même endroit pour actualiser Power BI.</p>
+    <div class="at-row"><button class="btn" type="button" id="at-pbi">Exporter pour Power BI</button></div></div>
+   ${cfg.machines?`<div class="at-sec"><h3>Machines de l’atelier (${C.machines.length})</h3><p>Liste commune aux applis de cet appareil. Un nouveau nom ici renomme la machine partout.</p>
+    ${manque.length?`<div class="at-row"><span>Pas encore dans ${esc(A.nom)} : ${manque.map(c=>esc(c.nom)).join(', ')}</span><button class="btn sm" type="button" id="at-add">Ajouter ${manque.length>1?'ces machines':'cette machine'}</button><button class="btn ghost sm" type="button" id="at-ign">Ne pas les ajouter</button></div>`:''}
+    <ul class="at-ml">${C.machines.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<li><b>${esc(c.nom)}</b>${presence(c)}<button class="btn ghost sm" type="button" data-ren="${esc(c.id)}">Renommer</button></li>`).join('')||'<li>Aucune machine pour l’instant.</li>'}</ul>
+    ${cfg.ouvrirMachine?`<div class="at-row"><button class="btn ghost" type="button" id="at-qr">Étiquettes QR des machines (PDF)</button></div><p>Collez l’étiquette sur la machine : le QR code ouvre ${esc(A.nom)} sur cette machine.</p>`:''}</div>`:''}
+   ${cfg.outils?`<div class="at-sec"><h3>Outils partagés</h3><p>${C.outils.length} référence${C.outils.length>1?'s':''} commune${C.outils.length>1?'s':''} à Vie des outils et Essais outils sur cet appareil. Un ajout ou une correction dans l’une se retrouve dans l’autre.</p></div>`:''}
+   <div class="at-row" style="margin-top:16px"><button class="btn ghost" type="button" id="at-x">Fermer</button></div>`;
+  $q('#at-modal').classList.add('on');sh.scrollTop=0;$q('#at-x').focus();
+  $q('#at-x').onclick=fermer;$q('#at-sv').onclick=sauvegarder;$q('#at-pbi').onclick=()=>{try{powerbi()}catch(x){console.error(x);say('Export Power BI impossible : '+x.message)}};
+  $q('#at-nom-ok').onclick=()=>{const c=rd();c.appareil=$q('#at-nom').value.trim();wr(c);say('Nom de l’appareil enregistré')};
+  $q('#at-rb').onclick=()=>$q('#at-rf').click();
+  $q('#at-rf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){say('Fichier illisible');return}
+    if(!o||o.app!=='Atelier'||!o.donnees){$q('#at-rp').innerHTML='<p>Ce fichier n’est pas une sauvegarde des 4 applis. Pour la sauvegarde d’une seule appli, utilisez la restauration de cette appli.</p>';return}
+    $q('#at-rp').innerHTML=`<p>Sauvegarde du ${esc(jour(o.date))}${o.appareil?' ('+esc(o.appareil)+')':''} : ${contenu(o.donnees).map(esc).join(' · ')||'vide'}.</p><p><b>Les données actuelles de ces applis sur cet appareil seront remplacées.</b> Faites d’abord une sauvegarde si besoin.</p><div class="at-row"><button class="btn danger" type="button" id="at-go">Remplacer les données</button></div>`;
+    $q('#at-go').onclick=()=>{try{Object.entries(o.donnees).forEach(([k,v])=>{if(k===K||APPS.some(a=>a.cle===k))localStorage.setItem(k,JSON.stringify(v))});say('Sauvegarde restaurée');setTimeout(()=>location.reload(),700)}catch(x){say('Restauration impossible : mémoire pleine')}}};
+  if(cfg.machines){const ad=$q('#at-add');if(ad)ad.onclick=()=>{manque.forEach(x=>{const m=cfg.machines.creer(x.nom);m.cid=x.id;m.cnom=x.nom});cfg.enregistrer(true);sync(true);say('Machines ajoutées');menu()};
+    const ig=$q('#at-ign');if(ig)ig.onclick=()=>{const c=rd();c.ign[A.id]=[...new Set((c.ign[A.id]||[]).concat(manque.map(x=>x.id)))];wr(c);manque=[];menu()};
+    sh.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const c=rd(),m=c.machines.find(x=>x.id===b.dataset.ren);if(!m)return;const li=b.closest('li');
+      li.innerHTML=`<input type="text" value="${esc(m.nom)}" aria-label="Nouveau nom de ${esc(m.nom)}" style="flex:1;min-width:160px"><button class="btn sm" type="button">Renommer partout</button>`;const inp=li.querySelector('input');inp.focus();
+      li.querySelector('button').onclick=()=>{const n=inp.value.trim();if(!n)return;const c2=rd(),x=c2.machines.find(y=>y.id===m.id),o=c2.machines.find(y=>y!==x&&nk(y.nom)===nk(n));if(!x)return;
+        if(o){c2.alias[x.id]=o.id;c2.machines=c2.machines.filter(y=>y!==x);say('Machines regroupées sous « '+o.nom+' »')}else{x.nom=n;x.maj=Date.now();say('Machine renommée : les autres applis suivront à leur ouverture')}wr(c2);sync(true);menu()}});
+    const q=$q('#at-qr');if(q)q.onclick=()=>{try{etiquettes()}catch(x){console.error(x);say('Étiquettes impossibles : '+x.message)}}}}
+function rappel(){const C=rd(),old=$q('#at-rappel');if(old)old.remove();const D=stores();if(!Object.keys(D).length)return;
+  const ref=C.sauv||C.premier,age=(Date.now()-new Date(ref))/864e5;if(age<7||(C.plusTard&&Date.now()<C.plusTard))return;const main=$q('main');if(!main)return;
+  const d=document.createElement('div');d.className='at-rappel';d.id='at-rappel';d.setAttribute('role','status');
+  d.innerHTML=`<span>${C.sauv?'Dernière sauvegarde des applis '+ilya(C.sauv)+'.':'Aucune sauvegarde des applis depuis '+Math.floor(age)+' jours.'} Un effacement du navigateur ferait tout perdre.</span><button class="btn sm" type="button">Sauvegarder les 4 applis</button><button class="btn ghost sm" type="button">Plus tard</button>`;
+  main.prepend(d);const[b1,b2]=d.querySelectorAll('button');b1.onclick=sauvegarder;b2.onclick=()=>{const c=rd();c.plusTard=Date.now()+2*864e5;wr(c);d.remove()}}
+
+function init(c){cfg=c;A=APPS.find(a=>a.id===c.app);const go=()=>{ui();sync(true);ouvrirParAdresse();
+    document.addEventListener('visibilitychange',()=>sync(document.visibilityState==='visible'));
+    window.addEventListener('pagehide',()=>sync(false));window.addEventListener('hashchange',ouvrirParAdresse)};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
+return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
+/*@COMMUN-FIN@*/</script>
 <script>
 {
 const E=ENG,num=E.num,fmt=E.fmt,esc=E.esc;
@@ -867,6 +1251,14 @@ setBadge();drawInstall();drawBkp();
       else if(!s.metadata.fromCache&&first&&S[k].length)flush(k);
       if(!s.metadata.fromCache&&first){first=false;done()}},
     ()=>{if(first){first=false;done()}setBadge('Synchro interrompue : copie locale')})})})();
+/*@ADAPT-DEBUT@*/
+ATELIER.init({app:'usicalc',toast,
+  machines:{list:()=>S.machines,nom:m=>[m.marque,m.modele].filter(Boolean).join(' '),
+    renommer:(m,n)=>{const q=String(m.marque||'');if(q&&n.toLowerCase().startsWith(q.toLowerCase()+' '))m.modele=n.slice(q.length+1);else{m.marque='';m.modele=n}},
+    creer:n=>{const m={id:uid(),marque:'',modele:n};S.machines.push(m);return m}},
+  enregistrer:r=>{saveCache();if(r)refresh()},
+  ouvrirMachine:m=>{active=m.id;pref('active',active);if(location.hash!=='#calcul')location.hash='calcul';else refresh();toast('Machine '+mName(m)+' sélectionnée pour les calculs')}});
+/*@ADAPT-FIN@*/
 }
 </script>
 </body>

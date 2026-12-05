@@ -33,6 +33,28 @@ Fiche papier PDF par machine, rapport PDF et classeur Excel (journal et traçabi
 **Rapports** : l'appli des huiles solubles sort un rapport PDF et un classeur Excel avec graphiques
 (vue Analyse, selon la période et les filtres choisis). Tous les fichiers sont fabriqués sur le téléphone.
 
+
+## Commun aux 4 applis (bouton « Applis » en haut de chaque appli)
+
+Sur un même appareil, les 4 applis partagent :
+- **une liste de machines** : une machine ajoutée dans une appli est proposée dans les autres (reprise d'office
+  dans une appli encore vide) ; un nouveau nom donné dans le menu ou dans une appli suit partout ;
+  une machine retirée d'une appli n'y est plus proposée ;
+- **une liste d'outils** entre Vie des outils et Essais outils (même fournisseur + même référence),
+  avec la durée de vie mesurée dans Vie des outils ;
+- **la sauvegarde des 4 applis** en un seul fichier, avec restauration et rappel chaque semaine ;
+- **l'export Power BI** : un classeur Excel, une table par feuille, colonnes fixes (Machines, Huiles_Releves,
+  Vie_Changements, Outils, Essais, Essais_References, Essais_Resultats, UsiCalc_*), dates au format date,
+  colonne Appareil pour assembler les fichiers de plusieurs appareils dans Power BI (connecteur Dossier) ;
+- **les étiquettes QR des machines** (PDF) : le QR code ouvre l'appli directement sur la machine.
+
+Vie des outils propose aussi la **clôture mensuelle** (Données) : PDF du mois à signer avec l'empreinte
+SHA-256 des saisies, saisies du mois verrouillées, réouverture avec motif tracée.
+Essais outils reprend les fins de vie notées dans Vie des outils comme résultats d'essai (bouton
+« Depuis Vie des outils » dans un essai), depuis le même appareil ou un fichier de sauvegarde.
+
+Rien n'est envoyé : tout reste dans le navigateur de l'appareil. Chaque appareil a ses propres données.
+
 ## Mettre l'appli en ligne (GitHub Pages)
 
 1. **Settings > General**, tout en bas : « Change visibility » > **Public**.
