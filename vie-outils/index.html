@@ -138,6 +138,7 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .t .l{text-align:left}.t .up{color:var(--ok);font-weight:600}.t .dn{color:var(--bad);font-weight:600}
 .imp textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
 .sub2{font-size:13.5px;color:var(--mut)}
+.bin{width:110px;min-height:40px;text-align:right}
 .refl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--mut)}.refl b{color:var(--ink);font-weight:600}.refl em{font-style:normal;font-weight:600;color:var(--co)}
 .rchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.rchip{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 2px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px}
 .rchip button{min-width:36px;min-height:34px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;border-radius:8px}.rchip button:hover{color:var(--bad)}
@@ -183,6 +184,14 @@ h3.sec{margin:22px 0 4px}
   <p class="note">Durée de vie = pièces réalisées par arête (ou par outil), calculée seulement sur les fins de vie réelles (usure, casse, écaillage, arête rapportée, qualité). Les changements préventifs, de série ou de référence sont comptés à part. Coût par pièce = prix ÷ (arêtes × pièces par arête).</p>
 </section>
 
+<section class="view" id="v-besoins">
+  <div class="row sec"><h2 style="margin:0 auto 0 0">Besoins en plaquettes</h2><button class="btn" id="b-pdf" type="button">Besoins PDF</button><button class="btn" id="b-xlsx" type="button">Besoins Excel</button></div>
+  <p class="desc">Indiquez les pièces prévues par machine. L’appli calcule les plaquettes à commander d’après la durée de vie mesurée à chaque position, pour l’outil en place.</p>
+  <div class="row" style="margin-top:10px"><label class="f" style="flex:1;min-width:200px"><span>Période</span><input id="b-per" type="text" placeholder="ex. janvier 2027"></label><label class="f" style="width:170px"><span>Marge de sécurité (%)</span><input id="b-mg" type="number" min="0" step="1" inputmode="numeric"></label></div>
+  <h3 class="sec">Pièces prévues</h3><div id="b-vols"></div>
+  <h3 class="sec">À commander par référence</h3><div id="b-refs"></div>
+  <h3 class="sec">Détail par position</h3><div id="b-pos"></div>
+</section>
 <section class="view" id="v-ref">
   <h2>Référentiel</h2>
   <div class="chips" id="rchips" style="margin-top:12px"><button class="chip on" data-r="outils" type="button">Outils</button><button class="chip" data-r="machines" type="button">Machines et positions</button><button class="chip" data-r="typos" type="button">Typologies de pièces</button><button class="chip" data-r="regleurs" type="button">Régleurs</button></div>
@@ -212,6 +221,7 @@ h3.sec{margin:22px 0 4px}
   <a href="#saisie" data-v="saisie"><svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Saisie</a>
   <a href="#journal" data-v="journal"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>Journal</a>
   <a href="#analyse" data-v="analyse"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Analyse</a>
+  <a href="#besoins" data-v="besoins"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>Besoins</a>
   <a href="#ref" data-v="ref"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Référentiel</a>
   <a href="#donnees" data-v="donnees"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/></svg>Données</a>
 </nav>
@@ -627,9 +637,9 @@ let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on')
 const empty=t=>`<div class="empty">${t}</div>`;
 
 /* ---------- Données : uniquement sur cet appareil ---------- */
-const S={seq:0,outils:[],machines:[],typos:[],regleurs:[],events:[],trace:[],clotures:[],reg:{}};
+const S={seq:0,outils:[],machines:[],typos:[],regleurs:[],events:[],trace:[],clotures:[],reg:{},prev:{}};
 const KS=['outils','machines','typos','regleurs','events','trace','clotures'];
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY+'.v1'));if(o){KS.forEach(k=>S[k]=Array.isArray(o[k])?o[k]:[]);S.seq=+o.seq||0;S.reg=o.reg||{}}}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY+'.v1'));if(o){KS.forEach(k=>S[k]=Array.isArray(o[k])?o[k]:[]);S.seq=+o.seq||0;S.reg=o.reg||{};S.prev=o.prev&&typeof o.prev==='object'?o.prev:{}}}catch(e){}}
 function save(){try{localStorage.setItem(KEY+'.v1',JSON.stringify(S))}catch(e){toast('Mémoire pleine : téléchargez une sauvegarde')}}
 function commit(){save();refresh()}
 const who=()=>$('#who').value;
@@ -720,6 +730,7 @@ function drawSaisie(){const M=S.machines;if(!M.find(m=>m.id===curM))curM=M[0]?M[
     return `<div class="pcard"><div class="row" style="justify-content:space-between"><span class="p">${esc(p.pos)}</span><button class="btn ghost sm" data-editp="${esc(m.id)}:${esc(p.id)}" type="button">Modifier</button></div>
       ${p.op?`<span class="sub2">${esc(p.op)}</span>`:''}<span class="o">${esc(o?(R.length>1?'En place : ':'')+oLabel(o):'Outil à choisir')}</span>
       <span class="sub2">${st.last?'Dernier changement le '+esc(frDate(st.last.date))+(isFinite(num(st.last.compteur))?' · compteur '+esc(fmt(num(st.last.compteur),0)):''):'Aucun changement noté'}</span>
+      ${st.last&&isFinite(num(st.last.compteur))&&f?`<span class="sub2">Prochain changement attendu vers le compteur <b>${esc(fmt(num(st.last.compteur)+st.vie,0))}</b></span>`:''}
       ${vie}
       <button class="btn" data-chg="${esc(m.id)}:${esc(p.id)}" type="button">Changement</button></div>`}).join('')||empty('Aucune position : ajoutez les positions d’outils de la machine (bouton « + Position »).');
   const L=live().filter(e=>e.machineId===m.id).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).slice(0,8);
@@ -806,15 +817,15 @@ function drawRef(){$$('#rchips .chip').forEach(b=>b.classList.toggle('on',b.data
   else{const k=rsub,lab=k==='typos'?'typologie de pièces':'régleur';B.innerHTML=`<p class="desc" style="margin-top:12px">${k==='typos'?'Familles de pièces suivies, par exemple : axes inox, douilles laiton, pièces de série courte.':'Personnes qui saisissent les changements. Le nom choisi en haut de l’écran signe chaque saisie.'}</p>
     <div class="row" style="margin-top:10px"><input id="nl" placeholder="Nouveau ${esc(lab)}" style="max-width:320px"><button class="btn" data-addl="${k}" type="button">Ajouter</button></div><div class="list">${S[k].map((x,i)=>`<div class="item"><div class="h"><b>${esc(x)}</b><button class="btn ghost sm" data-dell="${k}:${i}" type="button">Retirer</button></div></div>`).join('')||empty('Liste vide.')}</div>`}}
 function outilForm(o){const isNew=!o;o=o||{type:'Plaquette'};
-  openForm(isNew?'Nouvel outil':'Modifier l’outil',[{k:'ref',l:'Référence fournisseur',req:1},{k:'fourn',l:'Fournisseur',t:'list',o:[...new Set(S.outils.map(x=>x.fourn).filter(Boolean))].sort()},{k:'desig',l:'Désignation',wide:1},{k:'type',l:'Type',t:'sel',o:TYPES},{k:'nuance',l:'Nuance, revêtement'},{k:'code',l:'Code article (ERP)'},{k:'aretes',l:'Arêtes utilisables',t:'num',u:'1 pour un outil monobloc'},{k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'}],o,x=>{
-    if(isNew){S.outils.push({...x,id:uid()});trace(`Outil ajouté : ${x.ref} (${x.fourn||'—'})`)}else{const ch=['ref','fourn','desig','type','nuance','code','aretes','prix'].filter(k=>String(o[k]??'')!==String(x[k]??''));if(ch.length)trace(`Outil ${o.ref} modifié : ${ch.map(k=>`${k} ${o[k]??''} → ${x[k]??''}`).join(', ')}`);Object.assign(o,x)}commit();toast('Outil enregistré')},
+  openForm(isNew?'Nouvel outil':'Modifier l’outil',[{k:'ref',l:'Référence fournisseur',req:1},{k:'fourn',l:'Fournisseur',t:'list',o:[...new Set(S.outils.map(x=>x.fourn).filter(Boolean))].sort()},{k:'desig',l:'Désignation',wide:1},{k:'type',l:'Type',t:'sel',o:TYPES},{k:'nuance',l:'Nuance, revêtement'},{k:'code',l:'Code article (ERP)'},{k:'aretes',l:'Arêtes utilisables',t:'num',u:'1 pour un outil monobloc'},{k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'boite',l:'Quantité par boîte',t:'num',u:'pour arrondir les commandes'}],o,x=>{
+    if(isNew){S.outils.push({...x,id:uid()});trace(`Outil ajouté : ${x.ref} (${x.fourn||'—'})`)}else{const ch=['ref','fourn','desig','type','nuance','code','aretes','prix','boite'].filter(k=>String(o[k]??'')!==String(x[k]??''));if(ch.length)trace(`Outil ${o.ref} modifié : ${ch.map(k=>`${k} ${o[k]??''} → ${x[k]??''}`).join(', ')}`);Object.assign(o,x)}commit();toast('Outil enregistré')},
     isNew?null:{label:'Supprimer l’outil',fn:()=>{if(S.events.some(e=>e.outilId===o.id||e.monteId===o.id)||S.machines.some(m=>(m.positions||[]).some(p=>pRefs(p).includes(o.id)))){toast('Impossible : outil utilisé dans le journal ou rattaché à une position');return}S.outils=S.outils.filter(x=>x!==o);trace(`Outil supprimé : ${o.ref}`);commit()}})}
 /* Import : collage depuis Excel (tabulations) ou CSV (; ou ,) ; colonnes reconnues par leur titre */
 function parseTable(t){t=t.replace(/^﻿/,'').replace(/\r\n?/g,'\n').trim();if(!t)return[];const first=t.split('\n')[0],sep=first.includes('\t')?'\t':(first.split(';').length>=first.split(',').length?';':',');
   const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
   row.push(f);rows.push(row);return rows.filter(r=>r.some(x=>x.trim()!==''))}
 const COLS=[['code',/(^|\.)articlenumber$|code ?article|^code$/i],['ref',/sourcearticlenumber|r[ée]f[ée]rence|^r[ée]f\.?$|ref.*fournisseur/i],['fourn',/supplier.*name|^supplier$|fournisseur|fabricant|marque/i],['desig',/(^|\.)label$|d[ée]signation|libell[ée]/i],
-  ['type',/(^|\.)description$|^type|typologie|famille/i],['nuance',/nuance|grade|revêtement/i],['aretes',/ar[êe]tes?|edges/i],['prix',/price|prix/i]];
+  ['type',/(^|\.)description$|^type|typologie|famille/i],['nuance',/nuance|grade|revêtement/i],['aretes',/ar[êe]tes?|edges/i],['prix',/price|prix/i],['boite',/par bo[iî]te|conditionnement|colisage|pack(ing)? ?(size|unit)|qt[ée].*bo[iî]te/i]];
 function importForm(){if(!needWho())return;const sh=$('#sheet');
   sh.innerHTML=`<h2>Importer une liste d’outils</h2><div class="imp"><p class="desc">Dans Excel, sélectionnez les colonnes avec leurs titres (référence, fournisseur, désignation, type, code article, arêtes, prix), copiez, puis collez ci-dessous. Un fichier CSV fonctionne aussi, par exemple la base de l’armoire.</p>
     <input type="file" id="i-file" accept=".csv,.txt,.articlesource,text/csv" style="margin-top:8px" aria-label="Fichier CSV"><textarea id="i-ta" rows="8" style="margin-top:8px" placeholder="Collez ici les cellules copiées depuis Excel" aria-label="Liste à importer"></textarea>
@@ -828,14 +839,14 @@ function importForm(){if(!needWho())return;const sh=$('#sheet');
     if(!ctsAuto&&/articlesource/i.test(H.join(' '))){$('#i-cts').checked=true;ctsAuto=true}
     if(map.ref===undefined&&map.code===undefined&&map.desig===undefined){$('#i-prev').textContent='Colonnes non reconnues : la première ligne doit contenir les titres (Référence, Fournisseur, Désignation, Prix…).';return}
     const skip=$('#i-skip').checked,cts=$('#i-cts').checked,items=[];R.slice(1).forEach(r=>{const g=k=>map[k]!==undefined?String(r[map[k]]??'').trim():'';const fo=g('fourn');if(skip&&/m[ée]trologie|not assigned/i.test(fo))return;
-      const o={ref:g('ref'),code:g('code'),fourn:fo,desig:g('desig'),type:g('type'),nuance:g('nuance'),aretes:num(g('aretes')),prix:num(g('prix'))};if(cts&&isFinite(o.prix))o.prix=o.prix/100;if(!o.ref&&!o.code&&!o.desig)return;
+      const o={ref:g('ref'),code:g('code'),fourn:fo,desig:g('desig'),type:g('type'),nuance:g('nuance'),aretes:num(g('aretes')),prix:num(g('prix')),boite:num(g('boite'))};if(cts&&isFinite(o.prix))o.prix=o.prix/100;if(!o.ref&&!o.code&&!o.desig)return;
       const tl=(o.type+' '+o.desig).toLowerCase();o.type=/plaquette/.test(tl)?'Plaquette':/foret/.test(tl)?'Foret':/fraise/.test(tl)?'Fraise':/taraud/.test(tl)?'Taraud':/al[ée]soir/.test(tl)?'Alésoir':/tron[çc]on|saign/.test(tl)?'Outil à saigner':/filet/.test(tl)?'Outil de filetage':o.type||'Autre';items.push(o)});
     const key=o=>norm(o.fourn)+'|'+norm(o.ref||o.code||o.desig),ex=new Map(S.outils.map(o=>[key(o),o]));let nw=0,up=0;items.forEach(o=>{ex.has(key(o))?up++:nw++});
-    plan={items,key};$('#i-go').disabled=!items.length;$('#i-prev').innerHTML=esc(`Colonnes reconnues : ${Object.keys(map).map(k=>({code:'code article',ref:'référence',fourn:'fournisseur',desig:'désignation',type:'type',nuance:'nuance',aretes:'arêtes',prix:'prix'})[k]+' = « '+H[map[k]]+' »').join(', ')}. `)+`<b>${items.length} ligne${items.length>1?'s':''} : ${nw} nouvelle${nw>1?'s':''}, ${up} mise${up>1?'s':''} à jour.</b>`+(map.aretes===undefined?' Le nombre d’arêtes n’est pas dans la liste : complétez-le pour les plaquettes suivies (indispensable pour le coût par pièce).':'')};
+    plan={items,key};$('#i-go').disabled=!items.length;$('#i-prev').innerHTML=esc(`Colonnes reconnues : ${Object.keys(map).map(k=>({code:'code article',ref:'référence',fourn:'fournisseur',desig:'désignation',type:'type',nuance:'nuance',aretes:'arêtes',prix:'prix',boite:'quantité par boîte'})[k]+' = « '+H[map[k]]+' »').join(', ')}. `)+`<b>${items.length} ligne${items.length>1?'s':''} : ${nw} nouvelle${nw>1?'s':''}, ${up} mise${up>1?'s':''} à jour.</b>`+(map.aretes===undefined?' Le nombre d’arêtes n’est pas dans la liste : complétez-le pour les plaquettes suivies (indispensable pour le coût par pièce).':'')};
   ['input','change'].forEach(t=>{$('#i-ta').addEventListener(t,prev);$('#i-cts').addEventListener(t,prev);$('#i-skip').addEventListener(t,prev)});
   $('#i-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(b);$('#i-ta').value=t;prev()});
   $('#i-go').addEventListener('click',()=>{if(!plan)return;const ex=new Map(S.outils.map(o=>[plan.key(o),o]));let nw=0,up=0;
-    plan.items.forEach(o=>{const k=plan.key(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});up++}else{const x={...o,id:uid()};if(!isFinite(x.aretes))x.aretes='';if(!isFinite(x.prix))x.prix='';S.outils.push(x);ex.set(k,x);nw++}});
+    plan.items.forEach(o=>{const k=plan.key(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});up++}else{const x={...o,id:uid()};if(!isFinite(x.aretes))x.aretes='';if(!isFinite(x.prix))x.prix='';if(!isFinite(x.boite))x.boite='';S.outils.push(x);ex.set(k,x);nw++}});
     trace(`Import de liste d’outils : ${nw} ajouté(s), ${up} mis à jour`);commit();closeModal();toast(`${nw} outil(s) ajouté(s), ${up} mis à jour`)})}
 
 /* ---------- Fiche papier et exports ---------- */
@@ -1050,8 +1061,59 @@ $('#b-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 $('#b-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('#b-ta').value=await f.text()});
 $('#b-go').addEventListener('click',()=>{let o;try{o=JSON.parse($('#b-ta').value)}catch(e){toast('Texte de sauvegarde illisible');return}if(!o||!Array.isArray(o.events)){toast('Ce n’est pas une sauvegarde de Vie des outils');return}
   const b=$('#b-go');if(!b.dataset.sure){b.dataset.sure='1';b.textContent=`Confirmer : remplacer par ${o.events.length} changement(s)`;b.classList.add('danger');return}
-  KS.forEach(k=>S[k]=Array.isArray(o[k])?o[k]:[]);S.seq=+o.seq||0;S.reg=o.reg||{};trace('Données restaurées depuis une sauvegarde du '+frStamp(o.date));commit();b.dataset.sure='';b.textContent='Remplacer les données';b.classList.remove('danger');$('#b-ta').value='';toast('Données restaurées')});
+  KS.forEach(k=>S[k]=Array.isArray(o[k])?o[k]:[]);S.seq=+o.seq||0;S.reg=o.reg||{};S.prev=o.prev&&typeof o.prev==='object'?o.prev:{};trace('Données restaurées depuis une sauvegarde du '+frStamp(o.date));commit();b.dataset.sure='';b.textContent='Remplacer les données';b.classList.remove('danger');$('#b-ta').value='';toast('Données restaurées')});
 function drawBkp(){if(typeof ATELIER!=='undefined'){$('#bkp').innerHTML='';return}const lb=pref('lastBackup'),age=lb?days(lb,today()):1e9;$('#bkp').innerHTML=S.events.length>=5&&age>7?`<div class="w warn" style="margin:0 0 14px">Sauvegarde conseillée chaque semaine : ${lb?'dernière il y a '+age+' jours':'aucune pour l’instant'}. <a href="#donnees">Sauvegarder</a></div>`:''}
+
+/* ---------- Besoins en plaquettes ---------- */
+const prevN=()=>{const P=S.prev&&typeof S.prev==='object'?S.prev:(S.prev={});P.vols=P.vols||{};P.stock=P.stock||{};if(!isFinite(num(P.marge)))P.marge=10;return P};
+function refVie(oId){const P=live().filter(e=>e.outilId===oId&&isFin(e)&&num(e.pieces)>0).map(e=>num(e.pieces));return{vie:avg(P),nf:P.length}}
+function prod30(m){const d0=addDays(today(),-30);let best=0;(m.positions||[]).forEach(p=>{const t=live().filter(e=>e.machineId===m.id&&e.posId===p.id&&String(e.date)>=d0).reduce((s,e)=>s+(num(e.pieces)>0?num(e.pieces):0),0);if(t>best)best=t});return best}
+function besoins(){const P=prevN(),mg=Math.max(0,num(P.marge)||0)/100,pos=[],R=new Map();
+  S.machines.forEach(m=>{const vol=num(P.vols[m.id]);(m.positions||[]).forEach(p=>{const o=getO(p.outilId);if(!o)return;const st=posStats(m.id,p.id,o.id);let vie=st.nf?st.vie:NaN,src=st.nf?`${st.nf} fin${st.nf>1?'s':''} de vie à ce poste`:'';
+    if(!isFinite(vie)){const r=refVie(o.id);if(r.nf){vie=r.vie;src=`moyenne de la référence (${r.nf} fin${r.nf>1?'s':''} de vie)`}}
+    const ar=vol>0&&vie>0?vol/vie*(1+mg):NaN;pos.push({m,p,o,vol,vie,src,ar});
+    if(isFinite(ar)){if(!R.has(o.id))R.set(o.id,{o,ar:0,pos:[]});const x=R.get(o.id);x.ar+=ar;x.pos.push(m.nom+' '+p.pos)}})});
+  const refs=[...R.values()].map(x=>{const na=num(x.o.aretes)>0?num(x.o.aretes):1,plq=Math.ceil(x.ar/na-1e-9),bt=num(x.o.boite)>0?Math.round(num(x.o.boite)):NaN,st=num(P.stock[x.o.id]),cmd=Math.max(0,plq-(isFinite(st)?st:0)),
+    nb=isFinite(bt)?Math.ceil(cmd/bt):NaN,qte=isFinite(bt)?nb*bt:cmd,pr=num(x.o.prix);return{...x,na,plq,bt,st,cmd,nb,qte,cout:isFinite(pr)?qte*pr:NaN}})
+    .sort((a,b)=>((isFinite(b.cout)?b.cout:0)-(isFinite(a.cout)?a.cout:0))||String(a.o.ref).localeCompare(String(b.o.ref)));
+  return{pos,refs,mg,P}}
+function drawBesoins(){const B=besoins(),P=B.P;if(document.activeElement!==$('#b-per'))$('#b-per').value=P.periode||'';if(document.activeElement!==$('#b-mg'))$('#b-mg').value=P.marge;
+  $('#b-vols').innerHTML=S.machines.length?`<div class="scroll"><table class="t"><thead><tr><th class="l">Machine</th><th>Pièces prévues</th><th class="l">Repère</th></tr></thead><tbody>${S.machines.map(m=>{const h=prod30(m);
+    return `<tr><td class="l"><b>${esc(m.nom)}</b></td><td><input class="bin" type="number" min="0" step="1" inputmode="numeric" data-vol="${esc(m.id)}" value="${esc(P.vols[m.id]??'')}" aria-label="Pièces prévues sur ${esc(m.nom)}"></td><td class="l">${h?'≈ '+esc(fmt(h,0))+' pièces notées sur 30 jours':'—'}</td></tr>`}).join('')}</tbody></table></div>`:empty('Aucune machine : créez-en une dans Saisie.');
+  const tot=B.refs.reduce((s,r)=>s+(isFinite(r.cout)?r.cout:0),0);
+  $('#b-refs').innerHTML=B.refs.length?`<div class="scroll"><table class="t"><thead><tr><th class="l">Référence</th><th class="l">Positions</th><th>Nécessaires</th><th>Stock</th><th>À commander</th><th>Coût estimé</th></tr></thead><tbody>${B.refs.map(r=>`<tr><td class="l"><b>${esc(oShort(r.o))}</b><br><span class="sub2">${esc([r.o.fourn,r.o.code].filter(Boolean).join(' · '))}</span></td><td class="l">${esc(r.pos.join(', '))}</td>
+      <td>${esc(fmt(r.plq,0))}<br><span class="sub2">${esc(fmt(Math.ceil(r.ar-1e-9),0))} arête${r.ar>1?'s':''}</span></td><td><input class="bin" type="number" min="0" step="1" inputmode="numeric" data-stk="${esc(r.o.id)}" value="${esc(P.stock[r.o.id]??'')}" aria-label="Stock de ${esc(oShort(r.o))}"></td>
+      <td><b>${esc(fmt(r.qte,0))}</b>${!r.qte?'<br><span class="sub2">stock suffisant</span>':isFinite(r.bt)?`<br><span class="sub2">${r.nb} boîte${r.nb>1?'s':''} de ${r.bt}</span>`:''}</td><td>${esc(eur(r.cout,2))}</td></tr>`).join('')}
+      <tr><td class="l" colspan="5"><b>Total</b></td><td><b>${esc(eur(tot,2))}</b></td></tr></tbody></table></div>
+    <p class="note">Calcul : pièces prévues ÷ pièces par arête mesurées × (1 + ${esc(fmt(num(P.marge)||0,0))} % de marge), arrondi à la plaquette entière, moins le stock saisi, puis arrondi à la boîte si la quantité par boîte est connue (Référentiel).</p>`
+    :empty('Saisissez les pièces prévues d’au moins une machine dont les positions ont un outil en place.');
+  const manque=B.pos.filter(x=>x.vol>0&&!isFinite(x.vie));
+  $('#b-pos').innerHTML=B.pos.length?`<div class="scroll"><table class="t"><thead><tr><th class="l">Machine · position</th><th class="l">Outil en place</th><th>Pièces prévues</th><th>Pièces par arête</th><th class="l">Base du calcul</th><th>Arêtes</th></tr></thead><tbody>${B.pos.map(x=>`<tr><td class="l">${esc(x.m.nom+' · '+x.p.pos)}</td><td class="l">${esc(oShort(x.o))}</td><td>${x.vol>0?esc(fmt(x.vol,0)):'—'}</td><td>${isFinite(x.vie)?esc(fmt(x.vie,0)):'—'}</td><td class="l">${esc(x.src||'durée de vie inconnue')}</td><td>${isFinite(x.ar)?esc(fmt(Math.ceil(x.ar-1e-9),0)):'—'}</td></tr>`).join('')}</tbody></table></div>
+    ${manque.length?`<div class="w warn" style="margin-top:8px">Durée de vie inconnue pour ${manque.map(x=>esc(x.m.nom+' '+x.p.pos)).join(', ')} : ces positions ne sont pas comptées. Notez quelques fins de vie pour les inclure.</div>`:''}`:empty('Aucune position avec un outil en place.')}
+$('#v-besoins').addEventListener('change',e=>{const P=prevN(),t=e.target;if(t.dataset.vol){const v=num(t.value);if(v>=0)P.vols[t.dataset.vol]=v;else delete P.vols[t.dataset.vol]}
+  else if(t.dataset.stk){const v=num(t.value);if(v>=0)P.stock[t.dataset.stk]=v;else delete P.stock[t.dataset.stk]}else if(t.id==='b-per')P.periode=t.value.trim();else if(t.id==='b-mg'){const v=num(t.value);P.marge=v>=0?v:10}else return;save();
+  setTimeout(()=>{const a=document.activeElement,k=a&&a.dataset?(a.dataset.vol?`[data-vol="${a.dataset.vol}"]`:a.dataset.stk?`[data-stk="${a.dataset.stk}"]`:a.id?'#'+a.id:''):'';drawBesoins();const n=k&&$(k);if(n&&n!==document.activeElement){n.focus();try{n.select()}catch(x){}}},0)});
+function besoinsPDF(){const B=besoins(),P=B.P,d=EXP.pdf(),K=d.C,at=new Date(),tot=B.refs.reduce((s,r)=>s+(isFinite(r.cout)?r.cout:0),0);
+  d.header('Besoins en plaquettes'+(P.periode?' · '+P.periode:''),'Vie des outils · d’après la durée de vie mesurée à chaque position');d.text(d.PW-d.M,d.y,'Édité le '+EXP.stamp(at),9,{al:'r',c:K.GREY});d.y+=10;
+  d.kpis([['Références',String(B.refs.length)],['Plaquettes nécessaires',fmt(B.refs.reduce((s,r)=>s+r.plq,0),0)],['À commander',fmt(B.refs.reduce((s,r)=>s+r.qte,0),0)],['Coût estimé',eur(tot)]]);
+  d.para(`Calcul : pièces prévues ÷ pièces par arête mesurées × (1 + ${fmt(num(P.marge)||0,0)} % de marge), arrondi à la plaquette entière, moins le stock saisi, puis arrondi à la boîte si la quantité par boîte est connue.`,8.5,K.GREY);
+  d.h2('À commander par référence');
+  d.table([{h:'Référence',w:92},{h:'Fournisseur',w:76},{h:'Code article',w:62},{h:'Nécessaires',w:52,r:1},{h:'Stock',w:38,r:1},{h:'À commander',w:58,r:1},{h:'Boîtes',w:58,r:1},{h:'Coût estimé',w:64,r:1}],
+    B.refs.map(r=>[{t:r.o.ref||r.o.code||'',b:1},r.o.fourn||'',r.o.code||'',fmt(r.plq,0),isFinite(r.st)?fmt(r.st,0):'—',{t:fmt(r.qte,0),b:1},isFinite(r.bt)&&r.nb?`${r.nb} × ${r.bt}`:'—',eur(r.cout,2)]).concat([[{t:'Total',b:1},'','','','','','',{t:eur(tot,2),b:1}]]));
+  d.h2('Détail par position');
+  d.table([{h:'Machine · position',w:98},{h:'Outil en place',w:84},{h:'Pièces prévues',w:68,r:1},{h:'Pièces/arête',w:58,r:1},{h:'Base du calcul',w:167},{h:'Arêtes',w:40,r:1}],
+    B.pos.map(x=>[x.m.nom+' · '+x.p.pos,oShort(x.o),x.vol>0?fmt(x.vol,0):'—',isFinite(x.vie)?fmt(x.vie,0):'—',x.src||'durée de vie inconnue',isFinite(x.ar)?fmt(Math.ceil(x.ar-1e-9),0):'—']),{rh:14,sz:8});
+  const manque=B.pos.filter(x=>x.vol>0&&!isFinite(x.vie));if(manque.length)d.para('Non comptées (durée de vie inconnue) : '+manque.map(x=>x.m.nom+' '+x.p.pos).join(', ')+'.',8.5,K.RED);
+  return d.finish('Vie des outils · besoins en plaquettes'+(P.periode?' · '+P.periode:''),'Besoins en plaquettes',at)}
+function besoinsXLSX(){const B=besoins(),P=B.P,bk=EXP.book(),at=new Date();
+  const r1=[[['Besoins en plaquettes'+(P.periode?' · '+P.periode:''),6]],[`Marge de sécurité ${fmt(num(P.marge)||0,0)} % · édité le ${EXP.stamp(at)}`],[],['Référence','Fournisseur','Désignation','Code article','Positions','Arêtes nécessaires','Arêtes par plaquette','Plaquettes nécessaires','Stock','Quantité par boîte','À commander','Prix unitaire (€)','Coût estimé (€)'].map(h=>[h,1])];
+  B.refs.forEach(r=>r1.push([r.o.ref||'',r.o.fourn||'',r.o.desig||'',r.o.code||'',r.pos.join(', '),[Math.ceil(r.ar-1e-9),5],[r.na,5],[r.plq,5],isFinite(r.st)?[r.st,5]:'',isFinite(r.bt)?[r.bt,5]:'',[r.qte,5],[num(r.o.prix),4],[r.cout,4]]));
+  bk.sheet('À commander',r1,{cols:[18,16,26,14,26,12,12,12,10,12,12,12,14],freeze:4,filter:1,hr:{3:30}});
+  const r2=[['Machine','Position','Outil en place','Fournisseur','Pièces prévues','Pièces par arête','Base du calcul','Arêtes nécessaires'].map(h=>[h,1])];
+  B.pos.forEach(x=>r2.push([x.m.nom,x.p.pos,x.o.ref||'',x.o.fourn||'',x.vol>0?[x.vol,5]:'',isFinite(x.vie)?[x.vie,3]:'',x.src||'durée de vie inconnue',isFinite(x.ar)?[Math.ceil(x.ar-1e-9),5]:'']));
+  bk.sheet('Par position',r2,{cols:[18,10,18,16,12,12,32,12],freeze:1,filter:1});return bk.blob()}
+$('#b-pdf').addEventListener('click',()=>{try{EXP.deliver(`besoins-plaquettes_${today()}.pdf`,besoinsPDF(),'Besoins PDF enregistrés dans vos téléchargements')}catch(x){console.error(x);toast('PDF impossible : '+x.message)}});
+$('#b-xlsx').addEventListener('click',()=>{try{EXP.deliver(`besoins-plaquettes_${today()}.xlsx`,besoinsXLSX(),'Besoins Excel enregistrés dans vos téléchargements')}catch(x){console.error(x);toast('Excel impossible : '+x.message)}});
 
 /* ---------- Clôtures mensuelles ---------- */
 const evMois=m=>S.events.filter(e=>String(e.date).slice(0,7)===m).sort((a,b)=>(a.n||0)-(b.n||0));
@@ -1084,9 +1146,9 @@ $('#cl-list').addEventListener('click',e=>{const p=e.target.closest('[data-clpdf
   if(r){if(!needWho())return;const c=S.clotures[+r.dataset.clrouv];if(!c)return;openForm(`Rouvrir ${moisTxt(c.mois)}`,[{t:'info',k:'x',l:'La réouverture est tracée. Les saisies du mois redeviennent modifiables. Clôturez de nouveau le mois une fois la correction faite.'},{k:'motif',l:'Motif de la réouverture',req:1,wide:1}],{},o=>{c.rouvert={at:new Date().toISOString(),by:who(),motif:o.motif};trace(`Mois de ${moisTxt(c.mois)} rouvert — motif : ${o.motif}`);commit();toast('Mois rouvert')})}});
 
 /* ---------- Navigation et clics ---------- */
-const VIEWS=['saisie','journal','analyse','ref','donnees'];let view='saisie';
+const VIEWS=['saisie','journal','analyse','besoins','ref','donnees'];let view='saisie';
 function drawWho(){const v=pref('who')||'';$('#who').innerHTML='<option value="">— choisir —</option>'+S.regleurs.map(r=>`<option>${esc(r)}</option>`).join('');$('#who').value=S.regleurs.includes(v)?v:''}
-function refresh(){drawWho();if(view==='saisie')drawSaisie();else if(view==='journal')drawJournal();else if(view==='analyse')drawAnalyse();else if(view==='ref')drawRef();else drawDonnees();drawBkp()}
+function refresh(){drawWho();if(view==='saisie')drawSaisie();else if(view==='journal')drawJournal();else if(view==='analyse')drawAnalyse();else if(view==='besoins')drawBesoins();else if(view==='ref')drawRef();else drawDonnees();drawBkp()}
 function go(v){if(!VIEWS.includes(v))v='saisie';view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav.tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#dlink').classList.toggle('on',v==='donnees');refresh();window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));

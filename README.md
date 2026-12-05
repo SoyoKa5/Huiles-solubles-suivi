@@ -48,6 +48,8 @@ Sur un même appareil, les 4 applis partagent :
   colonne Appareil pour assembler les fichiers de plusieurs appareils dans Power BI (connecteur Dossier) ;
 - **les étiquettes QR des machines** (PDF) : le QR code ouvre l'appli directement sur la machine.
 
+Vie des outils calcule aussi les **besoins en plaquettes** (onglet Besoins) : pièces prévues par machine,
+plaquettes et boîtes à commander d'après la durée de vie mesurée, stock déduit, export PDF et Excel.
 Vie des outils propose aussi la **clôture mensuelle** (Données) : PDF du mois à signer avec l'empreinte
 SHA-256 des saisies, saisies du mois verrouillées, réouverture avec motif tracée.
 Essais outils reprend les fins de vie notées dans Vie des outils comme résultats d'essai (bouton
@@ -99,3 +101,10 @@ collez le texte, puis « Remplacer les données ».
 Les plages par matière préréglées sont des propositions de départ, à valider avec les fournisseurs
 (IGOL pour l'USISPACE 6100 BF, Quaker Houghton pour le HOCUT 4260). Les valeurs de facteur et de
 concentration globale viennent des fiches techniques des produits.
+
+## Sources et reconstruction
+
+Les sources des applis, les scripts de construction et les tests sont sur la branche
+[`sources`](https://github.com/SoyoKa5/Huiles-solubles-suivi/tree/sources) (non publiée sur le site).
+Son fichier README explique comment modifier une appli et reconstruire les pages de cette branche.
+
