@@ -32,3 +32,24 @@ python3 -I build_constructeur.py $CAT/out ../../../Huiles-solubles-suivi/donnees
 
 Les textes descriptifs des catalogues ne sont pas recopiés : seuls des mots-clés deviennent des libellés courts.
 Après une mise à jour du fichier, augmentez `VER` dans `outils/lib_constructeur.js` pour que les applis le rechargent.
+
+## Matières et vitesses de coupe d'UsiCalc
+
+Trois scripts produisent le bloc `DONNEES-MATIERES` de `usicalc/index.html` (rien d'autre n'est modifié) :
+
+```sh
+CAT=/tmp/cat
+python3 -I iscar_vc.py $CAT $CAT/out/iscar_vc.json
+python3 -I iscar_materiaux.py $CAT/iscar2.pdf $CAT/out/iscar_mat.json
+python3 -I build_matieres.py $CAT/out/iscar_vc.json $CAT/out/iscar_mat.json ../../usicalc/index.html
+sh ../../construire.sh ../../../Huiles-solubles-suivi
+```
+
+| Script | Rôle |
+|---|---|
+| `iscar_vc.py` | Vitesses Iscar par groupe matière (1 à 41) et par nuance : tournage (partie 1 p. 298-299), tournage-gorges (518-519), tronçonnage (646-647), rainurage frontal (710-711), filetage (partie 2 p. 103) |
+| `iscar_materiaux.py` | kc1.1 et mc par groupe (partie 2 p. 182) et désignations de 824 colonnes matière dans 14 normes (p. 184 à 274) |
+| `build_matieres.py` | Libellés français des groupes, masse volumique typique par famille (hors catalogue), écriture du bloc dans la page |
+
+Contrôles faits : pages tournage, tronçonnage, filetage, kc et correspondances (p. 200 et 219) relues sur l'image de la page.
+Certains numéros W.-Nr sont imprimés arrondis à 3 décimales dans le catalogue (ex. 1.430) : ils sont gardés tels quels et marqués « … ».
