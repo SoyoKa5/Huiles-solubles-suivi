@@ -75,7 +75,9 @@ for r in load('hoffmann'):
     isoref = bool(ISO.match(re.sub(r'\s+', '', r['ref'].split(' Wiper')[0])))
     if not isoref and not (r.get('nuance') and re.match(r'^[A-Z]{2,6}[ \-]?\d', r['ref'])): continue
     n = r.get('nuance') or ''
+    if n in ('G', 'N', 'SM', 'UNI', 'ALU') or (n and len(n) <= 2): continue
     if r.get('type'): n = (n + ' ' + r['type']).strip()
+    if n.split(' ')[0] in ('G', 'N', 'SM', 'UNI', 'ALU') or len(n.split(' ')[0]) <= 2: continue
     key = (r['art'], n)
     if key in hseen: continue
     hseen.add(key)

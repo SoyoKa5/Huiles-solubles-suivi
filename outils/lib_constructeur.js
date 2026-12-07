@@ -3,7 +3,7 @@
    Rien n'est envoyé : la recherche se fait dans le téléphone ou le PC. */
 (function () {
   'use strict';
-  const VER = '1';
+  const VER = '2';
   const URLD = '../donnees/constructeur.json?v=' + VER;
   const FOURN = { S: 'Sandvik', I: 'Iscar', H: 'Hoffmann' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
