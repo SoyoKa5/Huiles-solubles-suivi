@@ -661,7 +661,7 @@ const ilya=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<=0?'a
 function rd(){let o=null;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}o=o&&typeof o==='object'?o:{};
   ['machines','outils'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});['alias','pres','ign','opres','oign','auto'].forEach(k=>{if(!o[k]||typeof o[k]!=='object')o[k]={}});
   if(!o.premier)o.premier=new Date().toISOString();return o}
-function wr(C){try{localStorage.setItem(K,JSON.stringify(C));return true}catch(e){say('Mémoire de l’appareil pleine : liste commune non enregistrée');return false}}
+function wr(C){delete C.outils;delete C.opres;delete C.oign;try{localStorage.setItem(K,JSON.stringify(C));return true}catch(e){say('Mémoire de l’appareil pleine : liste commune non enregistrée');return false}}
 function stores(){const D={};APPS.forEach(a=>{try{const v=JSON.parse(localStorage.getItem(a.cle));if(v)D[a.id]=v}catch(e){}});return D}
 
 /* Machines : liaison par nom, renommage dans les deux sens, ajout proposé, suppression locale respectée */
@@ -682,20 +682,8 @@ function syncM(C){const M=cfg.machines;if(!M)return{ch:false,manque:[]};const L=
   C.auto[A.id]=1;
   const vus=new Set(Object.values(C.pres).flat());C.machines=C.machines.filter(c=>vus.has(c.id)||!Object.values(C.ign).some(l=>l.includes(c.id)));
   return{ch,manque}}
-/* Outils : même référence = fournisseur + référence ; ajouts et modifications partagés, suppression locale respectée */
-function syncO(C){const O=cfg.outils;if(!O)return false;if(O.prep)O.prep();const L=O.list(),now=Date.now();let ch=false;const cm=new Map(C.outils.map(c=>[okey(c),c]));
-  const ign=new Set(C.oign[A.id]||[]),avant=new Set(C.opres[A.id]||[]),ici=new Set();
-  L.forEach(o=>{const k=okey(o);if(k==='|')return;ici.add(k);ign.delete(k);let c=cm.get(k);const s=sig(o);
-    if(!c){c={id:uid(),maj:now};FO.forEach(f=>c[f]=nv(o[f])===''?'':o[f]);C.outils.push(c);cm.set(k,c);o.csig=s;ch=true}
-    else if(o.csig===undefined){FO.forEach(f=>{if(nv(o[f])==='')o[f]=c[f]??'';else c[f]=o[f]});c.maj=now;o.csig=sig(o);ch=true}
-    else if(o.csig!==s){FO.forEach(f=>c[f]=o[f]??'');c.maj=now;o.csig=s;ch=true}
-    else if(sig(c)!==s){FO.forEach(f=>o[f]=c[f]??'');o.csig=sig(o);ch=true;if(O.maj)O.maj(o)}
-    if(O.mesure){const v=O.mesure(o);c.vie=v?v.vie:'';c.nVie=v?v.nVie:0}else if(O.recoit&&c.nVie!==undefined&&(nv(o.vie)!==nv(c.vie)||(o.nVie||0)!==(c.nVie||0))){o.vie=c.vie;o.nVie=c.nVie;ch=true}});
-  avant.forEach(k=>{if(!ici.has(k))ign.add(k)});
-  C.outils.forEach(c=>{const k=okey(c);if(ici.has(k)||ign.has(k))return;const o={};FO.forEach(f=>o[f]=c[f]??'');if(O.recoit&&c.nVie!==undefined){o.vie=c.vie;o.nVie=c.nVie}const x=O.creer(o);x.csig=sig(x);ici.add(k);ch=true});
-  C.opres[A.id]=[...ici];C.oign[A.id]=[...ign];return ch}
 let manque=[];
-function sync(redraw){if(!cfg||bloque||perime)return;const C=rd();const r=syncM(C);const o=syncO(C);manque=r.manque;wr(C);if(r.ch||o)cfg.enregistrer(!!redraw);if(redraw)rappel()}
+function sync(redraw){if(!cfg||bloque||perime)return;const C=rd();const r=syncM(C);manque=r.manque;wr(C);if(r.ch)cfg.enregistrer(!!redraw);if(redraw)rappel()}
 
 /* ---------- Ouverture d'une machine par l'adresse (QR code) ---------- */
 function ouvrirParAdresse(){let h=location.hash||'';try{h=decodeURIComponent(h)}catch(e){}const m=h.match(/^#machine=(.+)$/);if(!m||!cfg.machines||!cfg.ouvrirMachine)return;
@@ -712,6 +700,13 @@ function sauvegarder(){sync(false);const C=rd(),D={};APPS.forEach(a=>{const v=lo
 function contenu(D){const n=(x,k)=>x&&Array.isArray(x[k])?x[k].length:0,L=[];const h=D['suivisoluble.v1'];if(h)L.push(`Suivi huiles : ${n(h,'machines')} machine(s), ${Object.values(h.rel||{}).reduce((s,x)=>s+(x||[]).length,0)} relevé(s)`);
   const u=D['usicalc.v1'];if(u)L.push(`UsiCalc : ${n(u,'machines')} machine(s), ${n(u,'journal')} entrée(s) de journal`);const e=D['essaisoutils.v1'];if(e)L.push(`Essais outils : ${n(e,'essais')} essai(s), ${n(e,'cat')} plaquette(s)`);
   const v=D['vieoutils.v1'];if(v)L.push(`Vie des outils : ${n(v,'machines')} machine(s), ${n(v,'events')} changement(s), ${n(v,'outils')} outil(s)`);return L}
+
+/* Outils connus sur l'appareil : référentiel de Vie des outils (avec durée de vie mesurée) + plaquettes importées dans Essais outils */
+function outilsTous(D){D=D||stores();const v=D.vie||{},e=D.essais||{},P=new Map(),m=new Map();
+  (v.events||[]).forEach(x=>{if(!x.annule&&FIN.includes(x.raison)&&num(x.pieces)>0){if(!P.has(x.outilId))P.set(x.outilId,[]);P.get(x.outilId).push(num(x.pieces))}});
+  (v.outils||[]).forEach(o=>{const L=P.get(o.id)||[];m.set(okey(o),{...o,vie:L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length*10)/10:'',nVie:L.length,src:'Vie des outils'})});
+  (e.cat||[]).forEach(c=>{const k=okey(c);if(k==='|')return;const x=m.get(k);if(x){x.src='Vie des outils et Essais outils';['aretes','prix','desig','nuance','code','type'].forEach(f=>{if(nv(x[f])==='')x[f]=c[f]})}else m.set(k,{...c,vie:'',nVie:'',src:'Essais outils'})});
+  return[...m.values()]}
 
 /* ---------- Export Power BI : une feuille par table, colonnes fixes ---------- */
 const DT=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m&&typeof EXP!=='undefined'?[EXP.xdate(m[0]),2]:''};
@@ -737,7 +732,7 @@ function powerbi(){if(typeof EXP==='undefined'){say('Export indisponible dans ce
     return[ap,x.n||'',DT(x.date),x.heure||'',m?m.nom:'',x.pos||'',o.ref||x.outilTxt||'',o.fourn||'',o.desig||'',o.type||'',o.code||'',N(pr),N(o.aretes),N(x.compteur),N(pc),x.raison||'',ON(fin),fin&&!x.annule&&pc>0&&isFinite(pr)?Math.round(pr/ar/pc*10000)/10000:'',x.arete||'',x.typo||'',x.piece||'',x.source||'',x.by||'',DT(x.at),ON(!!x.annule),x.annule?x.annule.motif||'':'',x.note||'']});
   sheet('Vie_Changements',['Appareil','N°','Date','Heure','Machine','Position','Outil','Fournisseur','Désignation','Type','Code article','Prix','Arêtes','Compteur','Pièces','Raison','Fin de vie','Coût par pièce','N° arête','Typologie','Pièce ou OF','Origine','Régleur','Saisi le','Annulée','Motif annulation','Note'],RV);
   // Outils (liste commune)
-  sheet('Outils',['Appareil','Code article','Référence','Fournisseur','Désignation','Type','Nuance','Arêtes','Prix','Durée de vie mesurée','Fins de vie mesurées'],C.outils.map(c=>[ap,c.code||'',c.ref||'',c.fourn||'',c.desig||'',c.type||'',c.nuance||'',N(c.aretes),N(c.prix),N(c.vie),N(c.nVie)]));
+  const OU=outilsTous(D);sheet('Outils',['Appareil','Code article','Référence','Fournisseur','Désignation','Type','Nuance','Arêtes','Prix','Durée de vie mesurée','Fins de vie mesurées','Source'],OU.map(c=>[ap,c.code||'',c.ref||'',c.fourn||'',c.desig||'',c.type||'',c.nuance||'',N(c.aretes),N(c.prix),N(c.vie),N(c.nVie),c.src]));
   // Essais
   const E=e.essais||[],ref=(x,id)=>(x.refs||[]).find(r=>r.id===id)||{};
   sheet('Essais',['Appareil','Essai','Type','Statut','Machine','Pièce','Opération','Matière','Objectif','Volume par an','Début','Échéance','Décision le','Demandeur','Référence retenue','Conclusion'],E.map(x=>[ap,x.num||'',x.type||'',x.statut||'',x.machine||'',x.piece||'',x.operation||'',x.matiere||'',x.objectif||'',N(x.volume),DT(x.debut),DT(x.echeance),DT(x.finDate),x.demandeur||'',x.gagnant?ref(x,x.gagnant).ref||'':'',x.conclusion||'']));
@@ -828,7 +823,7 @@ function menu(){sync(true);const C=rd(),sh=$q('#at-sheet');if(!$q('#at-modal').c
     ${manque.length?`<div class="at-row"><span>Pas encore dans ${esc(A.nom)} : ${manque.map(c=>esc(c.nom)).join(', ')}</span><button class="btn sm" type="button" id="at-add">Ajouter ${manque.length>1?'ces machines':'cette machine'}</button><button class="btn ghost sm" type="button" id="at-ign">Ne pas les ajouter</button></div>`:''}
     <ul class="at-ml">${C.machines.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<li><b>${esc(c.nom)}</b>${presence(c)}<button class="btn ghost sm" type="button" data-ren="${esc(c.id)}">Renommer</button></li>`).join('')||'<li>Aucune machine pour l’instant.</li>'}</ul>
     ${cfg.ouvrirMachine?`<div class="at-row"><button class="btn ghost" type="button" id="at-qr">Étiquettes QR des machines (PDF)</button></div><p>Collez l’étiquette sur la machine : le QR code ouvre ${esc(A.nom)} sur cette machine.</p>`:''}</div>`:''}
-   ${cfg.outils?`<div class="at-sec"><h3>Outils partagés</h3><p>${C.outils.length} référence${C.outils.length>1?'s':''} commune${C.outils.length>1?'s':''} à Vie des outils et Essais outils sur cet appareil. Un ajout ou une correction dans l’une se retrouve dans l’autre.</p></div>`:''}
+   ${A.id==='vie'||A.id==='essais'?(()=>{const OU=outilsTous(),nv2=OU.filter(o=>o.src!=='Essais outils').length;return `<div class="at-sec"><h3>Outils partagés</h3><p>${OU.length} référence${OU.length>1?'s':''} sur cet appareil, dont ${nv2} du référentiel de Vie des outils. Essais outils lit directement ce référentiel : les références importées dans Vie des outils apparaissent dans les listes des essais, avec leur durée de vie mesurée.</p></div>`})():''}
    <div class="at-row" style="margin-top:16px"><button class="btn ghost" type="button" id="at-x">Fermer</button></div>`;
   $q('#at-modal').classList.add('on');sh.scrollTop=0;$q('#at-x').focus();
   $q('#at-x').onclick=fermer;$q('#at-sv').onclick=sauvegarder;$q('#at-pbi').onclick=()=>{try{powerbi()}catch(x){console.error(x);say('Export Power BI impossible : '+x.message)}};
