@@ -41,7 +41,10 @@ Trois scripts produisent le bloc `DONNEES-MATIERES` de `usicalc/index.html` (rie
 CAT=/tmp/cat
 python3 -I iscar_vc.py $CAT $CAT/out/iscar_vc.json
 python3 -I iscar_materiaux.py $CAT/iscar2.pdf $CAT/out/iscar_mat.json
-python3 -I build_matieres.py $CAT/out/iscar_vc.json $CAT/out/iscar_mat.json ../../usicalc/index.html
+python3 -I seco_vc.py $CAT/seco26.pdf $CAT/out/seco_vc.json
+python3 -I hoffmann_app.py $CAT/hoffmann.pdf $CAT/txt/hoffmann.txt $CAT/out/hoffmann_app.json
+python3 -I build_matieres.py $CAT/out/iscar_vc.json $CAT/out/iscar_mat.json ../../usicalc/index.html \
+        $CAT/out/seco_vc.json $CAT/out/hoffmann.json $CAT/out/hoffmann_app.json
 sh ../../construire.sh ../../../Huiles-solubles-suivi
 ```
 
@@ -49,7 +52,12 @@ sh ../../construire.sh ../../../Huiles-solubles-suivi
 |---|---|
 | `iscar_vc.py` | Vitesses Iscar par groupe matière (1 à 41) et par nuance : tournage (partie 1 p. 298-299), tournage-gorges (518-519), tronçonnage (646-647), rainurage frontal (710-711), filetage (partie 2 p. 103) |
 | `iscar_materiaux.py` | kc1.1 et mc par groupe (partie 2 p. 182) et désignations de 824 colonnes matière dans 14 normes (p. 184 à 274) |
-| `build_matieres.py` | Libellés français des groupes, masse volumique typique par famille (hors catalogue), écriture du bloc dans la page |
+| `seco_vc.py` | Seco Tournage 2026 : Vc des plaquettes ISO carbure par nuance et SMG (p. 106-110, trois avances, durée de vie indiquée), gorges (896-897), tronçonnage 150.10 (931-935) et classement SMG des matières (1042-1049) |
+| `hoffmann_app.py` | Hoffmann : tableaux « Application / vc » des forets, tarauds, fraises et outils de tournage ; les intitulés de colonnes sont des dessins, reconnus par la forme de leurs tracés (planche de contrôle relue à l'écran) |
+| `build_matieres.py` | Libellés français des groupes, masse volumique typique par famille (hors catalogue), groupe SMG Seco de chaque matière (n° W.-Nr, EN, DIN ou UNS), colonne Hoffmann de chaque groupe Iscar (domaine ISO puis Rm ou dureté de référence), écriture du bloc dans la page |
 
 Contrôles faits : pages tournage, tronçonnage, filetage, kc et correspondances (p. 200 et 219) relues sur l'image de la page.
 Certains numéros W.-Nr sont imprimés arrondis à 3 décimales dans le catalogue (ex. 1.430) : ils sont gardés tels quels et marqués « … ».
+
+Walter (Tournage et Perçage 2026) et Sandvik (General turning tools 2026, manuel de tournage) ne donnent pas de vitesse chiffrée : ils renvoient à Walter GPS et à CoroPlus Tool Guide.
+Contrôles faits : Seco p. 106, 108, 109, 110 et 1046, Hoffmann p. 129 et 474 relus sur l'image de la page.
