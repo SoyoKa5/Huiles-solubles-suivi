@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const U='http://127.0.0.1:8777/Huiles-sol
  console.log('groupes :',await p.$$eval('#m-pick optgroup',a=>a.map(g=>g.label+' ('+g.children.length+')').join(' | ')),'· 1re option :',await p.$eval('#m-pick option',o=>o.textContent));
  await p.fill('#m-pf','fournisseur 2 p15');await p.waitForTimeout(100);console.log('filtre « fournisseur 2 p15 » :',await p.$$eval('#m-pick option',a=>a.map(o=>o.textContent).join(' | ')));
  await p.fill('#m-pf','');await p.selectOption('#m-pick','c5');await p.waitForTimeout(100);const vals=async()=>JSON.stringify(await p.evaluate(()=>['ref','fourn','desig','prix','aretes','vie'].map(k=>document.getElementById('m-'+k).value)));
- console.log('choix REF-05 :',await vals());console.log('note :',await p.textContent('#sheet .note.wide'));
+ console.log('choix REF-05 :',await vals());console.log('note :',await p.textContent('#sheet .pk-nt'));
  await p.selectOption('#m-pick','f2');await p.waitForTimeout(100);console.log('puis REF-SANS-PRIX :',await vals());await p.screenshot({path:'pick.png'});
  await p.selectOption('#m-role','Testée');await p.click('#mform button[type=submit]');await p.waitForTimeout(200);
  console.log('enregistré :',await p.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('essaisoutils.v1')).essais[0].refs.map(r=>[r.role,r.ref,r.fourn,r.prix,r.aretes]))));
@@ -17,6 +17,14 @@ const {chromium}=require('playwright');const U='http://127.0.0.1:8777/Huiles-sol
  const p2=await (await br.newContext({viewport:{width:1366,height:768}})).newPage();p2.on('pageerror',e=>errs.push('vide '+e.message));await p2.goto(U);await p2.evaluate(()=>localStorage.setItem('essaisoutils.v1',JSON.stringify({reg:{},cat:[],essais:[{id:'e1',num:'E2026-001',type:'Plaquette',statut:'Préparation',refs:[],res:[],actions:[]}]})));await p2.reload();await p2.goto(U+'#essais');await p2.waitForTimeout(600);
  await p2.click('[data-open="e1"]').catch(()=>{});await p2.waitForTimeout(200);await p2.click('[data-addref="e1"]');await p2.waitForTimeout(200);console.log('liste vide :',(await p2.textContent('#sheet .pickbox')).trim());
  await p2.click('[data-gocat]');await p2.waitForTimeout(200);console.log('→ fenêtre :',await p2.textContent('#sheet h2'));
+ // Nouvel essai : deux listes (actuelle, testée)
+ await p.goto(U+'#essais');await p.waitForTimeout(300);await p.click('#v-essais button:has-text("+ Essai")').catch(async()=>{await p.click('text=+ Essai')});await p.waitForTimeout(300);
+ console.log('nouvel essai, listes :',await p.$$eval('#sheet select[id^="m-pick"]',a=>a.map(s=>s.id+' ('+(s.options.length-1)+')').join(' | ')));
+ await p.selectOption('#m-pick-a','c3');await p.selectOption('#m-pick-t','c5');await p.waitForTimeout(100);
+ console.log('remplissage :',JSON.stringify(await p.evaluate(()=>['aRef','aFourn','aPrix','aAretes','aVie','tRef','tFourn','tPrix','tAretes'].map(k=>document.getElementById('m-'+k).value))));
+ await p.selectOption('#m-type','Foret');await p.waitForTimeout(100);console.log('type Foret, 1er groupe :',await p.$eval('#m-pick-t optgroup',g=>g.label+' ('+g.children.length+')'),'· choix gardé :',await p.$eval('#m-pick-t',s=>s.value));
+ await p.selectOption('#m-type','Plaquette');await p.screenshot({path:'pick-essai.png'});await p.click('#mform button[type=submit]');await p.waitForTimeout(300);
+ console.log('essai créé :',await p.evaluate(()=>{const E=JSON.parse(localStorage.getItem('essaisoutils.v1')).essais;return JSON.stringify(E[E.length-1].refs.map(r=>[r.role,r.ref,r.fourn,r.desig,r.prix,r.aretes,r.vie]))}));
  // Restauration depuis un onglet pendant qu'un autre onglet d'une autre appli est ouvert
  const c3=await br.newContext({viewport:{width:1366,height:768}});const V='http://127.0.0.1:8777/Huiles-solubles-suivi/vie-outils/';const ta=await c3.newPage();ta.on('pageerror',e=>errs.push('onglet A '+e.message));
  await ta.goto(V);await ta.evaluate(()=>{localStorage.setItem('vieoutils.v1',JSON.stringify({seq:0,outils:[{id:'o1',ref:'ANCIEN',fourn:'F',aretes:4,prix:5}],machines:[{id:'m1',nom:'Machine ancienne',positions:[]}],typos:[],regleurs:[],events:[],trace:[],reg:{}}))});await ta.reload();await ta.waitForTimeout(600);
