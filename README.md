@@ -57,6 +57,20 @@ Essais outils reprend les fins de vie notées dans Vie des outils comme résulta
 
 Rien n'est envoyé : tout reste dans le navigateur de l'appareil. Chaque appareil a ses propres données.
 
+## Données constructeur (Vie des outils et Essais outils)
+
+`donnees/constructeur.json` regroupe les plaquettes relevées dans les catalogues Sandvik Coromant
+(General turning tools 2026), Iscar (Turning catalog) et Hoffmann Group (catalogue 57) : désignation,
+brise-copeaux, nuances proposées, domaine ISO, conditions de départ (ap, f, Vc quand le catalogue les donne)
+et page du catalogue. Le fichier est téléchargé une fois puis gardé hors connexion.
+- **Vie des outils** complète tout seul les arêtes, la nuance et le domaine ISO restés vides au référentiel
+  (jamais une valeur saisie), note l'opération au journal et affiche la fiche constructeur dans la fiche outil.
+- **Essais outils** cherche aussi dans ces catalogues depuis le filtre des listes de plaquettes et affiche
+  la fiche constructeur sous la référence saisie.
+Le nombre d'arêtes vient de la désignation ISO (forme, dépouille, plaquette une ou deux faces).
+Les « nuances comparables » sont des nuances d'autres marques classées dans le même domaine ISO par les
+catalogues : une piste d'essai, pas une équivalence garantie par les fabricants.
+
 ## Mettre l'appli en ligne (GitHub Pages)
 
 1. **Settings > General**, tout en bas : « Change visibility » > **Public**.

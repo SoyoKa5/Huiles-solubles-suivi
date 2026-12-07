@@ -616,6 +616,282 @@ function init(c){cfg=c;A=APPS.find(a=>a.id===c.app);const go=()=>{ui();sync(true
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
 /*@COMMUN-FIN@*/</script>
+<script>/*@CONSTR-DEBUT@*/
+/* Données constructeur (Sandvik, Iscar, Hoffmann) pour Vie des outils et Essais outils.
+   Le fichier ../donnees/constructeur.json est téléchargé une fois puis gardé par le service worker (hors connexion).
+   Rien n'est envoyé : la recherche se fait dans le téléphone ou le PC. */
+(function () {
+  'use strict';
+  const VER = '1';
+  const URLD = '../donnees/constructeur.json?v=' + VER;
+  const FOURN = { S: 'Sandvik', I: 'Iscar', H: 'Hoffmann' };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fr = x => String(x).replace(/\./g, ',');
+  let D = null, P = null, IX = null, LST = null;
+
+  /* ---------- Désignation ISO 1832 ---------- */
+  const FORMES = { C: ['losange 80°', 2], D: ['losange 55°', 2], E: ['losange 75°', 2], M: ['losange 86°', 2], V: ['losange 35°', 2], K: ['parallélogramme 55°', 2],
+    A: ['parallélogramme 85°', 2], B: ['parallélogramme 82°', 2], S: ['carrée', 4], T: ['triangulaire', 3], W: ['trigone 80°', 3], L: ['rectangulaire', 2],
+    P: ['pentagonale', 5], H: ['hexagonale', 6], O: ['octogonale', 8], R: ['ronde', 0] };
+  const DEP = { A: '3°', B: '5°', C: '7°', D: '15°', E: '20°', F: '25°', G: '30°', N: '0° (négative)', P: '11°', O: 'spéciale' };
+  const IC = { C: { '06': 6.35, '09': 9.525, '12': 12.7, '16': 15.875, '19': 19.05, '25': 25.4 }, D: { '07': 6.35, '11': 9.525, '15': 12.7, '19': 15.875 },
+    S: { '09': 9.525, '12': 12.7, '15': 15.875, '19': 19.05, '25': 25.4 }, T: { '11': 6.35, '16': 9.525, '22': 12.7, '27': 15.875 },
+    V: { '11': 6.35, '16': 9.525, '22': 12.7 }, W: { '06': 9.525, '08': 12.7 } };
+  const EP = { '01': 1.59, T1: 1.98, '02': 2.38, '03': 3.18, T3: 3.97, '04': 4.76, '05': 5.56, '06': 6.35, '07': 7.94, '09': 9.52 };
+  const RX = /(^|[^A-Z0-9])([CDEMVKABSTWLPHOR])([ABCDEFGNPO])([A-Z])([A-Z])\s?(\d{2})\s?([0-9T][0-9X]|X[0-9])\s?(\d{2}|M0)(?![0-9])/;
+
+  function iso(txt) {
+    const T = String(txt || '').toUpperCase();
+    const m = T.match(RX);
+    if (!m) return null;
+    const [all, pre, f, dep, tol, t4, sz, ep, rc] = m;
+    const per = FORMES[f][1];
+    let faces = 1, doute = '';
+    if (dep === 'N') {
+      if ('AGNFQUCJ'.includes(t4)) faces = 2;
+      else if (t4 === 'X') { faces = null; doute = 'forme spéciale (X) : une ou deux faces selon le fabricant'; }
+    }
+    const raw = all.slice(pre.length);
+    const r = {
+      k: f + dep + tol + t4 + sz + ep + rc, raw, rest: T.slice(m.index + all.length),
+      forme: f, nom: FORMES[f][0], dep, depL: DEP[dep] || dep, t4, faces, parFace: per,
+      aretes: f === 'R' || faces == null ? null : per * faces, doute,
+      ic: f === 'R' ? +sz : (IC[f] || {})[sz] || null, ep: EP[ep] || null,
+      re: rc === 'M0' ? null : rc === '00' ? 0 : +rc / 10
+    };
+    if (f === 'R') r.doute = 'plaquette ronde : nombre de positions selon le porte-outil';
+    return r;
+  }
+
+  /* ---------- Chargement et index ---------- */
+  const gn = n => { const x = String(n || '').toUpperCase().replace(/\s+/g, ''); return /^(GC|CB|CC|CT)\d/.test(x) ? x.slice(2) : x; };
+  const nb = x => String(x || '').toUpperCase().replace(/[\s\-]/g, '');
+  function index() {
+    IX = { k: new Map(), a: new Map(), w: [] };
+    const wild = new Map();
+    D.pl.forEach(r => {
+      if (r.k.includes('.')) { if (!wild.has(r.k)) wild.set(r.k, []); wild.get(r.k).push(r); }
+      else { if (!IX.k.has(r.k)) IX.k.set(r.k, []); IX.k.get(r.k).push(r); }
+      if (r.a) { const a = r.a.replace(/\s/g, ''); if (!IX.a.has(a)) IX.a.set(a, []); IX.a.get(a).push(r); }
+    });
+    wild.forEach((L, k) => IX.w.push([new RegExp('^' + k.replace(/\./g, '[A-Z]') + '$'), L]));
+  }
+  function charger() {
+    if (D) return Promise.resolve(D);
+    if (P) return P;
+    P = fetch(URLD).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => { D = j; index(); return D; })
+      .catch(e => { P = null; throw e; });
+    return P;
+  }
+
+  /* ---------- Recherche d'une référence ---------- */
+  function info(s, n) { return D && D.nu[s + '|' + String(n || '').split(' ')[0]] || null; }
+  function trouver(txt, fourn) {
+    const T = String(txt || '').toUpperCase();
+    const is = iso(T);
+    const res = { iso: is, rows: [], grade: null, bc: '' };
+    if (!D) return res;
+    let rows = [];
+    const am = T.match(/(?:^|[^0-9])(2\d)\s?(\d{4})(?![0-9])/);
+    if (am) rows = (IX.a.get(am[1] + am[2]) || []).slice();
+    const parArticle = rows.length > 0;
+    if (!rows.length && is) {
+      rows = (IX.k.get(is.k) || []).slice();
+      IX.w.forEach(([re, L]) => { if (re.test(is.k)) rows.push(...L); });
+    }
+    if (!rows.length) return res;
+    const rest = is ? T.replace(is.raw, ' ') : T;
+    const toks = rest.split(/[\s,;:/()·]+/).filter(Boolean);
+    const bset = new Set(rows.map(x => nb(x.b)).filter(Boolean));
+    const first = is ? is.rest.replace(/^[\s\-]+/, '').split(/[\s]+/)[0] : '';
+    const bc = parArticle ? '' : [first, ...toks].map(t => nb(String(t).replace(/^-/, ''))).find(t => t && bset.has(t)) || '';
+    if (bc) { const F = rows.filter(x => nb(x.b) === bc); if (F.length) rows = F; }
+    const gt = new Set();
+    toks.forEach((t, i) => { gt.add(gn(t)); if (toks[i + 1]) gt.add(gn(t + toks[i + 1])); });
+    let grade = null;
+    outer: for (const x of rows) for (const g of x.g) if (gt.has(gn(g[0].split(' ')[0]))) { grade = { s: x.s, n: g[0], z: g[1] }; break outer; }
+    if (!grade && parArticle && rows.length === 1) grade = { s: 'H', n: rows[0].g[0][0], z: rows[0].g[0][1] };
+    if (grade) { const F = rows.filter(x => x.s === grade.s && x.g.some(g => gn(g[0]) === gn(grade.n))); if (F.length) rows = F; }
+    const fo = String(fourn || '').toLowerCase();
+    const pref = /sandvik|coromant/.test(fo) ? 'S' : /iscar/.test(fo) ? 'I' : /hoffmann|garant|holex/.test(fo) ? 'H' : '';
+    if (pref && !grade) { const F = rows.filter(x => x.s === pref); if (F.length) rows = F; }
+    res.rows = rows; res.grade = grade; res.bc = bc; res.k = is ? is.k : rows[0].k;
+    return res;
+  }
+
+  /* Zone ISO de la nuance trouvée, ex. « P20 » ou « P » */
+  function zoneOf(res) {
+    if (!res.grade) return '';
+    const e = info(res.grade.s, res.grade.n);
+    if (e && e.z) return e.z.replace(/\s+/g, ', ');
+    const zs = new Set();
+    res.rows.forEach(r => r.g.forEach(g => { if (gn(g[0]) === gn(res.grade.n) && /^[PMKNSH]$/.test(g[1]) && (r.s !== 'S' || g[2] === 1)) zs.add(g[1]); }));
+    if (!zs.size && e && e.zt) e.zt.split('').forEach(z => zs.add(z));
+    return [...zs].join(', ');
+  }
+
+  function comparables(s, n) {
+    const e = info(s, n);
+    if (!D || !e || !e.z) return [];
+    const mine = e.z.split(' ').map(z => [z[0], +z.slice(1)]).filter(x => isFinite(x[1]));
+    const fam = t => /Carbure/.test(t || '') ? 'carbure' : (t || '').split(' ')[0];
+    const out = [];
+    Object.entries(D.nu).forEach(([k, v]) => {
+      const [s2, n2] = k.split('|');
+      if (s2 === s || !v.z) return;
+      if (/gorges/.test(v.u || '') !== /gorges/.test(e.u || '')) return;
+      if (e.t && v.t && fam(e.t) !== fam(v.t)) return;
+      let best = 99;
+      v.z.split(' ').forEach(z => mine.forEach(([L, x]) => { if (z[0] === L && isFinite(+z.slice(1))) best = Math.min(best, Math.abs(+z.slice(1) - x)); }));
+      if (best <= 5) out.push({ s: s2, n: n2, d: best + (v.t === e.t ? 0 : 3), r: v.r || v.z, t: v.t });
+    });
+    out.sort((a, b) => a.d - b.d || a.s.localeCompare(b.s));
+    const per = {};
+    return out.filter(x => (per[x.s] = (per[x.s] || 0) + 1) <= 3);
+  }
+
+  /* Champs vides à compléter pour un outil {ref, code, desig, fourn, type, nuance, aretes, iso} */
+  function completer(o) {
+    const out = {};
+    const txt = [o.ref, o.code, o.desig].filter(Boolean).join(' ');
+    if (!txt) return out;
+    const res = trouver(txt, o.fourn);
+    const plq = !o.type || /plaquette/i.test(o.type);
+    const ar = parseFloat(String(o.aretes ?? '').replace(',', '.'));
+    const is = res.iso || (res.rows.length ? iso(res.rows[0].r) : null);
+    if (plq && !(ar > 0) && is && is.aretes) out.aretes = is.aretes;
+    if (res.grade && !String(o.nuance || '').trim()) {
+      const e = info(res.grade.s, res.grade.n);
+      out.nuance = res.grade.n.split(' ')[0] + (e && e.t ? ' · ' + e.t : '');
+    }
+    if (!String(o.iso || '').trim()) { const z = zoneOf(res); if (z) out.iso = z; }
+    return out;
+  }
+  function completerTous(L) {
+    const champs = { aretes: 0, nuance: 0, iso: 0 };
+    let n = 0;
+    (L || []).forEach(o => {
+      const c = completer(o);
+      const ks = Object.keys(c);
+      if (!ks.length) return;
+      ks.forEach(k => { o[k] = c[k]; champs[k]++; });
+      o.cstr = [...new Set([...(o.cstr || []), ...ks])];
+      n++;
+    });
+    return { n, champs };
+  }
+
+  /* ---------- Fiche lisible ---------- */
+  const pg = r => r.s === 'I' && r.p > 10000 ? `partie 2, p. ${r.p - 10000}` : `p. ${r.p}`;
+  const mk = m => m === 1 ? ' (1er choix)' : m === 2 ? ' (bon choix)' : '';
+  function cond(r) {
+    const L = [];
+    if (r.ap) L.push(`ap ${fr(r.ap)} mm`);
+    if (r.f) L.push(`f ${fr(r.f)} mm/tr`);
+    if (r.vc) L.push(`Vc ${fr(r.vc)} m/min`);
+    if (r.vc2) L.push(`Vc ${fr(r.vc2)} m/min en 2e domaine${r.i2 ? ' (' + r.i2 + ')' : ''}`);
+    return L.join(' · ');
+  }
+  function ficheHTML(txt, fourn) {
+    const res = trouver(txt, fourn);
+    const is = res.iso || (res.rows.length ? iso(res.rows[0].r) : null);
+    if (!is && !res.rows.length) return '';
+    const H = [];
+    if (is) {
+      const ar = is.aretes ? `<b>${is.aretes} arête${is.aretes > 1 ? 's' : ''}</b>` : '<b>arêtes : à vérifier</b>';
+      const dims = [is.ic ? `IC ${fr(is.ic)} mm` : '', is.ep ? `ép. ${fr(is.ep)} mm` : '', is.re != null ? (is.re ? `rayon ${fr(is.re.toFixed(1))} mm` : 'arête vive') : ''].filter(Boolean).join(' · ');
+      H.push(`<div>${esc(is.k.slice(0, 4))} : ${esc(is.nom)}, dépouille ${esc(is.depL)}${is.faces === 2 ? ', double face' : is.faces === 1 ? ', une face' : ''} → ${ar}${dims ? ' · ' + esc(dims) : ''}${is.doute ? `<br><em>${esc(is.doute)}</em>` : ''}</div>`);
+    }
+    if (!D) {
+      H.push(`<div class="cstr-m">${P ? 'Chargement des catalogues…' : 'Catalogues non chargés (connexion nécessaire la première fois).'}</div>`);
+    } else if (!res.rows.length) {
+      H.push('<div class="cstr-m">Référence absente des catalogues fournis (Sandvik, Iscar, Hoffmann).</div>');
+    } else {
+      const r0 = res.rows[0];
+      const g = res.grade;
+      const marques = [...new Set(res.rows.map(r => FOURN[r.s]))].join(', ');
+      H.push(`<div>Trouvée chez ${esc(marques)} : ${esc(r0.r)}${r0.b ? ` · brise-copeaux <b>${esc(r0.b)}</b>` : ''}${r0.o ? ' (' + esc(r0.o.toLowerCase()) + ')' : ''}</div>`);
+      if (g) {
+        const e = info(g.s, g.n);
+        const zs = [];
+        res.rows.filter(r => r.s === g.s).forEach(r => r.g.forEach(x => { if (gn(x[0]) === gn(g.n) && x[1]) zs.push(x[1] + mk(x[2])); }));
+        H.push(`<div>Nuance <b>${esc(g.n.split(' ')[0])}</b> (${esc(FOURN[g.s])})${e && e.t ? ' : ' + esc(e.t) : ''}${e && e.r ? ', application ' + esc(e.r) : ''}${zs.length ? ' · domaines conseillés pour cette plaquette : ' + esc([...new Set(zs)].join(', ')) : ''}${e && e.u ? ' · ' + esc(e.u) : ''}</div>`);
+        const cmp = comparables(g.s, g.n.split(' ')[0]);
+        if (cmp.length) H.push(`<div>Nuances comparables (même domaine ISO d’après les catalogues, à valider par un essai) : ${cmp.map(c => esc(`${FOURN[c.s]} ${c.n} (${c.r})`)).join(' · ')}</div>`);
+      } else {
+        const L = [];
+        res.rows.forEach(r => r.g.forEach(x => L.push(`${x[0].split(' ')[0]}${x[1] ? ' ' + x[1] + (x[2] === 1 ? ' 1er choix' : '') : ''}`)));
+        const u = [...new Set(L)];
+        if (u.length) H.push(`<div>Nuances proposées : ${esc(u.slice(0, 14).join(' · '))}${u.length > 14 ? ' …' : ''}</div>`);
+      }
+      const rc = res.rows.find(r => r.vc) || res.rows.find(r => cond(r)) || null;
+      if (rc) H.push(`<div>Conditions de départ (${esc(FOURN[rc.s])}${rc.g.length === 1 ? ', ' + esc(rc.g[0][0].split(' ')[0]) : ''}) : <b>${esc(cond(rc))}</b></div>`);
+      // Vc absente : même plaquette et même nuance vendues par un autre catalogue (ex. nuance Iscar au catalogue Hoffmann)
+      if (g && !(rc && rc.vc)) {
+        const alt = (IX.k.get(res.k) || []).find(r => r.vc && r.s !== g.s && r.g.some(x => gn(x[0].split(' ')[0]) === gn(g.n.split(' ')[0])));
+        if (alt) H.push(`<div>Vc ${esc(fr(alt.vc))} m/min pour la nuance ${esc(g.n.split(' ')[0])} d’après le catalogue ${esc(FOURN[alt.s])} (${esc(pg(alt))})</div>`);
+      }
+      if (!rc) H.push('<div class="cstr-m">Conditions de coupe : non indiquées dans le catalogue fourni pour cette référence.</div>');
+      const srcs = [...new Set(res.rows.map(r => `${D.src[r.s]}, ${pg(r)}`))].slice(0, 3);
+      H.push(`<div class="cstr-s">Source : ${esc(srcs.join(' ; '))}${r0.a ? ' · article ' + esc(r0.a) : ''}</div>`);
+    }
+    return `<div class="cstr"><div class="cstr-h">Données constructeur</div>${H.join('')}</div>`;
+  }
+
+  /* ---------- Liste pour les menus déroulants (une ligne par plaquette et par nuance) ---------- */
+  function liste() {
+    if (!D) return [];
+    if (LST) return LST;
+    LST = [];
+    D.pl.forEach((r, i) => {
+      const is = iso(r.r);
+      const per = new Map();
+      r.g.forEach(g => { const n = g[0]; if (!per.has(n)) per.set(n, []); if (g[1]) per.get(n).push(g[1] + (g[2] === 1 ? ' 1er choix' : '')); });
+      per.forEach((zs, n) => {
+        const e = info(r.s, n);
+        const ref = r.s === 'S' ? `${r.r} ${n.replace(/^GC(?=\d)/, '')}` : `${r.r} ${n.split(' ')[0]}`;
+        LST.push({
+          id: `cstr:${i}:${n}`, cstr: r.s, ref, fourn: FOURN[r.s], nuance: n.split(' ')[0],
+          desig: [e && e.t, zs.join(', ') || (e && e.r) || '', r.b ? 'brise-copeaux ' + r.b : '', r.o].filter(Boolean).join(' · '),
+          code: r.a || '', aretes: is && is.aretes ? is.aretes : '', prix: NaN, type: 'Plaquette', cond: cond(r)
+        });
+      });
+    });
+    return LST;
+  }
+
+  /* ---------- Encadré qui se met à jour pendant la saisie ---------- */
+  function encadre(box, lire, opt) {
+    opt = opt || {};
+    let t = null, last = null;
+    const draw = () => {
+      const [txt, fo] = lire();
+      const k = txt + '|' + fo + '|' + !!D;
+      if (k === last) return;
+      last = k;
+      const h = txt && txt.trim() ? ficheHTML(txt, fo) : '';
+      box.innerHTML = h;
+      box.hidden = !h;
+      if (opt.apres) opt.apres(trouver(txt, fo));
+    };
+    const plan = () => { clearTimeout(t); t = setTimeout(draw, 180); };
+    draw();
+    if (!D) charger().then(() => { last = null; draw(); }).catch(() => { last = null; draw(); });
+    return { maj: plan, forcer: () => { last = null; draw(); } };
+  }
+
+  if (!document.getElementById('cstr-css')) {
+    const st = document.createElement('style');
+    st.id = 'cstr-css';
+    st.textContent = '.cstr{border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:8px 10px;font-size:.88em;line-height:1.45;display:grid;gap:3px}' +
+      '.cstr-h{font-weight:700;font-size:.8em;letter-spacing:.04em;text-transform:uppercase;opacity:.75}.cstr-m,.cstr-s{opacity:.75}.cstr-s{font-size:.9em}';
+    document.head.appendChild(st);
+  }
+
+  window.CONSTR = { charger, pret: () => !!D, iso, trouver, completer, completerTous, comparables, ficheHTML, liste, encadre, zoneOf, sources: () => (D ? D.src : {}) };
+})();
+/*@CONSTR-FIN@*/</script>
 <script>
 {
 'use strict';
@@ -815,16 +1091,28 @@ function drawRef(){$$('#rchips .chip').forEach(b=>b.classList.toggle('on',b.data
   if(rsub==='outils'){const q=(pref('rq')||'').toLowerCase(),L=S.outils.filter(o=>!q||oLabel(o).toLowerCase().includes(q)||String(o.code||'').toLowerCase().includes(q)).slice(0,300);
     B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addo type="button">+ Outil</button><button class="btn ghost" data-imp type="button">Importer une liste (Excel, CSV)</button></div>
       <div class="row tools"><input id="rq" type="search" placeholder="Rechercher : référence, fournisseur, désignation, code" value="${esc(pref('rq')||'')}"></div>
-      <p class="note">${S.outils.length} outil${S.outils.length>1?'s':''} au référentiel${L.length===300?' · 300 premiers affichés, affinez la recherche':''}.</p>
-      ${L.length?tbl(['Référence','Fournisseur','Désignation','Type','Code article','Arêtes','Prix'],L.map(o=>`<tr data-o="${esc(o.id)}" style="cursor:pointer"><td class="l"><b>${esc(o.ref||'—')}</b></td><td class="l">${esc(o.fourn||'—')}</td><td>${esc(o.desig||'')}</td><td>${esc(o.type||'')}</td><td>${esc(o.code||'')}</td><td>${esc(fmt(num(o.aretes),0))}</td><td>${esc(eur(num(o.prix),2))}</td></tr>`)):empty('Aucun outil : importez votre liste (bouton « Importer ») ou ajoutez-les un par un.')}`;
+      <p class="note">${S.outils.length} outil${S.outils.length>1?'s':''} au référentiel${L.length===300?' · 300 premiers affichés, affinez la recherche':''}.${window.CONSTR?' Arêtes, nuance et domaine ISO vides sont complétés avec les données constructeur (Sandvik, Iscar, Hoffmann) ; « c » signale une valeur complétée.':''}</p>
+      ${L.length?tbl(['Référence','Fournisseur','Désignation','Type','Nuance','ISO','Code article','Arêtes','Prix'],L.map(o=>`<tr data-o="${esc(o.id)}" style="cursor:pointer"><td class="l"><b>${esc(o.ref||'—')}</b></td><td class="l">${esc(o.fourn||'—')}</td><td>${esc(o.desig||'')}</td><td>${esc(o.type||'')}</td><td>${esc(o.nuance||'')}</td><td>${esc(o.iso||'')}</td><td>${esc(o.code||'')}</td><td>${esc(fmt(num(o.aretes),0))}${(o.cstr||[]).includes('aretes')?'<sup title="Complété avec les données constructeur">c</sup>':''}</td><td>${esc(eur(num(o.prix),2))}</td></tr>`)):empty('Aucun outil : importez votre liste (bouton « Importer ») ou ajoutez-les un par un.')}`;
     const r=$('#rq');r.addEventListener('input',()=>{pref('rq',r.value);const pos=r.selectionStart;drawRef();const n=$('#rq');n.focus();n.setSelectionRange(pos,pos)})}
   else if(rsub==='machines')B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addm type="button">+ Machine</button></div><div class="list">${S.machines.map(m=>`<div class="item"><div class="h"><b>${esc(m.nom)}</b><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier</button></div><span class="sub">${esc((m.positions||[]).map(p=>{const R=pRefs(p);return p.pos+(R.length?' : '+R.map(i=>oShort(getO(i))).join(' / '):'')}).join(' · ')||'Aucune position')}</span><div class="row" style="margin-top:6px"><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button></div></div>`).join('')||empty('Aucune machine.')}</div>`;
   else{const k=rsub,lab=k==='typos'?'typologie de pièces':'régleur';B.innerHTML=`<p class="desc" style="margin-top:12px">${k==='typos'?'Familles de pièces suivies, par exemple : axes inox, douilles laiton, pièces de série courte.':'Personnes qui saisissent les changements. Le nom choisi en haut de l’écran signe chaque saisie.'}</p>
     <div class="row" style="margin-top:10px"><input id="nl" placeholder="Nouveau ${esc(lab)}" style="max-width:320px"><button class="btn" data-addl="${k}" type="button">Ajouter</button></div><div class="list">${S[k].map((x,i)=>`<div class="item"><div class="h"><b>${esc(x)}</b><button class="btn ghost sm" data-dell="${k}:${i}" type="button">Retirer</button></div></div>`).join('')||empty('Liste vide.')}</div>`}}
 function outilForm(o){const isNew=!o;o=o||{type:'Plaquette'};
-  openForm(isNew?'Nouvel outil':'Modifier l’outil',[{k:'ref',l:'Référence fournisseur',req:1},{k:'fourn',l:'Fournisseur',t:'list',o:[...new Set(S.outils.map(x=>x.fourn).filter(Boolean))].sort()},{k:'desig',l:'Désignation',wide:1},{k:'type',l:'Type',t:'sel',o:TYPES},{k:'nuance',l:'Nuance, revêtement'},{k:'code',l:'Code article (ERP)'},{k:'aretes',l:'Arêtes utilisables',t:'num',u:'1 pour un outil monobloc'},{k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'boite',l:'Quantité par boîte',t:'num',u:'pour arrondir les commandes'}],o,x=>{
-    if(isNew){S.outils.push({...x,id:uid()});trace(`Outil ajouté : ${x.ref} (${x.fourn||'—'})`)}else{const ch=['ref','fourn','desig','type','nuance','code','aretes','prix','boite'].filter(k=>String(o[k]??'')!==String(x[k]??''));if(ch.length)trace(`Outil ${o.ref} modifié : ${ch.map(k=>`${k} ${o[k]??''} → ${x[k]??''}`).join(', ')}`);Object.assign(o,x)}commit();toast('Outil enregistré')},
-    isNew?null:{label:'Supprimer l’outil',fn:()=>{if(S.events.some(e=>e.outilId===o.id||e.monteId===o.id)||S.machines.some(m=>(m.positions||[]).some(p=>pRefs(p).includes(o.id)))){toast('Impossible : outil utilisé dans le journal ou rattaché à une position');return}S.outils=S.outils.filter(x=>x!==o);trace(`Outil supprimé : ${o.ref}`);commit()}})}
+  openForm(isNew?'Nouvel outil':'Modifier l’outil',[{k:'ref',l:'Référence fournisseur',req:1},{k:'fourn',l:'Fournisseur',t:'list',o:[...new Set(S.outils.map(x=>x.fourn).filter(Boolean))].sort()},{k:'desig',l:'Désignation',wide:1},{k:'type',l:'Type',t:'sel',o:TYPES},{k:'nuance',l:'Nuance, revêtement'},{k:'iso',l:'Domaine ISO',u:'P, M, K, N, S, H'},{k:'code',l:'Code article (ERP)'},{k:'aretes',l:'Arêtes utilisables',t:'num',u:'1 pour un outil monobloc'},{k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'boite',l:'Quantité par boîte',t:'num',u:'pour arrondir les commandes'}],o,x=>{
+    if(o.cstr)x.cstr=o.cstr.filter(k=>String(o[k]??'')===String(x[k]??''));
+    if(isNew){S.outils.push({...x,id:uid()});trace(`Outil ajouté : ${x.ref} (${x.fourn||'—'})`)}else{const ch=['ref','fourn','desig','type','nuance','iso','code','aretes','prix','boite'].filter(k=>String(o[k]??'')!==String(x[k]??''));if(ch.length)trace(`Outil ${o.ref} modifié : ${ch.map(k=>`${k} ${o[k]??''} → ${x[k]??''}`).join(', ')}`);Object.assign(o,x)}commit();toast('Outil enregistré');setTimeout(autoConstr,300)},
+    isNew?null:{label:'Supprimer l’outil',fn:()=>{if(S.events.some(e=>e.outilId===o.id||e.monteId===o.id)||S.machines.some(m=>(m.positions||[]).some(p=>pRefs(p).includes(o.id)))){toast('Impossible : outil utilisé dans le journal ou rattaché à une position');return}S.outils=S.outils.filter(x=>x!==o);trace(`Outil supprimé : ${o.ref}`);commit()}},
+    sh=>{if(!window.CONSTR)return;const f=$('#m-ref',sh),lab=f&&f.closest('label');if(!lab)return;const fb=document.createElement('div');fb.className='wide';fb.hidden=true;lab.after(fb);
+      const v=k=>String(($('#m-'+k,sh)||{}).value||''),el=k=>$('#m-'+k,sh);
+      const auto=(k,val)=>{const e=el(k);if(e&&val!=null&&val!==''&&(!e.value.trim()||e.dataset.auto)){e.value=String(val).replace('.',',');e.dataset.auto='1'}};
+      const enc=CONSTR.encadre(fb,()=>[[v('ref'),v('code'),v('desig')].filter(Boolean).join(' '),v('fourn')],{apres:()=>{const c=CONSTR.completer({ref:v('ref'),code:v('code'),desig:v('desig'),fourn:v('fourn'),type:v('type'),aretes:el('aretes')&&el('aretes').dataset.auto?'':v('aretes'),nuance:el('nuance')&&el('nuance').dataset.auto?'':v('nuance'),iso:el('iso')&&el('iso').dataset.auto?'':v('iso')});
+        auto('aretes',c.aretes);auto('nuance',c.nuance);auto('iso',c.iso)}});
+      ['ref','code','desig','fourn','type'].forEach(k=>{const e=el(k);if(e)e.addEventListener(e.tagName==='SELECT'?'change':'input',enc.maj)});
+      ['aretes','nuance','iso'].forEach(k=>{const e=el(k);if(e)e.addEventListener('input',()=>delete e.dataset.auto)})})}
+/* Données constructeur : complète les arêtes, la nuance et le domaine ISO restés vides (jamais une valeur saisie). */
+function autoConstr(){if(!window.CONSTR||!S.outils.some(o=>o.ref||o.code||o.desig))return;CONSTR.charger().then(()=>{const r=CONSTR.completerTous(S.outils);if(!r.n)return;const c=r.champs;
+  trace(`Données constructeur : ${r.n} outil${r.n>1?'s':''} complété${r.n>1?'s':''} (${[c.aretes?c.aretes+' arêtes':'',c.nuance?c.nuance+' nuances':'',c.iso?c.iso+' domaines ISO':''].filter(Boolean).join(', ')})`);
+  commit();toast(`${r.n} référence${r.n>1?'s':''} complétée${r.n>1?'s':''} avec les données constructeur`)}).catch(()=>{})}
 /* Import : collage depuis Excel (tabulations) ou CSV (; ou ,) ; colonnes reconnues par leur titre */
 function parseTable(t){t=t.replace(/^﻿/,'').replace(/\r\n?/g,'\n').trim();if(!t)return[];const first=t.split('\n')[0],sep=first.includes('\t')?'\t':(first.split(';').length>=first.split(',').length?';':',');
   const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
@@ -851,8 +1139,8 @@ function importForm(){if(!needWho())return;const sh=$('#sheet');
   ['input','change'].forEach(t=>{$('#i-ta').addEventListener(t,prev);$('#i-cts').addEventListener(t,prev);$('#i-skip').addEventListener(t,prev)});
   $('#i-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(b);$('#i-ta').value=t;prev()});
   $('#i-go').addEventListener('click',()=>{if(!plan)return;const ex=new Map(S.outils.map(o=>[plan.key(o),o]));let nw=0,up=0;
-    plan.items.forEach(o=>{const k=plan.key(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});up++}else{const x={...o,id:uid()};if(!isFinite(x.aretes))x.aretes='';if(!isFinite(x.prix))x.prix='';if(!isFinite(x.boite))x.boite='';S.outils.push(x);ex.set(k,x);nw++}});
-    trace(`Import de liste d’outils : ${nw} ajouté(s), ${up} mis à jour`);commit();closeModal();toast(`${nw} outil(s) ajouté(s), ${up} mis à jour`)})}
+    plan.items.forEach(o=>{const k=plan.key(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});if(cur.cstr)cur.cstr=cur.cstr.filter(f=>o[f]===''||o[f]==null||(typeof o[f]==='number'&&!isFinite(o[f])));up++}else{const x={...o,id:uid()};if(!isFinite(x.aretes))x.aretes='';if(!isFinite(x.prix))x.prix='';if(!isFinite(x.boite))x.boite='';S.outils.push(x);ex.set(k,x);nw++}});
+    trace(`Import de liste d’outils : ${nw} ajouté(s), ${up} mis à jour`);commit();closeModal();toast(`${nw} outil(s) ajouté(s), ${up} mis à jour`);setTimeout(autoConstr,1500)})}
 
 /* ---------- Fiche papier et exports ---------- */
 /*@EXPORT-DEBUT@*/
@@ -1053,7 +1341,7 @@ function xlsx(){const E=aRows(),bk=EXP.book(),at=new Date(),BL='1240E0',GR='0B7A
   bk.sheet('Journal',J,{cols:[7,11,7,16,9,22,16,13,9,7,10,9,22,9,8,16,16,18,13,14,16,12,8,24,30],freeze:1,filter:1,hr:{0:32}});
   const A=[['N° changement','Date','Par','Action','Motif','Détail'].map(h=>[h,1])];S.events.forEach(e=>{(e.hist||[]).forEach(h=>A.push([[e.n,5],frStamp(h.at),h.by,'Modification',h.motif,Object.entries(h.ch).map(([k,v])=>`${k} : ${v[0]||'vide'} → ${v[1]||'vide'}`).join(' ; ')]));if(e.annule)A.push([[e.n,5],frStamp(e.annule.at),e.annule.by,'Annulation',e.annule.motif,''])});
   S.trace.forEach(t=>A.push(['',frStamp(t.at),t.by,'Référentiel','',t.quoi]));bk.sheet('Traçabilité',A,{cols:[13,16,14,13,30,70],freeze:1,filter:1});
-  const O=[['Référence','Fournisseur','Désignation','Type','Nuance','Code article','Arêtes','Prix (€)'].map(h=>[h,1])];S.outils.forEach(o=>O.push([o.ref||'',o.fourn||'',o.desig||'',o.type||'',o.nuance||'',o.code||'',[num(o.aretes),5],[num(o.prix),4]]));
+  const O=[['Référence','Fournisseur','Désignation','Type','Nuance','Domaine ISO','Code article','Arêtes','Prix (€)'].map(h=>[h,1])];S.outils.forEach(o=>O.push([o.ref||'',o.fourn||'',o.desig||'',o.type||'',o.nuance||'',o.iso||'',o.code||'',[num(o.aretes),5],[num(o.prix),4]]));
   bk.sheet('Référentiel outils',O,{cols:[22,16,36,14,14,14,8,9],freeze:1,filter:1});return bk.blob()}
 
 /* ---------- Données ---------- */
@@ -1195,6 +1483,7 @@ window.addEventListener('storage',e=>{if(e.key===KEY+'.v1'){load();refresh()}});
 
 /* ---------- Démarrage ---------- */
 load();go(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'saisie');drawInstall();
+setTimeout(autoConstr,600);
 /*@ADAPT-DEBUT@*/
 ATELIER.init({app:'vie',toast,
   machines:{list:()=>S.machines,nom:m=>m.nom,renommer:(m,n)=>{trace(`Machine renommée depuis la liste commune : ${m.nom} → ${n}`);m.nom=n},
