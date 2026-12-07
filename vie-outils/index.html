@@ -617,14 +617,14 @@ function init(c){cfg=c;A=APPS.find(a=>a.id===c.app);const go=()=>{ui();sync(true
 return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
 /*@COMMUN-FIN@*/</script>
 <script>/*@CONSTR-DEBUT@*/
-/* Données constructeur (Sandvik, Iscar, Hoffmann) pour Vie des outils et Essais outils.
+/* Données constructeur (Sandvik, Iscar, Hoffmann, Walter) pour Vie des outils et Essais outils.
    Le fichier ../donnees/constructeur.json est téléchargé une fois puis gardé par le service worker (hors connexion).
    Rien n'est envoyé : la recherche se fait dans le téléphone ou le PC. */
 (function () {
   'use strict';
-  const VER = '2';
+  const VER = '3';
   const URLD = '../donnees/constructeur.json?v=' + VER;
-  const FOURN = { S: 'Sandvik', I: 'Iscar', H: 'Hoffmann' };
+  const FOURN = { S: 'Sandvik', I: 'Iscar', H: 'Hoffmann', W: 'Walter' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fr = x => String(x).replace(/\./g, ',');
   let D = null, P = null, IX = null, LST = null;
@@ -670,7 +670,7 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
     IX = { k: new Map(), a: new Map(), w: [] };
     const wild = new Map();
     D.pl.forEach(r => {
-      if (r.k.includes('.')) { if (!wild.has(r.k)) wild.set(r.k, []); wild.get(r.k).push(r); }
+      if (r.k.slice(0, 4).includes('.')) { if (!wild.has(r.k)) wild.set(r.k, []); wild.get(r.k).push(r); }
       else { if (!IX.k.has(r.k)) IX.k.set(r.k, []); IX.k.get(r.k).push(r); }
       if (r.a) { const a = r.a.replace(/\s/g, ''); if (!IX.a.has(a)) IX.a.set(a, []); IX.a.get(a).push(r); }
     });
@@ -700,9 +700,25 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
       rows = (IX.k.get(is.k) || []).slice();
       IX.w.forEach(([re, L]) => { if (re.test(is.k)) rows.push(...L); });
     }
+    const extra = [];
+    if (!rows.length) {
+      // code non ISO : forets (DC160-05-08.500A1-WJ30EJ), plaquettes spéciales ; on retire les segments de fin un à un
+      const tk = T.split(/\s+/).filter(Boolean);
+      const cands = tk.concat(tk.slice(0, -1).map((t, i) => t + tk[i + 1]));
+      for (const t0 of cands) {
+        let c = t0.replace(/[,;]+$/, ''), cut = [];
+        for (let n = 0; n < 4 && c && !rows.length; n++) {
+          if (IX.k.has(c)) { rows = IX.k.get(c).slice(); extra.push(...cut); break; }
+          const m = c.match(/^(.+)-([^-]*)$/);
+          if (!m) break;
+          cut.unshift(m[2]); c = m[1];
+        }
+        if (rows.length) break;
+      }
+    }
     if (!rows.length) return res;
     const rest = is ? T.replace(is.raw, ' ') : T;
-    const toks = rest.split(/[\s,;:/()·]+/).filter(Boolean);
+    const toks = rest.split(/[\s,;:/()·]+/).filter(Boolean).concat(extra);
     const bset = new Set(rows.map(x => nb(x.b)).filter(Boolean));
     const first = is ? is.rest.replace(/^[\s\-]+/, '').split(/[\s]+/)[0] : '';
     const bc = parArticle ? '' : [first, ...toks].map(t => nb(String(t).replace(/^-/, ''))).find(t => t && bset.has(t)) || '';
@@ -714,14 +730,17 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
     if (!grade && parArticle && rows.length === 1) grade = { s: 'H', n: rows[0].g[0][0], z: rows[0].g[0][1] };
     if (grade) { const F = rows.filter(x => x.s === grade.s && x.g.some(g => gn(g[0]) === gn(grade.n))); if (F.length) rows = F; }
     const fo = String(fourn || '').toLowerCase();
-    const pref = /sandvik|coromant/.test(fo) ? 'S' : /iscar/.test(fo) ? 'I' : /hoffmann|garant|holex/.test(fo) ? 'H' : '';
+    const pref = /sandvik|coromant/.test(fo) ? 'S' : /iscar/.test(fo) ? 'I' : /hoffmann|garant|holex/.test(fo) ? 'H' : /walter/.test(fo) ? 'W' : '';
     if (pref && !grade) { const F = rows.filter(x => x.s === pref); if (F.length) rows = F; }
     res.rows = rows; res.grade = grade; res.bc = bc; res.k = is ? is.k : rows[0].k;
+    res.foret = rows[0].t === 'Foret' ? rows[0] : null;
     return res;
   }
 
   /* Zone ISO de la nuance trouvée, ex. « P20 » ou « P » */
+  const matTxt = m => String(m || '').split(' ').filter(Boolean).map(x => x[0] + (x[1] === '+' ? ' (principal)' : ' (possible)')).join(', ');
   function zoneOf(res) {
+    if (res.foret && res.foret.mat) return res.foret.mat.split(' ').filter(x => x[1] === '+').map(x => x[0]).join(', ');
     if (!res.grade) return '';
     const e = info(res.grade.s, res.grade.n);
     if (e && e.z) return e.z.replace(/\s+/g, ', ');
@@ -783,8 +802,8 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
   }
 
   /* ---------- Fiche lisible ---------- */
-  const pg = r => r.s === 'I' && r.p > 10000 ? `partie 2, p. ${r.p - 10000}` : `p. ${r.p}`;
-  const mk = m => m === 1 ? ' (1er choix)' : m === 2 ? ' (bon choix)' : '';
+  const pg = r => typeof r.p === 'string' ? `${r.p[0] === 'T' ? 'tournage' : 'perçage'}, p. ${r.p.slice(1)}` : r.s === 'I' && r.p > 10000 ? `partie 2, p. ${r.p - 10000}` : `p. ${r.p}`;
+  const mk = (m, s) => s === 'W' ? ([, ' ☺', ' 😐', ' ☹'][m] || '') : m === 1 ? ' (1er choix)' : m === 2 ? ' (bon choix)' : '';
   function cond(r) {
     const L = [];
     if (r.ap) L.push(`ap ${fr(r.ap)} mm`);
@@ -806,22 +825,27 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
     if (!D) {
       H.push(`<div class="cstr-m">${P ? 'Chargement des catalogues…' : 'Catalogues non chargés (connexion nécessaire la première fois).'}</div>`);
     } else if (!res.rows.length) {
-      H.push('<div class="cstr-m">Référence absente des catalogues fournis (Sandvik, Iscar, Hoffmann).</div>');
+      H.push('<div class="cstr-m">Référence absente des catalogues fournis (Sandvik, Iscar, Hoffmann, Walter).</div>');
     } else {
       const r0 = res.rows[0];
       const g = res.grade;
+      if (res.foret) {
+        const f = res.foret;
+        H.push(`<div>Foret ${esc(FOURN[f.s])} <b>${esc(f.fam || f.r.split('-')[0])}</b>${f.typ ? ' · ' + esc(f.typ.toLowerCase()) : ''} : Ø <b>${esc(fr(f.dc))} mm</b> · ${esc(f.ld)}×Dc${f.ang ? ' · pointe ' + esc(f.ang) + '°' : ''}</div>`);
+        if (f.mat) H.push(`<div>Matières : ${esc(matTxt(f.mat))}</div>`);
+      }
       const marques = [...new Set(res.rows.map(r => FOURN[r.s]))].join(', ');
-      H.push(`<div>Trouvée chez ${esc(marques)} : ${esc(r0.r)}${r0.b ? ` · brise-copeaux <b>${esc(r0.b)}</b>` : ''}${r0.o ? ' (' + esc(r0.o.toLowerCase()) + ')' : ''}</div>`);
+      if (!res.foret) H.push(`<div>Trouvée chez ${esc(marques)} : ${esc(r0.r)}${r0.b ? ` · brise-copeaux <b>${esc(r0.b)}</b>` : ''}${r0.o ? ' (' + esc(r0.o.toLowerCase()) + ')' : ''}</div>`);
       if (g) {
         const e = info(g.s, g.n);
         const zs = [];
-        res.rows.filter(r => r.s === g.s).forEach(r => r.g.forEach(x => { if (gn(x[0]) === gn(g.n) && x[1]) zs.push(x[1] + mk(x[2])); }));
+        res.rows.filter(r => r.s === g.s).forEach(r => r.g.forEach(x => { if (gn(x[0]) === gn(g.n) && x[1]) zs.push(x[1] + mk(x[2], r.s)); }));
         H.push(`<div>Nuance <b>${esc(g.n.split(' ')[0])}</b> (${esc(FOURN[g.s])})${e && e.t ? ' : ' + esc(e.t) : ''}${e && e.r ? ', application ' + esc(e.r) : ''}${zs.length ? ' · domaines conseillés pour cette plaquette : ' + esc([...new Set(zs)].join(', ')) : ''}${e && e.u ? ' · ' + esc(e.u) : ''}</div>`);
         const cmp = comparables(g.s, g.n.split(' ')[0]);
         if (cmp.length) H.push(`<div>Nuances comparables (même domaine ISO d’après les catalogues, à valider par un essai) : ${cmp.map(c => esc(`${FOURN[c.s]} ${c.n} (${c.r})`)).join(' · ')}</div>`);
       } else {
         const L = [];
-        res.rows.forEach(r => r.g.forEach(x => L.push(`${x[0].split(' ')[0]}${x[1] ? ' ' + x[1] + (x[2] === 1 ? ' 1er choix' : '') : ''}`)));
+        res.rows.forEach(r => r.g.forEach(x => L.push(`${x[0].split(' ')[0]}${x[1] ? ' ' + x[1] + (r.s === 'W' ? mk(x[2], 'W') : x[2] === 1 ? ' 1er choix' : '') : ''}`)));
         const u = [...new Set(L)];
         if (u.length) H.push(`<div>Nuances proposées : ${esc(u.slice(0, 14).join(' · '))}${u.length > 14 ? ' …' : ''}</div>`);
       }
@@ -847,14 +871,15 @@ return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,mach
     D.pl.forEach((r, i) => {
       const is = iso(r.r);
       const per = new Map();
-      r.g.forEach(g => { const n = g[0]; if (!per.has(n)) per.set(n, []); if (g[1]) per.get(n).push(g[1] + (g[2] === 1 ? ' 1er choix' : '')); });
+      r.g.forEach(g => { const n = g[0]; if (!per.has(n)) per.set(n, []); if (g[1]) per.get(n).push(g[1] + (r.s === 'W' ? mk(g[2], 'W') : g[2] === 1 ? ' 1er choix' : '')); });
       per.forEach((zs, n) => {
         const e = info(r.s, n);
-        const ref = r.s === 'S' ? `${r.r} ${n.replace(/^GC(?=\d)/, '')}` : `${r.r} ${n.split(' ')[0]}`;
+        const ref = r.s === 'S' ? `${r.r} ${n.replace(/^GC(?=\d)/, '')}` : r.t === 'Foret' ? `${r.r}-${n}` : `${r.r} ${n.split(' ')[0]}`;
         LST.push({
           id: `cstr:${i}:${n}`, cstr: r.s, ref, fourn: FOURN[r.s], nuance: n.split(' ')[0],
-          desig: [e && e.t, zs.join(', ') || (e && e.r) || '', r.b ? 'brise-copeaux ' + r.b : '', r.o].filter(Boolean).join(' · '),
-          code: r.a || '', aretes: is && is.aretes ? is.aretes : '', prix: NaN, type: 'Plaquette', cond: cond(r)
+          desig: r.t === 'Foret' ? [r.fam || r.r.split('-')[0], 'Ø ' + fr(r.dc) + ' mm', r.ld + '×Dc', r.mat ? matTxt(r.mat) : ''].filter(Boolean).join(' · ')
+            : [e && e.t, zs.join(', ') || (e && e.r) || '', r.b ? 'brise-copeaux ' + r.b : '', r.o].filter(Boolean).join(' · '),
+          code: r.a || '', aretes: r.t === 'Foret' ? 1 : is && is.aretes ? is.aretes : '', prix: NaN, type: r.t || 'Plaquette', cond: cond(r)
         });
       });
     });
@@ -1091,7 +1116,7 @@ function drawRef(){$$('#rchips .chip').forEach(b=>b.classList.toggle('on',b.data
   if(rsub==='outils'){const q=(pref('rq')||'').toLowerCase(),L=S.outils.filter(o=>!q||oLabel(o).toLowerCase().includes(q)||String(o.code||'').toLowerCase().includes(q)).slice(0,300);
     B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addo type="button">+ Outil</button><button class="btn ghost" data-imp type="button">Importer une liste (Excel, CSV)</button></div>
       <div class="row tools"><input id="rq" type="search" placeholder="Rechercher : référence, fournisseur, désignation, code" value="${esc(pref('rq')||'')}"></div>
-      <p class="note">${S.outils.length} outil${S.outils.length>1?'s':''} au référentiel${L.length===300?' · 300 premiers affichés, affinez la recherche':''}.${window.CONSTR?' Arêtes, nuance et domaine ISO vides sont complétés avec les données constructeur (Sandvik, Iscar, Hoffmann) ; « c » signale une valeur complétée.':''}</p>
+      <p class="note">${S.outils.length} outil${S.outils.length>1?'s':''} au référentiel${L.length===300?' · 300 premiers affichés, affinez la recherche':''}.${window.CONSTR?' Arêtes, nuance et domaine ISO vides sont complétés avec les données constructeur (Sandvik, Iscar, Hoffmann, Walter) ; « c » signale une valeur complétée.':''}</p>
       ${L.length?tbl(['Référence','Fournisseur','Désignation','Type','Nuance','ISO','Code article','Arêtes','Prix'],L.map(o=>`<tr data-o="${esc(o.id)}" style="cursor:pointer"><td class="l"><b>${esc(o.ref||'—')}</b></td><td class="l">${esc(o.fourn||'—')}</td><td>${esc(o.desig||'')}</td><td>${esc(o.type||'')}</td><td>${esc(o.nuance||'')}</td><td>${esc(o.iso||'')}</td><td>${esc(o.code||'')}</td><td>${esc(fmt(num(o.aretes),0))}${(o.cstr||[]).includes('aretes')?'<sup title="Complété avec les données constructeur">c</sup>':''}</td><td>${esc(eur(num(o.prix),2))}</td></tr>`)):empty('Aucun outil : importez votre liste (bouton « Importer ») ou ajoutez-les un par un.')}`;
     const r=$('#rq');r.addEventListener('input',()=>{pref('rq',r.value);const pos=r.selectionStart;drawRef();const n=$('#rq');n.focus();n.setSelectionRange(pos,pos)})}
   else if(rsub==='machines')B.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" data-addm type="button">+ Machine</button></div><div class="list">${S.machines.map(m=>`<div class="item"><div class="h"><b>${esc(m.nom)}</b><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier</button></div><span class="sub">${esc((m.positions||[]).map(p=>{const R=pRefs(p);return p.pos+(R.length?' : '+R.map(i=>oShort(getO(i))).join(' / '):'')}).join(' · ')||'Aucune position')}</span><div class="row" style="margin-top:6px"><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button></div></div>`).join('')||empty('Aucune machine.')}</div>`;

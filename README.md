@@ -62,7 +62,8 @@ Rien n'est envoyé : tout reste dans le navigateur de l'appareil. Chaque apparei
 ## Données constructeur (Vie des outils et Essais outils)
 
 `donnees/constructeur.json` regroupe les plaquettes relevées dans les catalogues Sandvik Coromant
-(General turning tools 2026), Iscar (Turning catalog) et Hoffmann Group (catalogue 57) : désignation,
+(General turning tools 2026), Iscar (Turning catalog), Hoffmann Group (catalogue 57) et Walter
+(Outils de tournage 2026, Perçage 2026 : plaquettes et forets carbure) : désignation,
 brise-copeaux, nuances proposées, domaine ISO, conditions de départ (ap, f, Vc quand le catalogue les donne)
 et page du catalogue. Le fichier est téléchargé une fois puis gardé hors connexion.
 - **Vie des outils** complète tout seul les arêtes, la nuance et le domaine ISO restés vides au référentiel
