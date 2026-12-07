@@ -220,7 +220,7 @@ const EF=()=>[{t:'h',l:'Essai'},{k:'type',l:'Type d’outil',t:'sel',o:TYPES},{k
   {k:'objectif',l:'Objectif',t:'sel',o:OBJ},{k:'volume',l:'Volume annuel de la pièce',t:'num',u:'pièces'},{k:'debut',l:'Début',t:'date'},{k:'echeance',l:'Échéance',t:'date'},
   {t:'h',l:'Critères de réussite (facultatifs)'},{k:'critVie',l:'Gain de durée de vie mini',t:'num',u:'%'},{k:'critCout',l:'Baisse du coût par pièce mini',t:'num',u:'%'},{k:'critRa',l:'Rugosité maxi Ra',t:'num',u:'µm'},
   {t:'h',l:'Coût machine (vide = réglage par défaut)'},{k:'taux',l:'Taux horaire',t:'num',u:'€/h',ph:isFinite(REG().taux)?fmt(REG().taux):''},{k:'chgt',l:'Arrêt par changement',t:'num',u:'min',ph:isFinite(REG().chgt)?fmt(REG().chgt):''}];
-const RFF=e=>[{k:'role',l:'Rôle',t:'sel',o:['Actuelle','Testée']},{k:'ref',l:'Référence',t:'list',o:catOpts(e),ph:S.cat.length?'Ou saisissez une référence absente de la liste':''},{k:'fourn',l:'Fournisseur',t:'list',o:fourns()},{k:'desig',l:'Nuance, revêtement, géométrie'},
+const RFF=e=>[{k:'role',l:'Rôle',t:'sel',o:['Actuelle','Testée']},{k:'ref',l:'Référence',t:'list',o:catOpts(e),ph:'Ou saisissez une référence absente de la liste'},{k:'fourn',l:'Fournisseur',t:'list',o:fourns()},{k:'desig',l:'Nuance, revêtement, géométrie'},
   {k:'prix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'aretes',l:plaq(e)?'Arêtes par plaquette':'Arêtes utilisables',t:'num',u:plaq(e)?'':'1 pour un outil monobloc'},
   {k:'reaff',l:'Réaffûtages prévus',t:'num',u:'nombre'},{k:'prixReaff',l:'Prix d’un réaffûtage',t:'num',u:'€ HT'},{k:'cond',l:'Conditions de coupe',ph:'Vc 180 · f 0,15 · ap 1'},{k:'cycle',l:'Temps de cycle',t:'num',u:'s par pièce'},
   {k:'vie',l:'Durée de vie connue',t:'num',u:'pièces par '+uW(e)},{k:'note',l:'Remarque',t:'area'}];
@@ -232,10 +232,10 @@ const RESF=e=>[{k:'refId',l:'Référence suivie',t:'sel',o:(e.refs||[]).map(r=>[
 /* ---------- Choix d'une plaquette dans la liste (formulaires Référence et Nouvel essai) ---------- */
 function catPicker(sh,o){const K=o.k,f=$('#m-'+K.ref,sh);if(!f)return null;const lab=f.closest('label'),box=document.createElement('div');box.className='wide pickbox';lab.before(box);
   const set=(k,x)=>{const el=k&&$('#m-'+k,sh);if(el)el.value=x===''||x==null||(typeof x==='number'&&!isFinite(x))?'':typeof x==='number'?String(x).replace('.',','):x};
-  const L=S.cat.filter(c=>c.ref||c.code).sort((a,b)=>String(a.fourn||'').localeCompare(String(b.fourn||''))||String(a.ref||a.code).localeCompare(String(b.ref||b.code)));
-  const lbl=c=>[c.ref||c.code,c.fourn,[c.nuance,c.desig].filter(Boolean).join(' '),isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+(num(c.aretes)>1?' arêtes':' arête'):''].filter(Boolean).join(' · ');
+  const L=catAll().sort((a,b)=>String(a.fourn||'').localeCompare(String(b.fourn||''))||String(refOf(a)).localeCompare(String(refOf(b))));
+  const lbl=c=>[refOf(c),c.fourn,[c.nuance,c.ref?c.desig:''].filter(Boolean).join(' '),c.code&&c.code!==refOf(c)?'code '+c.code:'',isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+(num(c.aretes)>1?' arêtes':' arête'):''].filter(Boolean).join(' · ');
   let nt,sel,pf;
-  const fillFrom=c=>{f.value=c.ref||c.code;f.dataset.done=catKey(c);set(K.fourn,c.fourn||'');if(K.desig)set(K.desig,[c.nuance,c.desig].filter(Boolean).join(' · '));set(K.prix,num(c.prix));set(K.aretes,num(c.aretes));
+  const fillFrom=c=>{f.value=refOf(c);f.dataset.done=catKey(c);set(K.fourn,c.fourn||'');if(K.desig)set(K.desig,[c.nuance,c.desig].filter(Boolean).join(' · '));set(K.prix,num(c.prix));set(K.aretes,num(c.aretes));
     const vie=num(c.vie),fv=K.vie&&$('#m-'+K.vie,sh);if(fv){if(isFinite(vie)&&(!fv.value.trim()||fv.dataset.auto)){set(K.vie,Math.round(vie));fv.dataset.auto='1'}else if(fv.dataset.auto){fv.value='';delete fv.dataset.auto}}
     box.dataset.pick=c.id;if(nt)nt.textContent=`Complété depuis les plaquettes actuelles${c.code?' (code '+c.code+')':''}.`+(isFinite(vie)?` Durée de vie mesurée dans Vie des outils : ${fmt(vie,0)} pièces par arête (${c.nVie} fin${c.nVie>1?'s':''} de vie).`:'')+(isFinite(num(c.prix))?' Vérifiez le prix avant d’enregistrer.':' Prix absent de la liste : saisissez-le.')};
   if(!L.length){box.innerHTML='<p class="note" style="margin:0">Aucune plaquette dans la liste pour l’instant. <button class="btn ghost sm" type="button" data-gocat>Importer les plaquettes actuelles</button> Sinon, saisissez la référence ci-dessous.</p>';
@@ -245,12 +245,12 @@ function catPicker(sh,o){const K=o.k,f=$('#m-'+K.ref,sh);if(!f)return null;const
     return `<option value="">${M.length?`— Choisir parmi ${M.length} référence${M.length>1?'s':''} —`:'Aucune référence pour ce filtre'}</option>`+g(A.length&&T?'Type de l’essai : '+T:'Références',A)+g(A.length?'Autres types':'Références',B)+(A.length>500||B.length>500?'<option value="" disabled>… affinez le filtre pour voir la suite</option>':'')};
   box.innerHTML=`${L.length>15?`<input type="search" id="m-pf${o.id}" placeholder="Filtrer la liste : référence, fournisseur, nuance, code" aria-label="Filtrer la liste des plaquettes">`:''}<label class="f"><span>${esc(o.titre||'Plaquette ou outil à utiliser')}</span><select id="m-pick${o.id}">${opts('')}</select></label><p class="note pk-nt" style="margin:0">Choisissez dans la liste : référence, fournisseur, prix et arêtes se remplissent. Une référence absente de la liste se saisit à la main ci-dessous.</p>`;
   sel=box.querySelector('select');pf=box.querySelector('input[type=search]');nt=box.querySelector('.pk-nt');
-  const cur=o.cur&&o.cur.ref?L.find(c=>(c.ref||c.code)===o.cur.ref&&(!o.cur.fourn||c.fourn===o.cur.fourn)):null;if(cur){sel.value=cur.id;box.dataset.pick=cur.id}
+  const cur=o.cur&&o.cur.ref?L.find(c=>refOf(c)===o.cur.ref&&(!o.cur.fourn||c.fourn===o.cur.fourn)):null;if(cur){sel.value=cur.id;box.dataset.pick=cur.id}
   const refresh=()=>{const v=sel.value;sel.innerHTML=opts(pf?pf.value:'');if(v&&sel.querySelector(`option[value="${CSS.escape(v)}"]`))sel.value=v};
-  if(pf)pf.addEventListener('input',refresh);sel.addEventListener('change',()=>{const c=S.cat.find(x=>x.id===sel.value);if(c)fillFrom(c)});
-  const fill=()=>{const v=f.value.trim(),M=v?S.cat.filter(c=>(c.ref||c.code)===v):[];if(!M.length){delete box.dataset.pick;return}const fo=K.fourn?String(($('#m-'+K.fourn,sh)||{}).value||'').trim():'',c=M.find(x=>x.fourn===fo)||M[0];if(f.dataset.done===catKey(c))return;fillFrom(c);sel.value=c.id};
+  if(pf)pf.addEventListener('input',refresh);sel.addEventListener('change',()=>{const c=L.find(x=>x.id===sel.value);if(c)fillFrom(c)});
+  const fill=()=>{const v=f.value.trim(),M=v?L.filter(c=>refOf(c)===v||c.code===v):[];if(!M.length){delete box.dataset.pick;return}const fo=K.fourn?String(($('#m-'+K.fourn,sh)||{}).value||'').trim():'',c=M.find(x=>x.fourn===fo)||M[0];if(f.dataset.done===catKey(c))return;fillFrom(c);sel.value=c.id};
   f.addEventListener('change',fill);f.addEventListener('input',fill);
-  return{refresh,choix:()=>S.cat.find(c=>c.id===box.dataset.pick)||null}}
+  return{refresh,choix:()=>L.find(c=>c.id===box.dataset.pick)||null}}
 
 /* ---------- Saisie : essais, références, résultats ---------- */
 let openE=pref('openE')||'',esub=pref('esub')||'cours';
@@ -259,7 +259,7 @@ function newEssai(){let PA=null,PT=null;const g=REG(),o={type:'Plaquette',statut
     {t:'h',l:'Référence testée'},{k:'tRef',l:'Référence'},{k:'tFourn',l:'Fournisseur',t:'list',o:fourns()},{k:'tPrix',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'tAretes',l:'Arêtes utilisables',t:'num',u:'1 pour un foret'}]);
   openForm('Nouvel essai',defs,o,x=>{const e={id:uid(),cree:new Date().toISOString(),refs:[],res:[],actions:[]};
     ['type','num','demandeur','machine','piece','operation','matiere','objectif','volume','debut','echeance','critVie','critCout','critRa','taux','chgt'].forEach(k=>e[k]=x[k]??'');e.num=o.num;e.statut='En cours';
-    const des=(pk,ref)=>{const c=pk&&pk.choix();return c&&(c.ref||c.code)===ref?[c.nuance,c.desig].filter(Boolean).join(' · '):''};
+    const des=(pk,ref)=>{const c=pk&&pk.choix();return c&&refOf(c)===ref?[c.nuance,c.desig].filter(Boolean).join(' · '):''};
     if(x.aRef||x.aFourn||x.aPrix!=='')e.refs.push({id:uid(),role:'Actuelle',ref:x.aRef,fourn:x.aFourn,desig:des(PA,x.aRef),prix:x.aPrix,aretes:x.aAretes,vie:x.aVie});
     if(x.tRef||x.tFourn||x.tPrix!=='')e.refs.push({id:uid(),role:'Testée',ref:x.tRef,fourn:x.tFourn,desig:des(PT,x.tRef),prix:x.tPrix,aretes:x.tAretes});
     S.essais.push(e);openE=e.id;pref('openE',openE);commit();location.hash='#essais';toast('Essai '+e.num+' créé : notez les pièces réalisées à chaque changement d’arête ou d’outil')},null,
@@ -481,14 +481,21 @@ function vieForm(e,V,orig){const sh=$('#sheet');V=V||vieData();const C=V?vieCand
 /* ---------- Plaquettes actuelles (liste importée) ---------- */
 const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,'');
 const catKey=c=>norm(c.fourn)+'|'+norm(c.ref||c.code||c.desig);
-function catOpts(e){const t=e&&e.type;return S.cat.slice().sort((a,b)=>((b.type===t)-(a.type===t))||String(a.ref||a.code).localeCompare(String(b.ref||b.code))).filter(c=>c.ref||c.code)
+function catOpts(e){const t=e&&e.type;return catAll().sort((a,b)=>((b.type===t)-(a.type===t))||String(a.ref||a.code).localeCompare(String(b.ref||b.code))).filter(c=>c.ref||c.code)
   .map(c=>[c.ref||c.code,[c.fourn,c.desig,isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+' arêtes':'',isFinite(num(c.vie))?'vie '+fmt(num(c.vie),0)+' p.':'',c.ref&&c.code?c.code:''].filter(Boolean).join(' · ')])}
 function catMerge(items,src){const ex=new Map(S.cat.map(c=>[catKey(c),c]));let nw=0,up=0;
   items.forEach(o=>{const k=catKey(o),cur=ex.get(k);if(cur){Object.keys(o).forEach(f=>{const v=o[f];if(v!==''&&v!=null&&!(typeof v==='number'&&!isFinite(v)))cur[f]=v});up++}else{const x={...o,id:uid()};['aretes','prix','vie'].forEach(f=>{if(typeof x[f]==='number'&&!isFinite(x[f]))x[f]=''});S.cat.push(x);ex.set(k,x);nw++}});
   S.catMaj={date:new Date().toISOString(),src};commit();return[nw,up]}
 const VFIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
-function vieCat(){let v;try{v=JSON.parse(localStorage.getItem('vieoutils.v1'))}catch(x){}if(!v||!Array.isArray(v.outils)||!v.outils.length)return null;const E=(v.events||[]).filter(x=>!x.annule&&VFIN.includes(x.raison)&&num(x.pieces)>0);
-  return v.outils.map(o=>{const P=E.filter(x=>x.outilId===o.id).map(x=>num(x.pieces));return{ref:o.ref||'',code:o.code||'',fourn:o.fourn||'',desig:o.desig||'',type:o.type||'',nuance:o.nuance||'',aretes:num(o.aretes),prix:num(o.prix),vie:P.length?avg(P):NaN,nVie:P.length}})}
+function vieCat(){let v;try{v=JSON.parse(localStorage.getItem('vieoutils.v1'))}catch(x){}if(!v||!Array.isArray(v.outils)||!v.outils.length)return null;const P=new Map();
+  (v.events||[]).forEach(x=>{if(!x.annule&&VFIN.includes(x.raison)&&num(x.pieces)>0){if(!P.has(x.outilId))P.set(x.outilId,[]);P.get(x.outilId).push(num(x.pieces))}});
+  return v.outils.map(o=>{const L=P.get(o.id)||[];return{id:'vie:'+o.id,src:'Vie des outils',ref:o.ref||'',code:o.code||'',fourn:o.fourn||'',desig:o.desig||'',type:o.type||'',nuance:o.nuance||'',aretes:num(o.aretes),prix:num(o.prix),vie:L.length?avg(L):NaN,nVie:L.length}})}
+/* Toutes les plaquettes connues sur cet appareil : liste importée ici + référentiel de Vie des outils (lu directement, sans copie). */
+function catAll(){const m=new Map();S.cat.forEach(c=>{if(c.ref||c.code||c.desig)m.set(catKey(c),{...c})});
+  (vieCat()||[]).forEach(c=>{if(!(c.ref||c.code||c.desig))return;const k=catKey(c),x=m.get(k);if(!x){m.set(k,c);return}
+    ['aretes','prix','desig','nuance','code','type'].forEach(f=>{if(x[f]===''||x[f]==null||(typeof x[f]==='number'&&!isFinite(x[f])))x[f]=c[f]});if(c.nVie){x.vie=c.vie;x.nVie=c.nVie}});
+  return[...m.values()]}
+const refOf=c=>c.ref||c.desig||c.code;
 function parseTable(t){t=t.replace(/^﻿/,'').replace(/\r\n?/g,'\n').trim();if(!t)return[];const first=t.split('\n')[0],sep=first.includes('\t')?'\t':(first.split(';').length>=first.split(',').length?';':',');
   const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"'&&f==='')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
   row.push(f);rows.push(row);return rows.filter(r=>r.some(x=>x.trim()!==''))}
@@ -497,8 +504,8 @@ const COLS=[['code',/(^|\.)articlenumber$|code ?article|^code$/i],['ref',/source
 const guessType=(t,d)=>{const s=(t+' '+d).toLowerCase();return /plaquette/.test(s)?'Plaquette':/foret/.test(s)?'Foret':/fraise/.test(s)?'Fraise':/taraud/.test(s)?'Taraud':/al[ée]soir/.test(s)?'Alésoir':/tron[çc]on|saign/.test(s)?'Outil à saigner':t||'Autre'};
 function catForm(){const sh=$('#sheet'),V=vieCat();let q='';
   sh.innerHTML=`<h2>Plaquettes actuelles</h2><p class="desc">Les plaquettes et outils en service, avec leur prix et leur nombre d’arêtes. Dans un essai, en ajoutant la référence actuelle, choisissez-la dans la liste : fournisseur, prix, arêtes et durée de vie connue se remplissent.</p>
-    <div class="row" style="margin-top:12px"><button class="btn" data-ci type="button">Importer une liste (Excel, CSV)</button>${V?`<button class="btn ghost" data-cv type="button">Reprendre depuis Vie des outils</button>`:''}</div>
-    ${V?`<p class="note">Vie des outils est utilisé sur cet appareil : ${V.length} outil${V.length>1?'s':''}, dont ${V.filter(x=>x.nVie).length} avec une durée de vie mesurée. La reprise ajoute cette durée de vie.</p>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn" data-ci type="button">Importer une liste (Excel, CSV)</button></div>
+    ${V?`<p class="note"><b>Référentiel de Vie des outils sur cet appareil : ${V.length} référence${V.length>1?'s':''}</b>, dont ${V.filter(x=>x.nVie).length} avec une durée de vie mesurée. Elles apparaissent aussi dans les listes des essais, sans rien copier. La liste ci-dessous ne montre que les plaquettes importées ici.</p>`:''}
     <div id="c-list"></div><div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-x>Fermer</button><button class="btn ghost" type="button" data-cz style="margin-left:auto"${S.cat.length?'':' hidden'}>Vider la liste</button></div>`;
   $('#modal').classList.add('on');sh.scrollTop=0;
   const list=()=>{const L=S.cat.filter(c=>!q||JSON.stringify([c.ref,c.code,c.fourn,c.desig,c.nuance]).toLowerCase().includes(q)).slice(0,150);
@@ -507,7 +514,6 @@ function catForm(){const sh=$('#sheet'),V=vieCat();let q='';
       :empty('Aucune plaquette pour l’instant : importez votre liste (export Excel ou CSV de l’armoire ou de l’ERP).')};
   if(S.cat.length){$('#c-list',sh).insertAdjacentHTML('beforebegin','<div class="row tools"><input id="c-q" type="search" placeholder="Rechercher : référence, fournisseur, désignation, code" aria-label="Rechercher une plaquette"></div>');$('#c-q',sh).addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();list()})}list();
   sh.querySelector('[data-x]').addEventListener('click',closeModal);sh.querySelector('[data-ci]').addEventListener('click',catImport);
-  const bv=sh.querySelector('[data-cv]');if(bv)bv.addEventListener('click',()=>{const[nw,up]=catMerge(V,'Vie des outils');toast(`${nw} ajoutée(s), ${up} mise(s) à jour depuis Vie des outils`);catForm()});
   const bz=sh.querySelector('[data-cz]');bz.addEventListener('click',()=>{if(!bz.dataset.sure){bz.dataset.sure='1';bz.textContent=`Confirmer : retirer les ${S.cat.length} références`;bz.classList.add('danger');return}S.cat=[];S.catMaj=null;commit();toast('Liste vidée (les essais ne changent pas)');catForm()})}
 function catImport(){const sh=$('#sheet');
   sh.innerHTML=`<h2>Importer les plaquettes actuelles</h2><p class="desc">Dans Excel, sélectionnez les colonnes avec leurs titres (référence, fournisseur, désignation, code article, arêtes, prix), copiez, puis collez ci-dessous. Un fichier CSV fonctionne aussi, par exemple la base de l’armoire.</p>

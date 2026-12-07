@@ -21,7 +21,7 @@ const B='http://127.0.0.1:8772/Huiles-solubles-suivi/essais/';
  await p.click('#echips [data-e="fini"]');await p.waitForTimeout(200);await dl('#x-spdf','synth-fini.pdf');
  // Plaquettes actuelles
  await p.click('#echips [data-e="tous"]');await p.click('#b-cat');await p.waitForTimeout(200);console.log('fenêtre :',(await p.textContent('#sheet')).replace(/\s+/g,' ').slice(0,330));
- await p.click('[data-cv]');await p.waitForTimeout(200);console.log('après Vie des outils :',(await p.textContent('#c-list')).replace(/\s+/g,' ').slice(0,260));
+ console.log('note Vie des outils :',(await p.textContent('#sheet .note')).replace(/\s+/g,' ').slice(0,200));
  await p.click('[data-ci]');await p.waitForTimeout(150);
  await p.fill('#i-ta',['articlesource.article.articleNumber\tarticlesource.article.label\tarticlesource.sourceArticleNumber\tarticlesource.supplier.name\tarticlesource.article.description\tarticlesource.price',
   'A00000001\tPlaquette CNMG acier\tREF-A\tFournisseur 1\tPlaquette tournage\t870','A00000007\tPlaquette DNMG inox\tREF-D\tFournisseur 4\tPlaquette tournage\t1325','A00000008\tPied a coulisse\tMET-1\tMetrologie\tMesure\t5000'].join('\n'));

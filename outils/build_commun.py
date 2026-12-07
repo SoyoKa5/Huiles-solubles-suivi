@@ -35,18 +35,13 @@ ADAPT = {
   ouvrirMachine:m=>{active=m.id;pref('active',active);if(location.hash!=='#calcul')location.hash='calcul';else refresh();toast('Machine '+mName(m)+' sélectionnée pour les calculs')}});""",
                            '<a class="badge lnk" id="dlink"'),
     'essais/index.html': ("""ATELIER.init({app:'essais',toast,
-  outils:{list:()=>S.cat,creer:o=>{const x={...o,id:uid()};S.cat.push(x);return x},recoit:true},
   enregistrer:r=>{save();if(r)refresh()}});""",
                           '<a class="badge lnk" id="dlink"'),
-    'vie-outils/index.html': ("""(()=>{let nA=0,nM=0,MV=null;
-ATELIER.init({app:'vie',toast,
+    'vie-outils/index.html': ("""ATELIER.init({app:'vie',toast,
   machines:{list:()=>S.machines,nom:m=>m.nom,renommer:(m,n)=>{trace(`Machine renommée depuis la liste commune : ${m.nom} → ${n}`);m.nom=n},
     creer:n=>{const m={id:uid(),nom:n,note:'',positions:[]};S.machines.push(m);trace(`Machine ajoutée depuis la liste commune : ${n}`);return m}},
-  outils:{list:()=>S.outils,creer:o=>{const x={id:uid(),...o};S.outils.push(x);nA++;return x},maj:()=>{nM++},
-    prep:()=>{MV=new Map();live().forEach(e=>{if(isFin(e)&&num(e.pieces)>0){if(!MV.has(e.outilId))MV.set(e.outilId,[]);MV.get(e.outilId).push(num(e.pieces))}})},
-    mesure:o=>{const P=MV&&MV.get(o.id);return P&&P.length?{vie:Math.round(P.reduce((a,b)=>a+b,0)/P.length*10)/10,nVie:P.length}:null}},
-  enregistrer:r=>{if(nA)trace(`Référentiel : ${nA} outil(s) ajouté(s) depuis la liste commune (Essais outils)`);if(nM)trace(`Référentiel : ${nM} outil(s) mis à jour depuis la liste commune (Essais outils)`);nA=nM=0;save();if(r)refresh()},
-  ouvrirMachine:m=>{curM=m.id;pref('curM',curM);if(location.hash!=='#saisie')location.hash='saisie';else refresh()}})})();""",
+  enregistrer:r=>{save();if(r)refresh()},
+  ouvrirMachine:m=>{curM=m.id;pref('curM',curM);if(location.hash!=='#saisie')location.hash='saisie';else refresh()}});""",
                               '<a class="badge lnk" id="dlink"'),
 }
 

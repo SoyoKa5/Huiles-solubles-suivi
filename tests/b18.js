@@ -12,7 +12,7 @@ const R='http://127.0.0.1:8774/Huiles-solubles-suivi/';const U={huiles:R,usicalc
    machines:[{id:'m1',nom:'Tour A',positions:[{id:'p1',pos:'T01',op:'',outilId:'a'}]},{id:'m2',nom:'Centre B',positions:[]}],
    events:[ev(1,'2026-11-03','T01','a',100,'Usure normale'),ev(2,'2026-11-10','T01','a',110,'Casse'),ev(3,'2026-11-20','T01','a',500,'Changement préventif'),ev(4,'2026-12-01','T01','b',150,'Usure normale'),ev(5,'2026-12-02','T01','a',120,'Usure normale')]}));
   localStorage.setItem('vieoutils.p.who','"Régleur 1"')});
- await open('vie');console.log('1. Vie : liste commune =',JSON.stringify((await ls('atelier.commun.v1')).machines.map(m=>m.nom)),'· outils communs',(await ls('atelier.commun.v1')).outils.length);
+ await open('vie');console.log('1. Vie : liste commune =',JSON.stringify((await ls('atelier.commun.v1')).machines.map(m=>m.nom)));
  await open('huiles');console.log('2. Huiles (vide au départ) : machines =',JSON.stringify((await ls('suivisoluble.v1')).machines.map(m=>m.nom)));
  await p.evaluate(()=>localStorage.setItem('usicalc.v1',JSON.stringify({machines:[{id:'u1',marque:'Marque X',modele:'TX200'}],plans:[],pieces:[],alarmes:[],journal:[{id:'j1',machine:'u1',date:'2026-11-05',type:'Curatif',duree:2,note:'Test'}],fluide:[],essais:[]})));
  await open('usicalc');await p.click('#at-btn');await p.waitForTimeout(200);console.log('3. UsiCalc, menu :',(await p.textContent('#at-sheet')).replace(/\s+/g,' ').match(/Pas encore[^.]*?(?=Ajouter)/)?.[0]);
