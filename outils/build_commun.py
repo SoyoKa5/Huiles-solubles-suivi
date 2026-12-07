@@ -1,5 +1,6 @@
 """Ajoute le module commun (listes partagées, menu Applis, sauvegarde des 4 applis,
-export Power BI, étiquettes QR) aux 4 applis publiées dans le dépôt.
+export Power BI, étiquettes QR) aux 4 applis publiées dans le dépôt,
+et les données constructeur (lib_constructeur.js) à Essais outils et Vie des outils.
 
 Usage : python3 tools/build_commun.py <dépôt>
 À lancer après build_essais.py, build_vie.py et pwa_usicalc.py (qui réécrivent leurs pages).
@@ -46,6 +47,9 @@ ADAPT = {
 }
 
 BLOCK = re.compile(r'<script>/\*@COMMUN-DEBUT@\*/.*?/\*@COMMUN-FIN@\*/</script>\n?', re.S)
+CBLOCK = re.compile(r'<script>/\*@CONSTR-DEBUT@\*/.*?/\*@CONSTR-FIN@\*/</script>\n?', re.S)
+cstr = open(os.path.join(HERE, 'lib_constructeur.js'), encoding='utf-8').read()
+CSTR_APPS = ('essais/index.html', 'vie-outils/index.html')
 ABLOCK = re.compile(r'/\*@ADAPT-DEBUT@\*/.*?/\*@ADAPT-FIN@\*/\n?', re.S)
 MAIN = '<script>\n{\n'
 # Le moteur PDF/Excel est privé au module commun : les applis gardent le leur dans leur propre bloc.
@@ -57,6 +61,7 @@ for rel, (adapter, anchor) in ADAPT.items():
     s = open(p, encoding='utf-8').read()
     s = BLOCK.sub('', s)
     s = ABLOCK.sub('', s)
+    s = CBLOCK.sub('', s)
     if 'id="at-btn"' not in s:
         if s.count(anchor) != 1:
             raise SystemExit(f'{rel} : repère du bouton trouvé {s.count(anchor)} fois')
@@ -68,5 +73,8 @@ for rel, (adapter, anchor) in ADAPT.items():
     k = s.rindex('}', i, j)
     s = s[:k] + '/*@ADAPT-DEBUT@*/\n' + adapter + '\n/*@ADAPT-FIN@*/\n' + s[k:]
     s = s[:i] + '<script>/*@COMMUN-DEBUT@*/\n' + pre.rstrip() + '\n/*@COMMUN-FIN@*/</script>\n' + s[i:]
+    if rel in CSTR_APPS:
+        i = s.index(MAIN)
+        s = s[:i] + '<script>/*@CONSTR-DEBUT@*/\n' + cstr.rstrip() + '\n/*@CONSTR-FIN@*/</script>\n' + s[i:]
     open(p, 'w', encoding='utf-8').write(s)
     print(f'{rel} : module commun ajouté ({len(pre)//1024} Ko) et appli reliée')

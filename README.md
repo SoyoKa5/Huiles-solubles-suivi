@@ -9,7 +9,8 @@ de `main` le sont.
 | `usicalc/index.html` | Source d'UsiCalc (aussi la version utilisée comme artefact Claude) |
 | `essais/index.html` | Source d'Essais outils |
 | `vie-outils/index.html` | Source de Vie des outils |
-| `outils/` | Scripts de construction, moteur PDF et Excel (`lib_export.js`), module commun (`lib_commun.js`) |
+| `outils/` | Scripts de construction, moteur PDF et Excel (`lib_export.js`), module commun (`lib_commun.js`), données constructeur (`lib_constructeur.js`) |
+| `outils/catalogues/` | Extraction des catalogues Sandvik, Iscar, Hoffmann vers `donnees/constructeur.json` (voir son LISEZMOI) |
 | `tests/` | Tests automatiques avec des données fictives (Playwright) |
 
 Le Suivi huiles solubles n'a pas de source à part : sa page publiée (`index.html` de `main`) est aussi sa source.

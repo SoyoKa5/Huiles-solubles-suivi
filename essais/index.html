@@ -231,26 +231,45 @@ const RESF=e=>[{k:'refId',l:'Référence suivie',t:'sel',o:(e.refs||[]).map(r=>[
 
 /* ---------- Choix d'une plaquette dans la liste (formulaires Référence et Nouvel essai) ---------- */
 function catPicker(sh,o){const K=o.k,f=$('#m-'+K.ref,sh);if(!f)return null;const lab=f.closest('label'),box=document.createElement('div');box.className='wide pickbox';lab.before(box);
+  const CS=window.CONSTR;let LC=CS&&CS.pret()?CS.liste():[];
   const set=(k,x)=>{const el=k&&$('#m-'+k,sh);if(el)el.value=x===''||x==null||(typeof x==='number'&&!isFinite(x))?'':typeof x==='number'?String(x).replace('.',','):x};
   const L=catAll().sort((a,b)=>String(a.fourn||'').localeCompare(String(b.fourn||''))||String(refOf(a)).localeCompare(String(refOf(b))));
-  const lbl=c=>[refOf(c),c.fourn,[c.nuance,c.ref?c.desig:''].filter(Boolean).join(' '),c.code&&c.code!==refOf(c)?'code '+c.code:'',isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+(num(c.aretes)>1?' arêtes':' arête'):''].filter(Boolean).join(' · ');
+  const ALL=()=>LC.length?L.concat(LC):L;
+  const lbl=c=>c.cstr?[c.ref,c.fourn+' (catalogue)',c.desig,c.code?'article '+c.code:'',num(c.aretes)>0?fmt(num(c.aretes),0)+(num(c.aretes)>1?' arêtes':' arête'):''].filter(Boolean).join(' · ')
+    :[refOf(c),c.fourn,[c.nuance,c.ref?c.desig:''].filter(Boolean).join(' '),c.code&&c.code!==refOf(c)?'code '+c.code:'',isFinite(num(c.prix))?eur(num(c.prix),2):'',num(c.aretes)>0?fmt(num(c.aretes),0)+(num(c.aretes)>1?' arêtes':' arête'):''].filter(Boolean).join(' · ');
   let nt,sel,pf;
-  const fillFrom=c=>{f.value=refOf(c);f.dataset.done=catKey(c);set(K.fourn,c.fourn||'');if(K.desig)set(K.desig,[c.nuance,c.desig].filter(Boolean).join(' · '));set(K.prix,num(c.prix));set(K.aretes,num(c.aretes));
+  const ar=K.aretes&&$('#m-'+K.aretes,sh),plq=()=>/plaquette/i.test(String((o.type&&o.type())||'Plaquette'));
+  const fillFrom=c=>{f.value=refOf(c);f.dataset.done=c.cstr?c.id:catKey(c);set(K.fourn,c.fourn||'');if(K.desig)set(K.desig,[c.nuance,c.desig].filter(Boolean).join(' · '));
+    if(!c.cstr||isFinite(num(c.prix)))set(K.prix,num(c.prix));set(K.aretes,num(c.aretes));if(ar)delete ar.dataset.auto;
     const vie=num(c.vie),fv=K.vie&&$('#m-'+K.vie,sh);if(fv){if(isFinite(vie)&&(!fv.value.trim()||fv.dataset.auto)){set(K.vie,Math.round(vie));fv.dataset.auto='1'}else if(fv.dataset.auto){fv.value='';delete fv.dataset.auto}}
-    box.dataset.pick=c.id;if(nt)nt.textContent=`Complété depuis les plaquettes actuelles${c.code?' (code '+c.code+')':''}.`+(isFinite(vie)?` Durée de vie mesurée dans Vie des outils : ${fmt(vie,0)} pièces par arête (${c.nVie} fin${c.nVie>1?'s':''} de vie).`:'')+(isFinite(num(c.prix))?' Vérifiez le prix avant d’enregistrer.':' Prix absent de la liste : saisissez-le.')};
-  if(!L.length){box.innerHTML='<p class="note" style="margin:0">Aucune plaquette dans la liste pour l’instant. <button class="btn ghost sm" type="button" data-gocat>Importer les plaquettes actuelles</button> Sinon, saisissez la référence ci-dessous.</p>';
+    box.dataset.pick=c.id;
+    if(nt)nt.textContent=c.cstr?`Complété depuis le catalogue ${c.fourn}${c.cond?' (conditions de départ : '+c.cond+')':''}. Le catalogue ne donne pas le prix : saisissez-le.`
+      :`Complété depuis les plaquettes actuelles${c.code?' (code '+c.code+')':''}.`+(isFinite(vie)?` Durée de vie mesurée dans Vie des outils : ${fmt(vie,0)} pièces par arête (${c.nVie} fin${c.nVie>1?'s':''} de vie).`:'')+(isFinite(num(c.prix))?' Vérifiez le prix avant d’enregistrer.':' Prix absent de la liste : saisissez-le.');
+    if(enc)enc.maj()};
+  const fb=document.createElement('div');fb.className='wide';fb.hidden=true;lab.after(fb);
+  const foV=()=>K.fourn?String(($('#m-'+K.fourn,sh)||{}).value||''):'';
+  const enc=CS?CS.encadre(fb,()=>[f.value,foV()],{apres:res=>{if(ar&&plq()&&res.iso&&res.iso.aretes&&(!ar.value.trim()||ar.dataset.auto)){ar.value=String(res.iso.aretes);ar.dataset.auto='1'}}}):null;
+  if(enc){f.addEventListener('input',enc.maj);const fe=K.fourn&&$('#m-'+K.fourn,sh);if(fe)fe.addEventListener('input',enc.maj);if(ar)ar.addEventListener('input',()=>delete ar.dataset.auto)}
+  if(!L.length&&!CS){box.innerHTML='<p class="note" style="margin:0">Aucune plaquette dans la liste pour l’instant. <button class="btn ghost sm" type="button" data-gocat>Importer les plaquettes actuelles</button> Sinon, saisissez la référence ci-dessous.</p>';
     box.querySelector('[data-gocat]').addEventListener('click',catForm);return{refresh(){}}}
   const opts=q=>{const T=o.type(),W=String(q||'').toLowerCase().split(/\s+/).filter(Boolean),M=L.filter(c=>!W.length||W.every(w=>(lbl(c)+' '+(c.code||'')).toLowerCase().includes(w))),A=M.filter(c=>c.type===T),B=M.filter(c=>c.type!==T);
+    const C=W.length&&LC.length?LC.filter(c=>{const t=c._q||(c._q=(lbl(c)+' '+c.ref.replace(/\s+/g,'')).toLowerCase());return W.every(w=>t.includes(w))}):[];
     const g=(n,X)=>X.length?`<optgroup label="${esc(n)}">${X.slice(0,500).map(c=>`<option value="${esc(c.id)}">${esc(lbl(c))}</option>`).join('')}</optgroup>`:'';
-    return `<option value="">${M.length?`— Choisir parmi ${M.length} référence${M.length>1?'s':''} —`:'Aucune référence pour ce filtre'}</option>`+g(A.length&&T?'Type de l’essai : '+T:'Références',A)+g(A.length?'Autres types':'Références',B)+(A.length>500||B.length>500?'<option value="" disabled>… affinez le filtre pour voir la suite</option>':'')};
-  box.innerHTML=`${L.length>15?`<input type="search" id="m-pf${o.id}" placeholder="Filtrer la liste : référence, fournisseur, nuance, code" aria-label="Filtrer la liste des plaquettes">`:''}<label class="f"><span>${esc(o.titre||'Plaquette ou outil à utiliser')}</span><select id="m-pick${o.id}">${opts('')}</select></label><p class="note pk-nt" style="margin:0">Choisissez dans la liste : référence, fournisseur, prix et arêtes se remplissent. Une référence absente de la liste se saisit à la main ci-dessous.</p>`;
+    const tot=M.length+C.length;
+    return `<option value="">${tot?`— Choisir parmi ${tot} référence${tot>1?'s':''} —`:L.length||W.length?'Aucune référence pour ce filtre':'Tapez une référence dans le filtre pour chercher dans les catalogues'}</option>`+g(A.length&&T?'Type de l’essai : '+T:'Mes plaquettes',A)+g(A.length?'Autres types':'Mes plaquettes',B)
+      +g(`Catalogues Sandvik, Iscar, Hoffmann (${C.length})`,C)+(A.length>500||B.length>500||C.length>500?'<option value="" disabled>… affinez le filtre pour voir la suite</option>':'')
+      +(!W.length&&LC.length?'<option value="" disabled>Catalogues constructeur : tapez une référence dans le filtre (ex. CNMG 1204)</option>':'')};
+  const intro=L.length?'Choisissez dans la liste : référence, fournisseur, prix et arêtes se remplissent.':'Aucune plaquette importée pour l’instant (<button class="btn ghost sm" type="button" data-gocat>Importer les plaquettes actuelles</button>).';
+  box.innerHTML=`${L.length>15||CS?`<input type="search" id="m-pf${o.id}" placeholder="Filtrer : référence, fournisseur, nuance, code${CS?' (cherche aussi dans les catalogues)':''}" aria-label="Filtrer la liste des plaquettes">`:''}<label class="f"><span>${esc(o.titre||'Plaquette ou outil à utiliser')}</span><select id="m-pick${o.id}">${opts('')}</select></label><p class="note pk-nt" style="margin:0">${intro} Une référence absente de la liste se saisit à la main ci-dessous${CS?' : les données constructeur s’affichent sous le champ':''}.</p>`;
   sel=box.querySelector('select');pf=box.querySelector('input[type=search]');nt=box.querySelector('.pk-nt');
+  const gc=box.querySelector('[data-gocat]');if(gc)gc.addEventListener('click',catForm);
   const cur=o.cur&&o.cur.ref?L.find(c=>refOf(c)===o.cur.ref&&(!o.cur.fourn||c.fourn===o.cur.fourn)):null;if(cur){sel.value=cur.id;box.dataset.pick=cur.id}
   const refresh=()=>{const v=sel.value;sel.innerHTML=opts(pf?pf.value:'');if(v&&sel.querySelector(`option[value="${CSS.escape(v)}"]`))sel.value=v};
-  if(pf)pf.addEventListener('input',refresh);sel.addEventListener('change',()=>{const c=L.find(x=>x.id===sel.value);if(c)fillFrom(c)});
-  const fill=()=>{const v=f.value.trim(),M=v?L.filter(c=>refOf(c)===v||c.code===v):[];if(!M.length){delete box.dataset.pick;return}const fo=K.fourn?String(($('#m-'+K.fourn,sh)||{}).value||'').trim():'',c=M.find(x=>x.fourn===fo)||M[0];if(f.dataset.done===catKey(c))return;fillFrom(c);sel.value=c.id};
+  if(CS&&!LC.length)CS.charger().then(()=>{LC=CS.liste();refresh()}).catch(()=>{});
+  if(pf)pf.addEventListener('input',refresh);sel.addEventListener('change',()=>{const c=ALL().find(x=>x.id===sel.value);if(c)fillFrom(c)});
+  const fill=()=>{const v=f.value.trim(),M=v?L.filter(c=>refOf(c)===v||c.code===v):[];if(!M.length){if(!String(box.dataset.pick||'').startsWith('cstr:')||!ALL().some(c=>c.id===box.dataset.pick&&refOf(c)===v))delete box.dataset.pick;return}const fo=K.fourn?String(($('#m-'+K.fourn,sh)||{}).value||'').trim():'',c=M.find(x=>x.fourn===fo)||M[0];if(f.dataset.done===catKey(c))return;fillFrom(c);sel.value=c.id};
   f.addEventListener('change',fill);f.addEventListener('input',fill);
-  return{refresh,choix:()=>L.find(c=>c.id===box.dataset.pick)||null}}
+  return{refresh,choix:()=>ALL().find(c=>c.id===box.dataset.pick)||null}}
 
 /* ---------- Saisie : essais, références, résultats ---------- */
 let openE=pref('openE')||'',esub=pref('esub')||'cours';
