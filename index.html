@@ -440,6 +440,10 @@ const K='atelier.commun.v1';
 const APPS=[{id:'huiles',nom:'Suivi huiles solubles',cle:'suivisoluble.v1',dossier:''},{id:'usicalc',nom:'UsiCalc',cle:'usicalc.v1',dossier:'usicalc/'},
   {id:'essais',nom:'Essais outils',cle:'essaisoutils.v1',dossier:'essais/'},{id:'vie',nom:'Vie des outils',cle:'vieoutils.v1',dossier:'vie-outils/'}];
 const FO=['code','ref','fourn','desig','type','nuance','aretes','prix'];
+/* Restauration en attente : appliquée avant que l'appli ne lise ses données (ce script passe avant le sien). */
+try{const P=localStorage.getItem('atelier.restauration');if(P){const D=JSON.parse(P);localStorage.removeItem('atelier.restauration');
+  Object.entries(D).forEach(([k,v])=>{if(k===K||APPS.some(a=>a.cle===k))localStorage.setItem(k,JSON.stringify(v))})}}catch(e){}
+let bloque=false,perime=false;
 const FIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
 let A=null,cfg=null;
 const $q=(s,r=document)=>r.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -492,7 +496,7 @@ function syncO(C){const O=cfg.outils;if(!O)return false;if(O.prep)O.prep();const
   C.outils.forEach(c=>{const k=okey(c);if(ici.has(k)||ign.has(k))return;const o={};FO.forEach(f=>o[f]=c[f]??'');if(O.recoit&&c.nVie!==undefined){o.vie=c.vie;o.nVie=c.nVie}const x=O.creer(o);x.csig=sig(x);ici.add(k);ch=true});
   C.opres[A.id]=[...ici];C.oign[A.id]=[...ign];return ch}
 let manque=[];
-function sync(redraw){if(!cfg)return;const C=rd();const r=syncM(C);const o=syncO(C);manque=r.manque;wr(C);if(r.ch||o)cfg.enregistrer(!!redraw);if(redraw)rappel()}
+function sync(redraw){if(!cfg||bloque||perime)return;const C=rd();const r=syncM(C);const o=syncO(C);manque=r.manque;wr(C);if(r.ch||o)cfg.enregistrer(!!redraw);if(redraw)rappel()}
 
 /* ---------- Ouverture d'une machine par l'adresse (QR code) ---------- */
 function ouvrirParAdresse(){let h=location.hash||'';try{h=decodeURIComponent(h)}catch(e){}const m=h.match(/^#machine=(.+)$/);if(!m||!cfg.machines||!cfg.ouvrirMachine)return;
@@ -634,7 +638,9 @@ function menu(){sync(true);const C=rd(),sh=$q('#at-sheet');if(!$q('#at-modal').c
   $q('#at-rf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){say('Fichier illisible');return}
     if(!o||o.app!=='Atelier'||!o.donnees){$q('#at-rp').innerHTML='<p>Ce fichier n’est pas une sauvegarde des 4 applis. Pour la sauvegarde d’une seule appli, utilisez la restauration de cette appli.</p>';return}
     $q('#at-rp').innerHTML=`<p>Sauvegarde du ${esc(jour(o.date))}${o.appareil?' ('+esc(o.appareil)+')':''} : ${contenu(o.donnees).map(esc).join(' · ')||'vide'}.</p><p><b>Les données actuelles de ces applis sur cet appareil seront remplacées.</b> Faites d’abord une sauvegarde si besoin.</p><div class="at-row"><button class="btn danger" type="button" id="at-go">Remplacer les données</button></div>`;
-    $q('#at-go').onclick=()=>{try{Object.entries(o.donnees).forEach(([k,v])=>{if(k===K||APPS.some(a=>a.cle===k))localStorage.setItem(k,JSON.stringify(v))});say('Sauvegarde restaurée');setTimeout(()=>location.reload(),700)}catch(x){say('Restauration impossible : mémoire pleine')}}};
+    $q('#at-go').onclick=()=>{bloque=true;const D={};Object.entries(o.donnees).forEach(([k,v])=>{if(k===K||APPS.some(a=>a.cle===k))D[k]=v});
+      try{localStorage.setItem('atelier.restauration',JSON.stringify(D))}catch(x){try{Object.entries(D).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)))}catch(y){bloque=false;say('Restauration impossible : mémoire pleine');return}}
+      say('Sauvegarde restaurée : l’appli redémarre');setTimeout(()=>location.reload(),600)}};
   if(cfg.machines){const ad=$q('#at-add');if(ad)ad.onclick=()=>{manque.forEach(x=>{const m=cfg.machines.creer(x.nom);m.cid=x.id;m.cnom=x.nom});cfg.enregistrer(true);sync(true);say('Machines ajoutées');menu()};
     const ig=$q('#at-ign');if(ig)ig.onclick=()=>{const c=rd();c.ign[A.id]=[...new Set((c.ign[A.id]||[]).concat(manque.map(x=>x.id)))];wr(c);manque=[];menu()};
     sh.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const c=rd(),m=c.machines.find(x=>x.id===b.dataset.ren);if(!m)return;const li=b.closest('li');
@@ -649,7 +655,11 @@ function rappel(){const C=rd(),old=$q('#at-rappel');if(old)old.remove();const D=
   main.prepend(d);const[b1,b2]=d.querySelectorAll('button');b1.onclick=sauvegarder;b2.onclick=()=>{const c=rd();c.plusTard=Date.now()+2*864e5;wr(c);d.remove()}}
 
 function init(c){cfg=c;A=APPS.find(a=>a.id===c.app);const go=()=>{ui();sync(true);ouvrirParAdresse();
-    document.addEventListener('visibilitychange',()=>sync(document.visibilityState==='visible'));
+    document.addEventListener('visibilitychange',()=>{if(perime&&document.visibilityState==='visible'){location.reload();return}sync(document.visibilityState==='visible')});
+    // Données de cette appli changées dans une autre fenêtre (restauration, même appli ouverte deux fois) : ne rien réécrire, recharger.
+    window.addEventListener('storage',e=>{if(e.key!==null&&e.key!==A.cle&&e.key!=='atelier.restauration')return;perime=true;
+      if(document.visibilityState!=='visible'||!document.querySelector('.modal.on'))location.reload();else say('Données modifiées dans une autre fenêtre : l’appli se rechargera à la fermeture de ce formulaire')});
+    document.addEventListener('click',()=>{if(perime&&!document.querySelector('.modal.on'))location.reload()},true);
     window.addEventListener('pagehide',()=>sync(false));window.addEventListener('hashchange',ouvrirParAdresse)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
