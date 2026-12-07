@@ -1,7 +1,7 @@
 {
   "name": "UsiCalc atelier",
   "short_name": "UsiCalc",
-  "description": "Calculs d’usinage, fiches machines, maintenance, fluide de coupe et essais outils. Les données restent sur le téléphone.",
+  "description": "Calculs d’usinage et fiches machines. Les données restent sur le téléphone.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

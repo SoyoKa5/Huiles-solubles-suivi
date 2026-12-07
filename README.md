@@ -6,8 +6,10 @@ calcul d'appoint, graphiques, analyse et comparaison des produits.
 
 Elle s'installe sur le téléphone, fonctionne sans connexion et garde les relevés sur l'appareil.
 
-Le dépôt contient aussi **UsiCalc atelier** (dossier `usicalc/`) : calculs d'usinage, fiches machines,
-maintenance, fluide de coupe et essais de nouvelles plaquettes ou forets.
+Le dépôt contient aussi **UsiCalc atelier** (dossier `usicalc/`) : calculs d'usinage et fiches machines.
+Le fluide de coupe se suit dans le Suivi huiles solubles et les essais dans Essais outils ; la maintenance
+aura son appli. Les données de maintenance, de fluide et d'essais déjà saisies dans UsiCalc restent dans
+sa sauvegarde et dans l'export Power BI.
 
 | Appli | Adresse |
 |---|---|
