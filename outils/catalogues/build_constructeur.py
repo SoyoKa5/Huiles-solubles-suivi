@@ -87,6 +87,44 @@ for r in load('hoffmann'):
     if r.get('iso2'): rec['i2'] = r['iso2']
     pl.append(rec)
 
+# ---------- Walter (tournage + perçage) ----------
+import os
+SUBT = {'HC': 'Carbure revêtu', 'HE': 'Cermet revêtu', 'HW': 'Carbure non revêtu', 'HT': 'Cermet', 'BH': 'CBN', 'BL': 'CBN',
+        'DP': 'PCD', 'DM': 'PCD', 'CA': 'Céramique', 'CN': 'Céramique', 'CM': 'Céramique', 'CR': 'Céramique', 'HF': 'Carbure'}
+wsub = collections.defaultdict(collections.Counter)
+FOR = load('walter_forets') if os.path.exists(f'{D}/walter_forets.json') else {}
+FAM = {}
+for pgk, v in sorted(FOR.items(), key=lambda x: int(x[0][1:])):
+    m = re.match(r'^([A-Z]{1,2}\d{3,4}[A-Z]?)\b', v.get('fam', ''))
+    if m and m.group(1) not in FAM: FAM[m.group(1)] = v
+DRILL = re.compile(r'^([A-Z]{1,2}\d{3}[A-Z]?)-(\d{2})-(\d{2}\.\d{3})')
+for part in ('walter_t', 'walter_pi'):
+    if not os.path.exists(f'{D}/{part}.json'): continue
+    for r in load(part):
+        code = r['code'].rstrip('-')
+        g = []
+        for n, z, mk, sub in r['g']:
+            if sub: wsub[n][sub] += 1
+            if not any(x[0] == n and x[1] == z for x in g): g.append([n, z, mk])
+        key = ('W', code)
+        dm = DRILL.match(code)
+        if key in seen:
+            old = seen[key]; have = {(x[0], x[1]) for x in old['g']}
+            old['g'] += [x for x in g if (x[0], x[1]) not in have]
+            continue
+        if dm:
+            rec = dict(s='W', r=code, k=code, b='', o='', g=g, p=r['page'], t='Foret', dc=float(dm.group(3)), ld=int(dm.group(2)))
+            fi = FAM.get(dm.group(1))
+            if fi:
+                rec['fam'] = fi.get('fam', ''); rec['typ'] = fi.get('typ', ''); rec['ang'] = fi.get('ang', '')
+                mats = fi.get('mat', {})
+                gm = next((mats[x[0]] for x in g if x[0] in mats), None)
+                if gm: rec['mat'] = ' '.join(f'{z}{"+" if v == "CC" else ""}' for z, v in gm.items())
+        else:
+            k, bc = keyof(code)
+            rec = dict(s='W', r=code, k=k, b=bc, o='', g=g, ap=r.get('ap', ''), f=r.get('f', ''), p=r['page'])
+        seen[key] = rec; pl.append(rec)
+
 nu = {}
 def center(rg):
     m = re.fullmatch(r'([PMKNSH])(\d\d)-[PMKNSH](\d\d)', rg)
@@ -100,6 +138,8 @@ for key, e in GR['G'].items():
         d['r'] = ('≈' if e.get('approx') else '') + e['iso']
         d['z'] = ' '.join(center(x) for x in e['iso'].split())
     nu[f'{s}|{n}'] = d
+for n, c in wsub.items():
+    nu[f'W|{n}'] = dict(t=SUBT.get(c.most_common(1)[0][0], ''), u='')
 zc = collections.defaultdict(collections.Counter)
 for r in pl:
     for n, z, mk in r['g']:
@@ -127,6 +167,7 @@ src = {
     'I': 'Iscar — Turning catalog (parties 1 et 2)',
     'H': 'Hoffmann Group — catalogue 57 (FR)',
     'SM': 'Sandvik Coromant — Manuel de tournage (2014, fichier nommé « SECO »)',
+    'W': 'Walter — Outils de tournage 2026 (T) et Catalogue général B Perçage 2026 (P)',
 }
 out = dict(v=1, src=src, nu=nu, pl=pl, pc=pc)
 json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

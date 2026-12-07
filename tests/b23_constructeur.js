@@ -9,7 +9,9 @@ const {chromium}=require('playwright');const R='http://127.0.0.1:8779/Huiles-sol
    {id:'o3',ref:'Plaquette tournage A',code:'250158 HB7020-2',fourn:'Hoffmann',type:'Plaquette',aretes:''},
    {id:'o4',ref:'DCMT 11T304',fourn:'Fournisseur 1',type:'Plaquette',aretes:3,nuance:'Saisie main'},
    {id:'o5',ref:'FORET 8',fourn:'Fournisseur 2',type:'Foret',aretes:''},
-   {id:'o6',ref:'VBMT 160404-ZZ',fourn:'Fournisseur 3',type:'Plaquette',aretes:''}];
+   {id:'o6',ref:'VBMT 160404-ZZ',fourn:'Fournisseur 3',type:'Plaquette',aretes:''},
+   {id:'o7',ref:'DNMG 110404-FW5 WKP01G',fourn:'Walter',type:'Plaquette',aretes:''},
+   {id:'o8',ref:'DD170-12-03.000A1-WJ30EY',fourn:'Walter',type:'Foret',aretes:''}];
   localStorage.setItem('vieoutils.v1',JSON.stringify({seq:0,outils:O,machines:[{id:'m1',nom:'Tour A',positions:[]}],typos:[],regleurs:['R'],events:[],trace:[],reg:{}}))});
  await p.reload();await p.waitForTimeout(2500);
  const V=await p.evaluate(()=>JSON.parse(localStorage.getItem('vieoutils.v1')));
@@ -29,6 +31,7 @@ const {chromium}=require('playwright');const R='http://127.0.0.1:8779/Huiles-sol
  console.log('remplissage :',JSON.stringify(await p.evaluate(()=>['tRef','tFourn','tPrix','tAretes'].map(k=>document.getElementById('m-'+k).value))));
  console.log('note :',(await p.textContent('#sheet .pk-nt')).slice(0,200));
  console.log('fiche Essais :',((await p.$$eval('#sheet .cstr',a=>a.map(x=>x.textContent)))[0]||'').replace(/\s+/g,' ').slice(0,500));
+ await p.fill('#m-pf-a','dd170 12 03.000');await p.waitForTimeout(300);console.log('forets Walter :',await p.$$eval('#m-pick-a option',a=>a.filter(o=>o.value.startsWith('cstr:')).slice(0,2).map(o=>o.textContent).join(' || ')));
  await p.fill('#m-aRef','WNMG 080408 HB7020-2');await p.waitForTimeout(600);
  console.log('saisie main actuelle :',JSON.stringify(await p.evaluate(()=>['aAretes'].map(k=>document.getElementById('m-'+k).value))),'·',((await p.$$eval('#sheet .cstr',a=>a.map(x=>x.textContent)))[0]||'').replace(/\s+/g,' ').slice(0,300));
  await p.screenshot({path:'cstr-essais.png',fullPage:false});
