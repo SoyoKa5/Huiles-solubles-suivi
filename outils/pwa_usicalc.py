@@ -29,7 +29,7 @@ def rep(old, new):
 rep('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
 rep('<title>UsiCalc atelier</title>', """<title>UsiCalc atelier</title>
-<meta name="description" content="UsiCalc atelier : calculs d’usinage, machines, maintenance, fluide de coupe et essais outils. Les données restent sur le téléphone.">
+<meta name="description" content="UsiCalc atelier : calculs d’usinage et fiches machines. Les données restent sur le téléphone.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1240e0">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -46,16 +46,16 @@ rep('@media (min-width:700px){.modal{align-items:center}', """.top{padding-top:m
 rep('<section class="view" id="v-calcul">\n', '<section class="view" id="v-calcul">\n  <div id="install" class="install" hidden></div>\n  <div id="bkp"></div>\n')
 rep('<p id="st-info" class="desc" style="margin-top:10px"></p>',
     '<p id="st-info" class="desc" style="margin-top:10px"></p>\n  <div id="inst2" class="install" hidden></div>')
-rep("""      <p class="note">Copie de toutes les machines, pièces, alarmes, plans, interventions, relevés et essais outils, au format JSON.</p>
+rep("""      <p class="note">Copie des machines et de toutes les données d’UsiCalc, au format JSON.</p>
       <div class="row"><button class="btn" id="exp-copy">Copier les données</button></div>""",
-    """      <p class="note">Fichier de toutes les machines, pièces, alarmes, plans, interventions, relevés et essais outils. Il sert aussi à passer sur un autre téléphone.</p>
+    """      <p class="note">Fichier des machines et de toutes les données d’UsiCalc. Il sert aussi à passer sur un autre téléphone.</p>
       <div class="row"><button class="btn" id="exp-dl">Télécharger une sauvegarde</button><button class="btn ghost" id="exp-copy">Copier les données</button></div>""")
 
 # ---------- Texte de la vue Données ----------
 rep(":'Données gardées dans ce navigateur uniquement : copiez-les régulièrement pour ne rien perdre. ')",
     ":'Les données restent sur ce téléphone : pas de compte, aucun envoi, personne d’autre n’y a accès. ')")
-rep("${c[5]} relevé(s) fluide, ${c[6]} essai(s) outil.`;",
-    "${c[5]} relevé(s) fluide, ${c[6]} essai(s) outil. `+(pref('lastBackup')?`Dernière sauvegarde le ${frDate(pref('lastBackup'))}.`:'Aucune sauvegarde pour l’instant : téléchargez-en une régulièrement.');drawInstall();")
+rep(" élément(s).`:'');",
+    " élément(s).`:'')+' '+(pref('lastBackup')?`Dernière sauvegarde le ${frDate(pref('lastBackup'))}.`:'Aucune sauvegarde pour l’instant : téléchargez-en une régulièrement.');drawInstall();")
 rep("try{await navigator.clipboard.writeText(t);toast(",
     "try{await navigator.clipboard.writeText(t);pref('lastBackup',today());drawData();drawBkp();toast(")
 
@@ -86,17 +86,12 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 /* ---------- Démarrage ---------- */""")
 rep("go(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'calcul');\nsetBadge();",
     "go(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'calcul');\nsetBadge();drawInstall();drawBkp();")
-# Lien vers l'appli Essais outils (uniquement dans la version installable publiée avec les autres applis)
-_ESS = 'coût outil par pièce, qualité obtenue.</p>'
-if _ESS in src and '../essais/' not in src:
-    src = src.replace(_ESS, 'coût outil par pièce, qualité obtenue. Pour comparer plusieurs références, calculer le coût complet '
-                      'et sortir un rapport PDF, utilisez l’appli <a href="../essais/">Essais outils</a>.</p>', 1)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(src)
 
 # ---------- Manifeste ----------
 manifest = {
     "name": "UsiCalc atelier", "short_name": "UsiCalc",
-    "description": "Calculs d’usinage, fiches machines, maintenance, fluide de coupe et essais outils. Les données restent sur le téléphone.",
+    "description": "Calculs d’usinage et fiches machines. Les données restent sur le téléphone.",
     "lang": "fr", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
     "background_color": "#ffffff", "theme_color": "#1240e0",
     "icons": [

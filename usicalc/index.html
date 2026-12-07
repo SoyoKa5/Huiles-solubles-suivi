@@ -145,71 +145,13 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
   <div class="mgrid" style="margin-top:12px"><div class="list" id="mlist" style="margin-top:0"></div><div id="mdet"></div></div>
 </section>
 
-<section class="view" id="v-maintenance">
-  <div class="chips" id="mchips">
-    <button class="chip on" data-m="ech">Échéances</button>
-    <button class="chip" data-m="pieces">Pièces et codes</button>
-    <button class="chip" data-m="alarmes">Codes alarmes</button>
-    <button class="chip" data-m="journal">Journal</button>
-    <button class="chip" data-m="ind">Indicateurs</button>
-  </div>
-  <div class="row tools">
-    <select id="mfil" aria-label="Filtrer par machine"></select>
-    <input id="msearch" type="search" placeholder="Rechercher : code, référence, texte">
-    <button class="btn" id="madd">+ Ajouter</button>
-  </div>
-  <div id="mbody"></div>
-</section>
-
-<section class="view" id="v-fluide">
-  <h2>Fluide de coupe</h2>
-  <div class="grid2" style="margin-top:14px">
-    <div class="card">
-      <h3>Concentration</h3>
-      <div class="form">
-        <label class="f"><span>Lecture réfractomètre <em>(°Brix)</em></span><input id="fl-brix" inputmode="decimal" value="4,5"></label>
-        <label class="f"><span>Facteur du produit</span><input id="fl-fac" inputmode="decimal" value="1"></label>
-        <label class="f"><span>Plage visée mini <em>(%)</em></span><input id="fl-min" inputmode="decimal" value="5"></label>
-        <label class="f"><span>Plage visée maxi <em>(%)</em></span><input id="fl-max" inputmode="decimal" value="8"></label>
-      </div>
-      <div id="fl-res" style="margin-top:12px"></div>
-    </div>
-    <div class="card">
-      <h3>Appoint du bac</h3>
-      <div class="form">
-        <label class="f"><span>Volume dans le bac <em>(L)</em></span><input id="ap-v" inputmode="decimal" value="250"></label>
-        <label class="f"><span>Concentration mesurée <em>(%)</em></span><input id="ap-c1" inputmode="decimal" value="4"></label>
-        <label class="f"><span>Volume à ajouter <em>(L)</em></span><input id="ap-va" inputmode="decimal" value="40"></label>
-        <label class="f"><span>Concentration visée <em>(%)</em></span><input id="ap-c2" inputmode="decimal" value="6"></label>
-      </div>
-      <div id="ap-res" style="margin-top:12px"></div>
-    </div>
-  </div>
-  <div class="sec">
-    <div class="row"><h2>Relevés</h2><select id="flm" aria-label="Machine des relevés" style="flex:0 1 240px"></select><button class="btn" data-add="fluide">+ Relevé</button></div>
-    <div class="spark" id="flchart"></div>
-    <div class="list" id="fllist"></div>
-  </div>
-</section>
-
-<section class="view" id="v-essais">
-  <div class="row"><h2>Essais outils</h2><button class="btn" data-add="essais">+ Essai</button></div>
-  <p class="desc" style="margin-top:6px">Comparez une nouvelle plaquette ou un nouveau foret à la référence actuelle : pièces par arête, coût outil par pièce, qualité obtenue.</p>
-  <div class="kpis" id="ekpi"></div>
-  <div class="chips" id="echips" style="margin-top:14px" aria-label="Statut des essais">
-    <button class="chip on" data-e="cours">En cours</button><button class="chip" data-e="fini">Terminés</button><button class="chip" data-e="tous">Tous</button>
-  </div>
-  <div class="row tools"><select id="efil" aria-label="Filtrer par machine"></select><input id="esearch" type="search" placeholder="Rechercher : référence, fournisseur, pièce"></div>
-  <div class="mgrid"><div class="list" id="elist" style="margin-top:0"></div><div id="edet"></div></div>
-</section>
-
 <section class="view" id="v-donnees">
   <h2>Données</h2>
   <p id="st-info" class="desc" style="margin-top:10px"></p>
   <div class="grid2">
     <div class="card">
       <h3>Sauvegarder</h3>
-      <p class="note">Copie de toutes les machines, pièces, alarmes, plans, interventions, relevés et essais outils, au format JSON.</p>
+      <p class="note">Copie des machines et de toutes les données d’UsiCalc, au format JSON.</p>
       <div class="row"><button class="btn" id="exp-copy">Copier les données</button></div>
       <textarea id="exp-ta" readonly rows="5" style="margin-top:10px" aria-label="Données exportées"></textarea>
     </div>
@@ -221,16 +163,6 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
       <div class="row" style="margin-top:10px"><button class="btn" id="imp-go">Remplacer les données</button></div>
     </div>
   </div>
-  <div class="card sec">
-    <h3>Importer une liste depuis Excel (CSV)</h3>
-    <p class="note">Collez des lignes séparées par des points-virgules, avec une ligne d’en-tête. Les lignes sont ajoutées aux données existantes.</p>
-    <div class="form">
-      <label class="f"><span>Type de liste</span><select id="csv-type"><option value="pieces">Pièces et consommables</option><option value="alarmes">Codes alarmes</option><option value="plans">Plan de maintenance</option></select></label>
-      <div class="note" id="csv-help" style="align-self:end"></div>
-      <textarea id="csv-ta" class="wide" rows="5" aria-label="Lignes CSV"></textarea>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="csv-go">Ajouter ces lignes</button></div>
-  </div>
   <p class="note sec">Toutes les valeurs de coupe sont indicatives. Les données du fabricant d’outils, du constructeur de la machine et du fournisseur de fluide priment toujours.</p>
 </section>
 </main>
@@ -238,9 +170,6 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 <nav class="tabs" aria-label="Sections">
   <a href="#calcul" data-v="calcul"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11.5h1.5M11.3 11.5h1.5M14.6 11.5h1.4M8 15.5h1.5M11.3 15.5h1.5M14.6 15.5h1.4"/></svg>Calculs</a>
   <a href="#machines" data-v="machines"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Machines</a>
-  <a href="#maintenance" data-v="maintenance"><svg viewBox="0 0 24 24"><path d="M14.5 3.5a5 5 0 0 0-4.3 6.9L3.5 17.1l3.4 3.4 6.7-6.7a5 5 0 0 0 6.9-4.3l-3 3-3.1-.6-.6-3.1z"/></svg>Maintenance</a>
-  <a href="#fluide" data-v="fluide"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg>Fluide</a>
-  <a href="#essais" data-v="essais"><svg viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6.2L5 18.4A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.6l-5.5-9.2V3M7.4 15h9.2"/></svg>Essais</a>
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -498,19 +427,7 @@ const MF=[{k:'marque',l:'Marque'},{k:'modele',l:'Modèle'},{k:'type',l:'Type',t:
  {k:'nmaxBroche',l:'N max broche principale',t:'num',u:'tr/min'},{k:'nmaxContre',l:'N max contre-broche',t:'num',u:'tr/min'},{k:'nmaxMot',l:'N max outils motorisés',t:'num',u:'tr/min'},
  {k:'puissance',l:'Puissance broche principale',t:'num',u:'kW'},{k:'puissanceContre',l:'Puissance contre-broche',t:'num',u:'kW'},{k:'puissanceMot',l:'Puissance outils motorisés',t:'num',u:'kW'},
  {k:'barreMax',l:'Ø barre maxi',t:'num',u:'mm'},{k:'axes',l:'Axes et canaux'},{k:'postes',l:'Postes outils'},{k:'arrosage',l:'Pression d’arrosage',u:'bar'},{k:'bac',l:'Capacité bac arrosage',t:'num',u:'L'},{k:'ravit',l:'Ravitailleur'},{k:'source',l:'Source des données'},{k:'notes',l:'Notes',t:'area'}];
-const PF=[{k:'machine',l:'Machine',t:'mach'},{k:'tache',l:'Tâche'},{k:'unite',l:'Fréquence exprimée en',t:'sel',o:['jours','heures']},{k:'freq',l:'Tous les',t:'num'},{k:'derniere',l:'Dernière réalisation',t:'date'},{k:'derniereH',l:'Compteur à la dernière réalisation',t:'num',u:'h'},{k:'duree',l:'Durée estimée',t:'num',u:'min'},{k:'consigne',l:'Consigne / mode opératoire',t:'area'}];
-const CATS=['Filtre','Courroie','Joint','Pince / canon','Lubrifiant','Pile de sauvegarde','Roulement','Capteur','Électrique','Hydraulique / pneumatique','Autre'];
-const PIF=[{k:'machine',l:'Machine',t:'mach'},{k:'categorie',l:'Catégorie',t:'sel',o:CATS},{k:'designation',l:'Désignation'},{k:'refConst',l:'Référence constructeur'},{k:'refFourn',l:'Référence fournisseur'},{k:'fournisseur',l:'Fournisseur'},{k:'codeInterne',l:'Code article interne (ERP)'},{k:'emplacement',l:'Emplacement'},{k:'stock',l:'Stock',t:'num'},{k:'seuil',l:'Seuil mini',t:'num'},{k:'prix',l:'Prix unitaire',t:'num',u:'€'},{k:'notes',l:'Notes',t:'area'}];
-const AF=[{k:'machine',l:'Machine',t:'mach'},{k:'cn',l:'Commande numérique'},{k:'code',l:'Code alarme'},{k:'libelle',l:'Libellé'},{k:'niveau',l:'Qui intervient',t:'sel',o:['Opérateur','Maintenance','Constructeur']},{k:'cause',l:'Cause probable',t:'area'},{k:'action',l:'Action corrective',t:'area'}];
-const JF=[{k:'date',l:'Date',t:'date'},{k:'machine',l:'Machine',t:'mach'},{k:'type',l:'Type',t:'sel',o:['Curatif','Préventif','Amélioration']},{k:'alarme',l:'Code alarme'},{k:'symptome',l:'Symptôme',t:'area'},{k:'cause',l:'Cause',t:'area'},{k:'action',l:'Action réalisée',t:'area'},{k:'pieces',l:'Pièces utilisées'},{k:'intervenant',l:'Intervenant'},{k:'temps',l:'Temps d’intervention',t:'num',u:'h'},{k:'arret',l:'Arrêt machine',t:'num',u:'h'}];
-const FF=[{k:'date',l:'Date',t:'date'},{k:'machine',l:'Machine',t:'mach'},{k:'produit',l:'Produit'},{k:'brix',l:'Lecture réfractomètre',t:'num',u:'°Brix'},{k:'facteur',l:'Facteur du produit',t:'num'},{k:'ph',l:'pH',t:'num'},{k:'note',l:'Observation',t:'area'}];
-const TT=['Plaquette','Foret','Fraise','Taraud','Autre'];
-const EF=[{t:'h',l:'Essai'},{k:'type',l:'Type d’outil',t:'sel',o:TT},{k:'statut',l:'Statut',t:'sel',o:['En cours','Validé','Refusé','Abandonné']},{k:'machine',l:'Machine',t:'mach'},{k:'debut',l:'Début de l’essai',t:'date'},
- {k:'piece',l:'Pièce et opération'},{k:'matiere',l:'Matière usinée'},{k:'objectif',l:'Objectif',t:'sel',o:['Baisser le coût par pièce','Augmenter la durée de vie','Améliorer l’état de surface','Mieux fractionner le copeau','Réduire le temps de cycle','Remplacer une référence indisponible','Autre']},{k:'volume',l:'Volume annuel de la pièce',t:'num',u:'pièces'},
- {t:'h',l:'Référence actuelle'},{k:'refA',l:'Référence'},{k:'fournA',l:'Fournisseur'},{k:'prixA',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'aretesA',l:'Arêtes utilisables',t:'num',u:'1 pour un foret'},{k:'vieA',l:'Durée de vie connue',t:'num',u:'pièces par arête'},{k:'condA',l:'Conditions de coupe',ph:'Vc, f, ap'},
- {t:'h',l:'Référence testée'},{k:'refT',l:'Référence'},{k:'fournT',l:'Fournisseur'},{k:'prixT',l:'Prix unitaire',t:'num',u:'€ HT'},{k:'aretesT',l:'Arêtes utilisables',t:'num',u:'1 pour un foret'},{k:'condT',l:'Conditions de coupe',ph:'Vc, f, ap'},
- {k:'conclusion',l:'Conclusion',t:'area'}];
-const K={essais:{d:EF,t:'un essai'},machines:{d:MF,t:'une machine'},plans:{d:PF,t:'une tâche préventive'},pieces:{d:PIF,t:'une pièce'},alarmes:{d:AF,t:'un code alarme'},journal:{d:JF,t:'une intervention'},fluide:{d:FF,t:'un relevé'}};
+const K={machines:{d:MF,t:'une machine'}};
 
 /* ---------- Fenêtre de saisie ---------- */
 function openForm(title,defs,obj,save,del){
@@ -533,34 +450,8 @@ const closeModal=()=>$('#modal').classList.remove('on');
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 function editK(k,id,preset){const src=id?S[k].find(x=>x.id===id):null;if(id&&!src)return;
-  openForm((id?'Modifier ':'Ajouter ')+K[k].t,K[k].d,src?{...src}:{...preset},o=>{upsert(k,o);if(k==='machines'&&!active){active=o.id;pref('active',active);refresh()}if(k==='essais'){openE=o.id;pref('openE',openE);refresh()}toast(k==='essais'&&!id?'Essai créé : notez les pièces réalisées à chaque changement d’arête ou d’outil':'Enregistré')},id?()=>{removeK(k,id);toast('Supprimé')}:null)}
+  openForm((id?'Modifier ':'Ajouter ')+K[k].t,K[k].d,src?{...src}:{...preset},o=>{upsert(k,o);if(k==='machines'&&!active){active=o.id;pref('active',active);refresh()}toast('Enregistré')},id?()=>{removeK(k,id);toast('Supprimé')}:null)}
 
-/* ---------- Statut des tâches préventives ---------- */
-function status(p){const f=num(p.freq);if(!(f>0))return{lvl:'',txt:'Fréquence à renseigner',rest:1e9};
-  if(p.unite==='heures'){const m=getM(p.machine),h=num(m&&m.heures),l=num(p.derniereH);
-    if(!isFinite(h)||!isFinite(l))return{lvl:'',txt:'Compteur à renseigner',rest:1e8};
-    const r=l+f-h;return{lvl:r<0?'bad':r<=f*.1?'warn':'ok',txt:r<0?`En retard de ${fmt(-r,0)} h`:`Dans ${fmt(r,0)} h`,rest:r/16}}
-  if(!p.derniere)return{lvl:'warn',txt:'Jamais réalisée',rest:-.5};
-  const nx=new Date(p.derniere+'T12:00:00');nx.setDate(nx.getDate()+f);const r=Math.round((nx-new Date(today()+'T12:00:00'))/864e5);
-  return{lvl:r<0?'bad':r<=Math.max(1,Math.round(f*.15))?'warn':'ok',txt:r<0?`En retard de ${-r} j`:r===0?'À faire aujourd’hui':`Dans ${r} j · ${nx.toLocaleDateString('fr-FR')}`,rest:r}}
-const forM=(arr,id,strict)=>arr.filter(x=>id?(x.machine===id||(!strict&&!x.machine)):true);
-const low=x=>isFinite(num(x.stock))&&isFinite(num(x.seuil))&&num(x.stock)<=num(x.seuil);
-
-/* ---------- Gabarits des éléments ---------- */
-const btns=(k,id,extra='')=>`<div class="row" style="margin-top:6px">${extra}<button class="btn ghost sm" data-edit="${k}:${esc(id)}">Modifier</button></div>`;
-const planItem=p=>{const s=status(p);return `<div class="item"><div class="h"><b>${esc(p.tache||'Tâche')}</b><span class="tag ${s.lvl}">${esc(s.txt)}</span></div>
-  <span class="sub">${esc(p.machine?mName(getM(p.machine)):'Toutes machines')} · tous les ${esc(fmt(num(p.freq),0))} ${esc(p.unite||'jours')}${p.duree?` · ${esc(fmt(num(p.duree),0))} min`:''}</span>
-  ${p.consigne?`<span class="sub">${esc(p.consigne)}</span>`:''}${btns('plans',p.id,`<button class="btn sm" data-done="${esc(p.id)}">Fait</button>`)}</div>`};
-const pieceItem=x=>`<div class="item"><div class="h"><b>${esc(x.designation||'Pièce')}</b>${x.stock!==''&&x.stock!=null?`<span class="tag ${low(x)?'bad':''}">Stock ${esc(fmt(num(x.stock),0))}${x.seuil!==''&&x.seuil!=null?' / mini '+esc(fmt(num(x.seuil),0)):''}</span>`:''}</div>
-  <span class="sub">${esc([x.categorie,x.machine?mName(getM(x.machine)):'Toutes machines'].filter(Boolean).join(' · '))}</span>
-  <span class="sub">${[['Réf. constructeur',x.refConst],['Réf. fournisseur',x.refFourn],['Fournisseur',x.fournisseur],['Code interne',x.codeInterne],['Emplacement',x.emplacement]].filter(a=>a[1]).map(a=>`${a[0]} : <b>${esc(a[1])}</b>`).join(' · ')||'Références à compléter'}</span>
-  ${btns('pieces',x.id,isFinite(num(x.stock))?`<button class="btn sm" data-stock="${esc(x.id)}">Sortie −1</button>`:'')}</div>`;
-const alarmItem=a=>`<div class="item"><div class="h"><b>${esc(a.code||'—')} · ${esc(a.libelle||'')}</b>${a.niveau?`<span class="tag">${esc(a.niveau)}</span>`:''}</div>
-  <span class="sub">${esc([a.cn,a.machine?mName(getM(a.machine)):'Toutes machines'].filter(Boolean).join(' · '))}</span>
-  ${a.cause?`<span class="sub">Cause : ${esc(a.cause)}</span>`:''}${a.action?`<span>Action : ${esc(a.action)}</span>`:''}${btns('alarmes',a.id)}</div>`;
-const jourItem=j=>`<div class="item"><div class="h"><b>${esc(frDate(j.date))} · ${esc(j.machine?mName(getM(j.machine)):'Atelier')}</b>${j.type?`<span class="tag ${j.type==='Curatif'?'warn':''}">${esc(j.type)}</span>`:''}</div>
-  ${j.alarme?`<span class="sub">Alarme ${esc(j.alarme)}</span>`:''}${j.symptome?`<span class="sub">Symptôme : ${esc(j.symptome)}</span>`:''}${j.cause?`<span class="sub">Cause : ${esc(j.cause)}</span>`:''}${j.action?`<span>${esc(j.action)}</span>`:''}
-  <span class="sub">${esc([j.pieces&&'Pièces : '+j.pieces,j.intervenant,isFinite(num(j.temps))&&fmt(num(j.temps),1)+' h d’intervention',isFinite(num(j.arret))&&fmt(num(j.arret),1)+' h d’arrêt'].filter(Boolean).join(' · '))}</span>${btns('journal',j.id)}</div>`;
 const empty=t=>`<div class="empty">${t}</div>`;
 
 /* ---------- Vue Calculs ---------- */
@@ -597,175 +488,22 @@ let openM=pref('openM')||'';
 function drawMachines(){
   if(!S.machines.length){$('#mlist').innerHTML=empty('Aucune machine pour l’instant. Ajoutez votre parc (CMZ, Nakamura, Tornos, Star…) avec le bouton « + Machine ».');$('#mdet').innerHTML='';return}
   if(!getM(openM))openM=S.machines[0].id;
-  $('#mlist').innerHTML=S.machines.map(m=>{const P=forM(S.plans,m.id).map(status),due=P.filter(s=>s.lvl==='bad'||s.lvl==='warn').length;
-    return `<button class="item${m.id===openM?' sel':''}" data-open="${esc(m.id)}"><div class="h"><b>${esc(mName(m))}</b>${due?`<span class="tag ${P.some(s=>s.lvl==='bad')?'bad':'warn'}">${due} à faire</span>`:''}</div><span class="sub">${esc([m.type,m.cn].filter(Boolean).join(' · ')||'Fiche à compléter')}${m.id===active?' · machine des calculs':''}</span></button>`}).join('');
-  const m=getM(openM),pl=forM(S.plans,m.id).sort((a,b)=>status(a).rest-status(b).rest),pi=forM(S.pieces,m.id),al=forM(S.alarmes,m.id),jo=forM(S.journal,m.id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const fl=forM(S.fluide,m.id,true).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  $('#mlist').innerHTML=S.machines.map(m=>{
+    return `<button class="item${m.id===openM?' sel':''}" data-open="${esc(m.id)}"><div class="h"><b>${esc(mName(m))}</b></div><span class="sub">${esc([m.type,m.cn].filter(Boolean).join(' · ')||'Fiche à compléter')}${m.id===active?' · machine des calculs':''}</span></button>`}).join('');
+  const m=getM(openM);
   $('#mdet').innerHTML=`<div class="row"><h2>${esc(mName(m))}</h2><button class="btn ghost sm" data-edit="machines:${esc(m.id)}">Modifier la fiche</button>${m.id!==active?`<button class="btn sm" data-use="${esc(m.id)}">Utiliser pour les calculs</button>`:''}</div>
    <div class="fiche">${MF.filter(f=>f.k!=='notes'&&f.k!=='marque'&&f.k!=='modele').map(f=>{const v=m[f.k];const has=v!==''&&v!=null;return `<div><small>${esc(f.l)}</small><b class="${has?'':'vide'}">${has?esc(f.t==='num'?fmt(num(v),2):v)+(f.u?' '+esc(f.u):''):'à compléter'}</b></div>`}).join('')}</div>
-   ${m.notes?`<p class="sub" style="margin-top:10px">${esc(m.notes)}</p>`:''}
-   ${fl?`<p class="sub" style="margin-top:10px">Dernier relevé fluide (${esc(frDate(fl.date))}) : <b>${esc(fmt(conc(fl),1))} %</b>${isFinite(num(fl.ph))?' · pH '+esc(fmt(num(fl.ph),1)):''}</p>`:''}
-   <div class="sec"><div class="row"><h3 style="margin:0 auto 0 0">Maintenance préventive</h3><button class="btn ghost sm" data-add="plans" data-m="${esc(m.id)}">+ Tâche</button></div><div class="list">${pl.map(planItem).join('')||empty('Aucune tâche. Saisissez le plan du manuel constructeur.')}</div></div>
-   <div class="sec"><div class="row"><h3 style="margin:0 auto 0 0">Pièces et consommables</h3><button class="btn ghost sm" data-add="pieces" data-m="${esc(m.id)}">+ Pièce</button></div><div class="list">${pi.map(pieceItem).join('')||empty('Aucune pièce référencée.')}</div></div>
-   <div class="sec"><div class="row"><h3 style="margin:0 auto 0 0">Codes alarmes</h3><button class="btn ghost sm" data-add="alarmes" data-m="${esc(m.id)}">+ Alarme</button></div><div class="list">${al.map(alarmItem).join('')||empty('Aucun code alarme saisi.')}</div></div>
-   <div class="sec"><div class="row"><h3 style="margin:0 auto 0 0">Dernières interventions</h3><button class="btn ghost sm" data-add="journal" data-m="${esc(m.id)}">+ Intervention</button></div><div class="list">${jo.slice(0,5).map(jourItem).join('')||empty('Aucune intervention enregistrée.')}</div></div>`}
+   ${m.notes?`<p class="sub" style="margin-top:10px">${esc(m.notes)}</p>`:''}`}
 
-/* ---------- Vue Maintenance ---------- */
-let msub=pref('msub')||'ech';
-const ADDL={ech:['plans','+ Tâche'],pieces:['pieces','+ Pièce'],alarmes:['alarmes','+ Alarme'],journal:['journal','+ Intervention'],ind:['journal','+ Intervention']};
-const match=(x,q)=>!q||Object.values(x).join(' ').toLowerCase().includes(q);
-function drawMaint(){
-  $$('#mchips .chip').forEach(b=>b.classList.toggle('on',b.dataset.m===msub));
-  $('#madd').textContent=ADDL[msub][1];$('#msearch').hidden=msub==='ind';
-  const mf=$('#mfil').value,q=$('#msearch').value.trim().toLowerCase();let h='';
-  if(msub==='ech'){const L=forM(S.plans,mf).filter(x=>match(x,q)).sort((a,b)=>status(a).rest-status(b).rest);
-    const nb=L.filter(p=>status(p).lvl==='bad').length,lw=forM(S.pieces,mf).filter(low);
-    h=(nb||lw.length?`<div class="w ${nb?'bad':'warn'}">${nb?nb+' tâche'+(nb>1?'s':'')+' en retard. ':''}${lw.length?lw.length+' pièce'+(lw.length>1?'s':'')+' sous le seuil de stock.':''}</div>`:'')+`<div class="list">${L.map(planItem).join('')||empty('Aucune tâche préventive. Ajoutez celles du manuel constructeur (graissage, filtres, vidanges, piles de sauvegarde…).')}</div>`}
-  else if(msub==='pieces'){const L=forM(S.pieces,mf).filter(x=>match(x,q)).sort((a,b)=>(low(b)-low(a))||String(a.designation).localeCompare(String(b.designation)));h=`<div class="list">${L.map(pieceItem).join('')||empty('Aucune pièce. Importez votre liste depuis Excel dans l’onglet Données, ou ajoutez-les une par une.')}</div>`}
-  else if(msub==='alarmes'){const L=forM(S.alarmes,mf).filter(x=>match(x,q)).sort((a,b)=>String(a.code).localeCompare(String(b.code),'fr',{numeric:true}));h=`<div class="list">${L.map(alarmItem).join('')||empty(q?'Aucun code trouvé pour cette recherche.':'Aucun code alarme. Saisissez ceux du manuel de votre commande numérique.')}</div>`}
-  else if(msub==='journal'){const L=forM(S.journal,mf,true).filter(x=>match(x,q)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));h=`<div class="list">${L.map(jourItem).join('')||empty('Aucune intervention enregistrée.')}</div>`}
-  else{const y=new Date();y.setFullYear(y.getFullYear()-1);const lim=y.toISOString().slice(0,10);
-    const rows=S.machines.filter(m=>!mf||m.id===mf).map(m=>{const J=S.journal.filter(j=>j.machine===m.id&&String(j.date)>=lim),C=J.filter(j=>j.type==='Curatif');
-      const arr=C.reduce((s,j)=>s+(num(j.arret)||0),0),tps=C.reduce((s,j)=>s+(num(j.temps)||0),0),late=forM(S.plans,m.id).filter(p=>status(p).lvl==='bad').length;
-      return `<tr><td>${esc(mName(m))}</td><td>${C.length}</td><td>${fmt(arr,1)}</td><td>${C.length?fmt(tps/C.length,2):'—'}</td><td>${C.length?fmt(365/C.length,0):'—'}</td><td>${J.filter(j=>j.type==='Préventif').length}</td><td>${late}</td></tr>`}).join('');
-    h=rows?`<p class="desc">Sur les 12 derniers mois, à partir du journal.</p><div class="scroll"><table class="t"><thead><tr><th>Machine</th><th>Pannes</th><th>Arrêt (h)</th><th>MTTR (h)</th><th>Jours entre pannes</th><th>Préventifs faits</th><th>Tâches en retard</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">MTTR : temps moyen d’intervention par panne. Jours entre pannes : 365 / nombre de pannes (approximation du MTBF).</p>`:empty('Ajoutez des machines et des interventions pour voir les indicateurs.')}
-  $('#mbody').innerHTML=h}
-$('#mchips').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;msub=b.dataset.m;pref('msub',msub);drawMaint()});
-$('#mfil').addEventListener('change',()=>{pref('mfil',$('#mfil').value);drawMaint()});
-$('#msearch').addEventListener('input',drawMaint);
-$('#madd').addEventListener('click',()=>{const k=ADDL[msub][0];editK(k,null,defaults(k,$('#mfil').value))});
-function defaults(k,m){if(!m&&(k==='fluide'||k==='journal'))m=active;const o={machine:m||''};if(k==='journal'){o.date=today();o.type='Curatif'}
-  if(k==='fluide'){o.date=today();const last=S.fluide.filter(f=>!m||f.machine===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];if(last){o.facteur=last.facteur;o.produit=last.produit}}
-  if(k==='plans')o.unite='jours';if(k==='essais'){o.machine=m||active||'';o.statut='En cours';o.debut=today()}if(k==='alarmes'){const M=getM(m);if(M&&M.cn)o.cn=M.cn}return o}
-
-/* ---------- Vue Fluide ---------- */
-const conc=f=>num(f.brix)*(isFinite(num(f.facteur))?num(f.facteur):1);
-function flCalc(){const b=num($('#fl-brix').value),f=num($('#fl-fac').value),mi=num($('#fl-min').value),ma=num($('#fl-max').value),c=b*(isFinite(f)?f:1);
-  let st='';if(isFinite(c)&&isFinite(mi)&&isFinite(ma)){st=c<mi?`<div class="w warn">Trop faible : risque de corrosion, d’usure d’outil et de développement bactérien.</div>`:c>ma?`<div class="w warn">Trop forte : risque de moussage, d’irritation de la peau et surconsommation de produit.</div>`:`<div class="w">Dans la plage visée.</div>`}
-  $('#fl-res').innerHTML=`<p class="lbl">Concentration</p><div class="bigrow"><span class="big">${esc(fmt(c,1))}</span><span class="unit">%</span></div>${st}<p class="note">Concentration = lecture °Brix × facteur (indiqué sur la fiche technique du produit).</p>`;
-  pref('fl',[$('#fl-brix').value,$('#fl-fac').value,$('#fl-min').value,$('#fl-max').value])}
-function apCalc(){const V=num($('#ap-v').value),c1=num($('#ap-c1').value),va=num($('#ap-va').value),c2=num($('#ap-c2').value);
-  if(!(V>=0&&va>0&&c1>=0&&c2>0&&c2<100)){$('#ap-res').innerHTML='<div class="w warn">Renseignez les volumes et les concentrations.</div>';return}
-  const r=E.appoint(V,c1,va,c2);
-  $('#ap-res').innerHTML=`<p class="lbl">Concentré pur à verser</p><div class="bigrow"><span class="big">${esc(fmt(r.conc,1))}</span><span class="unit">L</span></div>
-   <table class="kv"><tr><td>Eau à ajouter</td><td>${esc(fmt(r.water,1))}</td><td>L</td></tr><tr><td>Concentration finale</td><td>${esc(fmt(r.final,2))}</td><td>%</td></tr><tr><td>Volume final</td><td>${esc(fmt(V+va,0))}</td><td>L</td></tr></table>
-   ${r.cas==='eau'?'<div class="w warn">Le bac est déjà trop concentré : complétez uniquement avec de l’eau.</div>':r.cas==='trop'?'<div class="w warn">Même avec du concentré pur, la cible n’est pas atteinte avec ce volume d’appoint.</div>':''}
-   <p class="note">Versez toujours le concentré dans l’eau, jamais l’inverse.</p>`;
-  pref('ap',[$('#ap-v').value,$('#ap-c1').value,$('#ap-va').value,$('#ap-c2').value])}
-['#fl-brix','#fl-fac','#fl-min','#fl-max'].forEach(s=>$(s).addEventListener('input',()=>{flCalc();drawChart()}));
-['#ap-v','#ap-c1','#ap-va','#ap-c2'].forEach(s=>$(s).addEventListener('input',apCalc));
-{const a=pref('fl');if(Array.isArray(a))['#fl-brix','#fl-fac','#fl-min','#fl-max'].forEach((s,i)=>{if(a[i]!=null)$(s).value=a[i]});const b=pref('ap');if(Array.isArray(b))['#ap-v','#ap-c1','#ap-va','#ap-c2'].forEach((s,i)=>{if(b[i]!=null)$(s).value=b[i]})}
-$('#flm').addEventListener('change',()=>{pref('flm',$('#flm').value);drawFluide()});
-function drawFluide(){const m=$('#flm').value,L=S.fluide.filter(f=>!m||f.machine===m).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  $('#fllist').innerHTML=L.map(f=>`<div class="item"><div class="h"><b>${esc(frDate(f.date))} · ${esc(f.machine?mName(getM(f.machine)):'Atelier')}</b><span class="tag">${esc(fmt(conc(f),1))} %</span></div><span class="sub">${esc([f.produit,isFinite(num(f.brix))&&fmt(num(f.brix),1)+' °Brix',isFinite(num(f.facteur))&&'facteur '+fmt(num(f.facteur),2),isFinite(num(f.ph))&&'pH '+fmt(num(f.ph),1)].filter(Boolean).join(' · '))}</span>${f.note?`<span class="sub">${esc(f.note)}</span>`:''}${btns('fluide',f.id)}</div>`).join('')||empty('Aucun relevé. Notez la concentration et le pH à chaque contrôle pour suivre l’évolution du bac.');
-  drawChart()}
-function drawChart(){const s=$('#flchart'),m=$('#flm').value,P=S.fluide.filter(f=>(!m||f.machine===m)&&f.date&&isFinite(conc(f))).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const W=s.clientWidth,H=s.clientHeight;if(!W)return;
-  if(P.length<2){s.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="14">${W<420?'Courbe à partir de deux relevés':'La courbe de concentration s’affiche à partir de deux relevés'}</text></svg>`;return}
-  const mi=num($('#fl-min').value),ma=num($('#fl-max').value),vals=P.map(conc).concat([mi,ma].filter(isFinite));
-  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1){lo-=.5;hi+=.5}const pad=(hi-lo)*.15;lo-=pad;hi+=pad;
-  const t0=new Date(P[0].date).getTime(),t1=new Date(P[P.length-1].date).getTime(),l=44,r=16,tp=14,bt=26;
-  const X=d=>t1>t0?l+(W-l-r)*((new Date(d).getTime()-t0)/(t1-t0)):l+(W-l-r)/2,Y=v=>tp+(H-tp-bt)*(1-(v-lo)/(hi-lo));
-  let g='';if(isFinite(mi)&&isFinite(ma)&&ma>mi)g+=`<rect x="${l}" y="${Y(ma)}" width="${W-l-r}" height="${Math.max(0,Y(mi)-Y(ma))}" fill="var(--ok)" opacity=".14"/>`;
-  [lo+pad,hi-pad].forEach(v=>{g+=`<text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(fmt(v,1))}</text>`});
-  g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${P.map(f=>X(f.date)+','+Y(conc(f))).join(' ')}"/>`;
-  g+=P.map(f=>`<circle cx="${X(f.date)}" cy="${Y(conc(f))}" r="4" fill="var(--acc)"/>`).join('');
-  g+=`<text x="${l}" y="${H-7}" font-size="13" fill="var(--mut)">${esc(frDate(P[0].date))}</text><text x="${W-r}" y="${H-7}" text-anchor="end" font-size="13" fill="var(--mut)">${esc(frDate(P[P.length-1].date))}</text>`;
-  s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution de la concentration en %">${g}</svg>`}
-const chartRO=new ResizeObserver(()=>{if(view==='fluide')drawChart()});chartRO.observe($('#flchart'));
-
-/* ---------- Vue Essais outils ---------- */
-let esub=pref('esub')||'cours',openE=pref('openE')||'';
-const ETAG={'Validé':'ok','Refusé':'bad'};
-const getE=id=>S.essais.find(e=>e.id===id);
-const isOpen=e=>(e.statut||'En cours')==='En cours';
-const uW=e=>e.type==='Plaquette'?'arête':'outil';
-const deU=e=>e.type==='Plaquette'?'d’arête':'d’outil';
-const lU=e=>e.type==='Plaquette'?'l’arête':'l’outil';
-const nU=(e,n,adj)=>{const f=e.type==='Plaquette',s=n>1?'s':'';return n+' '+(f?'arête':'outil')+s+(adj?' '+adj+(f?'e':'')+s:'')};
-const encore=r=>/encore en service/.test(r.fin||'');
-const casse=r=>/Casse|Écaillage/.test(r.fin||'');
-const RFOF=e=>[{k:'date',l:'Date',t:'date'},{k:'ref',l:'Référence suivie',t:'sel',o:['Testée','Actuelle']},{k:'pieces',l:'Pièces réalisées avec '+lU(e),t:'num',u:'pièces'},
- {k:'fin',l:'Fin de '+lU(e),t:'sel',o:['Usure normale','Écaillage','Casse','Arête rapportée','Cote ou état de surface hors tolérance',(e.type==='Plaquette'?'Arête':'Outil')+' encore en service']},
- {k:'ra',l:'Rugosité mesurée Ra',t:'num',u:'µm'},{k:'copeau',l:'Copeau',t:'sel',o:['Non noté','Bien fractionné','Acceptable','Long ou enroulé']},{k:'note',l:'Observation',t:'area'}];
-function side(e,w){const L=(e.res||[]).filter(r=>(r.ref||'Testée')===w&&num(r.pieces)>0),v=L.map(r=>num(r.pieces)),ra=L.map(r=>num(r.ra)).filter(isFinite);
-  return{n:v.length,mean:v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN,open:L.filter(encore).length,casse:L.filter(casse).length,ra:ra.length?ra.reduce((a,b)=>a+b,0)/ra.length:NaN}}
-function eStats(e){const A=side(e,'Actuelle'),T=side(e,'Testée');
-  const ar=x=>{const a=num(x);return a>0?a:(e.type==='Plaquette'?NaN:1)};
-  const vA=A.n?A.mean:num(e.vieA),vT=T.mean,cA=num(e.prixA)/ar(e.aretesA)/vA,cT=num(e.prixT)/ar(e.aretesT)/vT,vol=num(e.volume);
-  return{A,T,vA,vT,cA,cT,dV:vT/vA-1,dC:cT/cA-1,gain:vol>0?(cA-cT)*vol:NaN}}
-const pct=x=>isFinite(x)?(x>0?'+':x<0?'−':'')+fmt(Math.abs(x*100),0)+' %':'—';
-function eVerdict(e,s){
-  if(!s.T.n)return{lvl:'warn',txt:`Aucun résultat sur la référence testée : à chaque changement ${deU(e)}, notez le nombre de pièces réalisées.`};
-  if(!isFinite(s.vA))return{lvl:'warn',txt:`${nU(e,s.T.n,'suivi')} sur la référence testée. Pour comparer, renseignez la durée de vie de la référence actuelle dans la fiche de l’essai, ou suivez aussi quelques ${uW(e)}s actuel${e.type==='Plaquette'?'le':''}s.`};
-  let t=`Durée de vie ${pct(s.dV)}`+(isFinite(s.dC)?`, coût outil par pièce ${pct(s.dC)}`:'')+'.';
-  if(isFinite(s.gain))t+=s.gain>=0?` Économie estimée : ${fmt(s.gain,0)} € par an.`:` Surcoût estimé : ${fmt(-s.gain,0)} € par an.`;
-  const x=[];
-  if(s.T.n<3)x.push(`Seulement ${nU(e,s.T.n,'suivi')} : attendez au moins 3 ${uW(e)}s avant de décider.`);
-  if(s.T.casse)x.push(`${s.T.casse} casse${s.T.casse>1?'s':''} ou écaillage${s.T.casse>1?'s':''} sur la référence testée.`);
-  if(s.T.open)x.push(`${nU(e,s.T.open)} encore en service : la durée de vie testée est sous-estimée.`);
-  const good=isFinite(s.dC)?s.dC<0:s.dV>0;
-  return{lvl:x.length?'warn':good?'':'bad',txt:t+(x.length?' '+x.join(' '):'')}}
-function eText(e){const s=eStats(e),u=uW(e),m=e.machine?mName(getM(e.machine)):'';
-  return[`Essai ${(e.type||'outil').toLowerCase()}${e.piece?' – '+e.piece:''}${m?' – '+m:''}`,
-   `Statut : ${e.statut||'En cours'}${e.debut?' · début le '+frDate(e.debut):''}${e.finDate?' · décision le '+frDate(e.finDate):''}`,
-   e.objectif?'Objectif : '+e.objectif:'',e.matiere?'Matière : '+e.matiere:'',
-   `Référence actuelle : ${e.refA||'à préciser'}${e.fournA?' ('+e.fournA+')':''} · ${fmt(num(e.prixA),2)} € · ${fmt(s.vA,0)} pièces par ${u} · ${fmt(s.cA,3)} € par pièce`,
-   `Référence testée : ${e.refT||'à préciser'}${e.fournT?' ('+e.fournT+')':''} · ${fmt(num(e.prixT),2)} € · ${fmt(s.vT,0)} pièces par ${u} (${nU(e,s.T.n,'suivi')}) · ${fmt(s.cT,3)} € par pièce`,
-   'Bilan : '+eVerdict(e,s).txt,e.conclusion?'Conclusion : '+e.conclusion:''].filter(Boolean).join('\n')}
-function showText(title,txt){const sh=$('#sheet');sh.innerHTML=`<h2>${esc(title)}</h2><textarea readonly rows="10" aria-label="${esc(title)}">${esc(txt)}</textarea><div class="row" style="margin-top:10px"><button class="btn ghost" type="button" data-x>Fermer</button></div>`;
-  $('#modal').classList.add('on');sh.querySelector('[data-x]').addEventListener('click',closeModal);const ta=sh.querySelector('textarea');ta.focus();ta.select()}
-function drawEssais(){
-  $$('#echips .chip').forEach(b=>b.classList.toggle('on',b.dataset.e===esub));
-  const mf=$('#efil').value,q=$('#esearch').value.trim().toLowerCase(),all=S.essais;
-  const y=new Date();y.setFullYear(y.getFullYear()-1);const lim=y.toISOString().slice(0,10);
-  const val=all.filter(e=>e.statut==='Validé'&&String(e.finDate||e.debut||'9999')>=lim),g=val.map(e=>eStats(e).gain).filter(isFinite);
-  $('#ekpi').innerHTML=all.length?`<div><small>Essais en cours</small><b>${all.filter(isOpen).length}</b></div><div><small>Validés sur 12 mois</small><b>${val.length}</b></div><div><small>Économie par an (validés)</small><b>${g.length?esc(fmt(g.reduce((a,b)=>a+b,0),0))+' €':'—'}</b></div>`:'';
-  const L=all.filter(e=>(!mf||e.machine===mf)&&(esub==='tous'||(esub==='cours')===isOpen(e))&&match(e,q)).sort((a,b)=>(isOpen(b)-isOpen(a))||String(b.debut||'').localeCompare(String(a.debut||'')));
-  if(!L.length){$('#elist').innerHTML=empty(!all.length?'Aucun essai. Créez-en un avec « + Essai » : la référence actuelle, la référence testée, puis les pièces réalisées à chaque changement d’arête ou d’outil.':q||mf?'Aucun essai pour ce filtre.':esub==='cours'?'Aucun essai en cours. Les essais clos sont dans « Terminés ».':'Aucun essai terminé pour l’instant.');$('#edet').innerHTML='';return}
-  if(!L.some(e=>e.id===openE))openE=L[0].id;
-  $('#elist').innerHTML=L.map(e=>{const s=eStats(e);return `<button class="item${e.id===openE?' sel':''}" data-eopen="${esc(e.id)}"><div class="h"><b>${esc(e.type||'Outil')} · ${esc(e.refT||'référence à préciser')}</b><span class="tag ${ETAG[e.statut]||''}">${esc(e.statut||'En cours')}</span></div>
-    <span class="sub">${esc([e.refA&&'remplace '+e.refA,e.machine?mName(getM(e.machine)):'',e.piece].filter(Boolean).join(' · ')||'Fiche à compléter')}</span>
-    <span class="sub">${esc(s.T.n?`${nU(e,s.T.n,'suivi')} · durée de vie ${pct(s.dV)} · coût par pièce ${pct(s.dC)}`:'Aucun résultat pour l’instant')}</span></button>`}).join('');
-  drawEDet(getE(openE))}
-function drawEDet(e){const s=eStats(e),u=uW(e),U=u[0].toUpperCase()+u.slice(1),v=eVerdict(e,s),R=(e.res||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const mx=Math.max(1,...R.map(r=>num(r.pieces)).filter(isFinite)),pa=num(e.prixA),pt=num(e.prixT),dRa=s.T.ra/s.A.ra-1;
-  const cls=(x,lowGood)=>!isFinite(x)||Math.abs(x)<.005?'':((x<0)===lowGood?'up':'dn');
-  const row=(l,a,t,d,c)=>`<tr><td>${esc(l)}</td><td>${esc(a)}</td><td>${esc(t)}</td><td class="${c||''}">${esc(d)}</td></tr>`;
-  const fiche=!s.A.n&&isFinite(s.vA);
-  $('#edet').innerHTML=`<div class="row"><h2>${esc(e.type||'Outil')} · ${esc(e.refT||'référence à préciser')}</h2><button class="btn ghost sm" data-edit="essais:${esc(e.id)}">Modifier l’essai</button></div>
-   <p class="sub" style="margin-top:6px">${esc([e.machine?mName(getM(e.machine)):'Toutes machines',e.piece,e.matiere,e.objectif,e.debut&&'depuis le '+frDate(e.debut),e.finDate&&'décision le '+frDate(e.finDate)].filter(Boolean).join(' · '))}</p>
-   <div class="w ${v.lvl}">${esc(v.txt)}</div>
-   <div class="refs"><span><span class="sub">Actuelle : </span><b>${esc(e.refA||'à préciser')}</b>${esc([e.fournA,e.condA].filter(Boolean).map(x=>' · '+x).join(''))}</span><span><span class="sub">Testée : </span><b>${esc(e.refT||'à préciser')}</b>${esc([e.fournT,e.condT].filter(Boolean).map(x=>' · '+x).join(''))}</span></div>
-   <div class="scroll"><table class="t cmpt"><thead><tr><th></th><th>Actuelle</th><th>Testée</th><th>Écart</th></tr></thead><tbody>
-    ${row('Prix (€)',fmt(pa,2),fmt(pt,2),pct(pt/pa-1))}
-    ${row('Pièces par '+u,fmt(s.vA,0)+(fiche?' *':''),fmt(s.vT,0),pct(s.dV),cls(s.dV,false))}
-    ${row(U+'s suivi'+(u==='arête'?'e':'')+'s',String(s.A.n),String(s.T.n),'')}
-    ${row('Coût par pièce (€)',fmt(s.cA,3),fmt(s.cT,3),pct(s.dC),cls(s.dC,true))}
-    ${row('Ra moyen (µm)',fmt(s.A.ra,2),fmt(s.T.ra,2),pct(dRa),cls(dRa,true))}
-   </tbody></table></div>
-   ${fiche?'<p class="note">* Durée de vie de la référence actuelle saisie dans la fiche de l’essai.</p>':''}
-   <div class="sec"><div class="row"><h3 style="margin:0 auto 0 0">Résultats</h3><button class="btn sm" data-res="${esc(e.id)}">+ Résultat</button></div>
-   ${R.length?`<div class="leg"><span><i></i>Testée</span><span><i class="a"></i>Actuelle</span></div><div class="bars" role="img" aria-label="Pièces réalisées par ${esc(u)}, dans l’ordre des résultats">${R.map(r=>{const p=num(r.pieces);return `<div class="bar"><span>${esc(frDate(r.date).slice(0,5))}</span><i class="${r.ref==='Actuelle'?'a':''}" style="width:${isFinite(p)?Math.max(1,p/mx*100):0}%"></i><b>${esc(fmt(p,0))}</b></div>`}).join('')}</div>`:''}
-   <div class="list">${R.slice().reverse().map(r=>{const d=[isFinite(num(r.ra))&&'Ra '+fmt(num(r.ra),2)+' µm',r.copeau&&r.copeau!=='Non noté'&&'Copeau '+r.copeau.toLowerCase()].filter(Boolean).join(' · ');
-     return `<div class="item"><div class="h"><b>${esc(frDate(r.date))} · ${esc(r.ref||'Testée')} · ${esc(fmt(num(r.pieces),0))} pièces</b>${r.fin?`<span class="tag ${casse(r)?'bad':/tolérance/.test(r.fin)?'warn':''}">${esc(r.fin)}</span>`:''}</div>
-     ${d?`<span class="sub">${esc(d)}</span>`:''}${r.note?`<span class="sub">${esc(r.note)}</span>`:''}<div class="row" style="margin-top:6px"><button class="btn ghost sm" data-resed="${esc(e.id)}:${esc(r.id)}">Modifier</button></div></div>`}).join('')||empty(`Aucun résultat. À chaque changement ${deU(e)}, notez le nombre de pièces réalisées et la raison du changement.`)}</div></div>
-   <div class="sec row">${isOpen(e)?`<button class="btn" data-eclose="${esc(e.id)}:Validé">Valider la référence</button><button class="btn ghost" data-eclose="${esc(e.id)}:Refusé">Refuser</button>`:`<button class="btn ghost" data-eclose="${esc(e.id)}:En cours">Rouvrir l’essai</button>`}<button class="btn ghost" data-ecopy="${esc(e.id)}">Copier la synthèse</button></div>
-   <p class="note">Coût outil seul : il ne compte ni le temps de changement ${deU(e)} ni le temps machine. Prix et durées de vie à confirmer avec le fournisseur.</p>`}
-$('#echips').addEventListener('click',ev=>{const b=ev.target.closest('[data-e]');if(!b)return;esub=b.dataset.e;pref('esub',esub);drawEssais()});
-$('#efil').addEventListener('change',()=>{pref('efil',$('#efil').value);drawEssais()});
-$('#esearch').addEventListener('input',drawEssais);
+/* Maintenance, fluide de coupe et essais outils ont quitté UsiCalc : leurs données déjà saisies restent dans la sauvegarde. */
+function defaults(){return{}}
 
 /* ---------- Vue Données ---------- */
-const CSVH={pieces:['designation','categorie','ref_constructeur','ref_fournisseur','fournisseur','code_interne','stock','seuil','emplacement','prix','machine'],alarmes:['code','libelle','cause','action','niveau','cn','machine'],plans:['tache','frequence','unite','consigne','duree','machine']};
-const CSVM={designation:'designation',categorie:'categorie',refconstructeur:'refConst',reffournisseur:'refFourn',fournisseur:'fournisseur',codeinterne:'codeInterne',codesylob:'codeInterne',codearticle:'codeInterne',stock:'stock',seuil:'seuil',emplacement:'emplacement',prix:'prix',machine:'machine',notes:'notes',code:'code',libelle:'libelle',cause:'cause',action:'action',niveau:'niveau',cn:'cn',commande:'cn',tache:'tache',frequence:'freq',unite:'unite',consigne:'consigne',duree:'duree'};
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
-function splitCSV(line,sep){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===sep){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim())}
 function drawData(){const c=KEYS.map(k=>S[k].length);
-  $('#st-info').textContent=(db?(ro?'Données partagées, en lecture seule pour vous. ':'Données enregistrées dans l’artefact : elles vous suivent sur tous vos appareils. '):'Données gardées dans ce navigateur uniquement : copiez-les régulièrement pour ne rien perdre. ')+`${c[0]} machine(s), ${c[2]} pièce(s), ${c[3]} code(s) alarme, ${c[1]} tâche(s) préventive(s), ${c[4]} intervention(s), ${c[5]} relevé(s) fluide, ${c[6]} essai(s) outil.`;
+  const old=c.slice(1).reduce((a,b)=>a+b,0);
+  $('#st-info').textContent=(db?(ro?'Données partagées, en lecture seule pour vous. ':'Données enregistrées dans l’artefact : elles vous suivent sur tous vos appareils. '):'Données gardées dans ce navigateur uniquement : copiez-les régulièrement pour ne rien perdre. ')+`${c[0]} machine(s).`+(old?` Anciennes données de maintenance, de fluide et d’essais gardées dans la sauvegarde : ${old} élément(s).`:'');
   const o={app:'UsiCalc',version:1,date:new Date().toISOString()};KEYS.forEach(k=>o[k]=S[k]);$('#exp-ta').value=JSON.stringify(o,null,1);
-  $('#csv-help').textContent='En-têtes : '+CSVH[$('#csv-type').value].join(' ; ')}
-$('#csv-type').addEventListener('change',drawData);
+}
 $('#exp-copy').addEventListener('click',async()=>{const t=$('#exp-ta').value;try{await navigator.clipboard.writeText(t);toast('Données copiées : collez-les dans un fichier texte ou un mail')}catch(e){$('#exp-ta').select();toast('Copie refusée : sélectionnez le texte et copiez-le')}});
 $('#imp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp-ta').value=String(r.result);toast('Fichier chargé : vérifiez puis remplacez')};r.readAsText(f)});
 $('#imp-go').addEventListener('click',()=>{const b=$('#imp-go');let o;try{o=JSON.parse($('#imp-ta').value)}catch(e){toast('JSON illisible');return}
@@ -773,47 +511,21 @@ $('#imp-go').addEventListener('click',()=>{const b=$('#imp-go');let o;try{o=JSON
   if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer : tout remplacer';b.className='btn danger';return}
   b.dataset.ok='';b.textContent='Remplacer les données';b.className='btn';
   KEYS.forEach(k=>{if(Array.isArray(o[k])){S[k]=o[k].filter(x=>x&&typeof x==='object').map(x=>({...x,id:String(x.id||uid())}));commit(k)}});refresh();toast('Données restaurées')});
-$('#csv-go').addEventListener('click',()=>{const k=$('#csv-type').value,lines=$('#csv-ta').value.split(/\r?\n/).filter(l=>l.trim());if(lines.length<2){toast('Il faut une ligne d’en-tête et au moins une ligne');return}
-  const sep=lines[0].includes(';')?';':lines[0].includes('\t')?'\t':',',hd=splitCSV(lines[0],sep).map(h=>CSVM[norm(h)]||null);if(!hd.some(Boolean)){toast('En-têtes non reconnus');return}
-  let n=0;lines.slice(1).forEach(l=>{const c=splitCSV(l,sep),o={id:uid()};hd.forEach((h,i)=>{if(h&&c[i]!==undefined&&c[i]!=='')o[h]=c[i]});
-    if(o.machine){const mm=S.machines.find(m=>norm(mName(m))===norm(o.machine)||norm(m.modele||'')===norm(o.machine));o.machine=mm?mm.id:''}
-    ['stock','seuil','prix','freq','duree'].forEach(f=>{if(o[f]!==undefined){const v=num(o[f]);o[f]=isFinite(v)?v:''}});
-    if(k==='plans'&&!o.unite)o.unite='jours';if(Object.keys(o).length>1){S[k].push(o);n++}});
-  commit(k);refresh();$('#csv-ta').value='';toast(n+' ligne(s) ajoutée(s)')});
-
 /* ---------- Navigation et rafraîchissement ---------- */
-const VIEWS=['calcul','machines','maintenance','fluide','essais','donnees'];let view='calcul';
+const VIEWS=['calcul','machines','donnees'];let view='calcul';
 function fillSel(sel,allLbl,keep){const v=keep!==undefined?keep:sel.value;sel.innerHTML=(allLbl?`<option value="">${esc(allLbl)}</option>`:'')+S.machines.map(m=>`<option value="${esc(m.id)}">${esc(mName(m))}</option>`).join('');sel.value=[...sel.options].some(o=>o.value===v)?v:(sel.options[0]?sel.options[0].value:'')}
 function refresh(){fillSel($('#act'),'Aucune machine',active);
-  fillSel($('#mfil'),'Toutes machines',$('#mfil').value||pref('mfil')||'');fillSel($('#flm'),'Toutes machines',$('#flm').value||pref('flm')||'');fillSel($('#efil'),'Toutes machines',$('#efil').value||pref('efil')||'');
-  if(view==='calcul')calc();else if(view==='machines')drawMachines();else if(view==='maintenance')drawMaint();else if(view==='fluide'){flCalc();apCalc();drawFluide()}else if(view==='essais')drawEssais();else drawData()}
+  if(view==='calcul')calc();else if(view==='machines')drawMachines();else drawData()}
 function go(v){if(!VIEWS.includes(v))v='calcul';view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav.tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});const dl=$('#dlink');dl.classList.toggle('on',v==='donnees');if(v==='donnees')dl.setAttribute('aria-current','page');else dl.removeAttribute('aria-current');refresh();window.scrollTo(0,0);updPeek()}
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('#act').addEventListener('change',()=>{active=$('#act').value;pref('active',active);refresh();toast(active?'Limites de '+mName(activeM())+' appliquées aux calculs':'Aucune machine : limites non vérifiées')});
 
-document.addEventListener('click',e=>{const t=e.target.closest('[data-calc],[data-open],[data-edit],[data-add],[data-done],[data-stock],[data-use],[data-eopen],[data-res],[data-resed],[data-eclose],[data-ecopy]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-calc],[data-open],[data-edit],[data-add],[data-use]');if(!t)return;const d=t.dataset;
   if(d.calc){cur=d.calc;pref('calc',cur);drawChips();drawCalc();const c=$(`[data-calc="${cur}"]`);if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(d.open){openM=d.open;pref('openM',openM);drawMachines();if(innerWidth<860)$('#mdet').scrollIntoView({block:'start'})}
   else if(d.edit){const i=d.edit.indexOf(':');editK(d.edit.slice(0,i),d.edit.slice(i+1))}
-  else if(d.add){editK(d.add,null,defaults(d.add,d.m||(d.add==='fluide'?$('#flm').value:d.add==='essais'?$('#efil').value:'')))}
-  else if(d.eopen){openE=d.eopen;pref('openE',openE);drawEssais();if(innerWidth<860)$('#edet').scrollIntoView({block:'start'})}
-  else if(d.res){const x=getE(d.res);if(!x)return;openForm('Résultat · '+(x.refT||x.type||'essai'),RFOF(x),{date:today(),ref:'Testée',fin:'Usure normale',copeau:'Non noté'},o=>{(x.res=x.res||[]).push({...o,id:uid()});commit('essais');refresh();toast('Résultat enregistré')})}
-  else if(d.resed){const i=d.resed.indexOf(':'),x=getE(d.resed.slice(0,i)),rid=d.resed.slice(i+1),r=x&&(x.res||[]).find(y=>y.id===rid);if(!r)return;
-    openForm('Modifier le résultat',RFOF(x),{...r},o=>{Object.assign(r,o);commit('essais');refresh();toast('Enregistré')},()=>{x.res=x.res.filter(y=>y.id!==rid);commit('essais');refresh();toast('Résultat supprimé')})}
-  else if(d.eclose){const i=d.eclose.indexOf(':'),x=getE(d.eclose.slice(0,i)),st=d.eclose.slice(i+1);if(!x)return;
-    if(st==='En cours'){x.statut='En cours';x.finDate='';commit('essais');refresh();toast('Essai rouvert');return}
-    openForm(st==='Validé'?'Valider la référence testée':'Refuser la référence testée',[{k:'finDate',l:'Date de la décision',t:'date'},{k:'conclusion',l:'Conclusion',t:'area'}],{finDate:today(),conclusion:x.conclusion||''},
-      o=>{x.statut=st;x.finDate=o.finDate||today();x.conclusion=o.conclusion;commit('essais');refresh();toast(st==='Validé'?'Référence validée':'Essai clos : référence refusée')})}
-  else if(d.ecopy){const x=getE(d.ecopy);if(!x)return;const txt=eText(x);
-    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Synthèse copiée : collez-la dans un mail'),()=>showText('Synthèse de l’essai',txt))}
-  else if(d.use){active=d.use;pref('active',active);refresh();toast('Limites de '+mName(activeM())+' appliquées aux calculs')}
-  else if(d.stock){const x=S.pieces.find(p=>p.id===d.stock);if(!x)return;x.stock=Math.max(0,(num(x.stock)||0)-1);commit('pieces');refresh();toast('Stock de '+(x.designation||'la pièce')+' : '+x.stock+(low(x)?' (sous le seuil, à commander)':''))}
-  else if(d.done){const p=S.plans.find(x=>x.id===d.done);if(!p)return;const m=getM(p.machine);
-    openForm('Tâche réalisée : '+(p.tache||''),[{k:'date',l:'Date',t:'date'},{k:'h',l:'Compteur machine',t:'num',u:'h'},{k:'qui',l:'Intervenant'},{k:'rem',l:'Remarque',t:'area'}],{date:today(),h:m&&isFinite(num(m.heures))?num(m.heures):''},o=>{
-      p.derniere=o.date||today();if(isFinite(num(o.h)))p.derniereH=num(o.h);
-      if(m&&isFinite(num(o.h))&&!(num(m.heures)>=num(o.h))){m.heures=num(o.h);commit('machines')}
-      S.journal.push({id:uid(),date:p.derniere,machine:p.machine||'',type:'Préventif',action:(p.tache||'')+(o.rem?' — '+o.rem:''),intervenant:o.qui,temps:isFinite(num(p.duree))?Math.round(num(p.duree)/6)/10:''});
-      commit('plans');commit('journal');refresh();toast('Tâche enregistrée dans le journal')})}});
+  else if(d.add){editK(d.add,null,defaults())}
+  else if(d.use){active=d.use;pref('active',active);refresh();toast('Limites de '+mName(activeM())+' appliquées aux calculs')}});
 
 /* ---------- Démarrage ---------- */
 drawChips();drawCalc();
