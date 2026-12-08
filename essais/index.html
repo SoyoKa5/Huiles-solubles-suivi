@@ -209,7 +209,9 @@ label.ck{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;c
   <details style="margin-top:14px"><summary class="note">Restaurer une sauvegarde (fichier ou texte copié)</summary>
     <input type="file" id="b-file" accept=".json,application/json" style="margin-top:8px" aria-label="Fichier de sauvegarde">
     <textarea id="b-ta" rows="4" style="margin-top:8px" placeholder="Ou collez ici une sauvegarde copiée" aria-label="Sauvegarde à restaurer"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" style="margin-top:8px">Deux postes saisissent chacun de leur côté ? <b>Fusionnez</b> : ce qui manque ici est ajouté, rien n’est effacé. <b>Remplacer</b> efface les données de cet appareil.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="b-fu" type="button">Fusionner avec les données de cet appareil</button><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" id="b-fr" hidden role="status"></p>
   </details>
 </section>
 </main>
@@ -585,7 +587,15 @@ function menu(){sync(true);const C=rd(),sh=$q('#at-sheet');if(!$q('#at-modal').c
   $q('#at-rb').onclick=()=>$q('#at-rf').click();
   $q('#at-rf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){say('Fichier illisible');return}
     if(!o||o.app!=='Atelier'||!o.donnees){$q('#at-rp').innerHTML='<p>Ce fichier n’est pas une sauvegarde des 4 applis. Pour la sauvegarde d’une seule appli, utilisez la restauration de cette appli.</p>';return}
-    $q('#at-rp').innerHTML=`<p>Sauvegarde du ${esc(jour(o.date))}${o.appareil?' ('+esc(o.appareil)+')':''} : ${contenu(o.donnees).map(esc).join(' · ')||'vide'}.</p><p><b>Les données actuelles de ces applis sur cet appareil seront remplacées.</b> Faites d’abord une sauvegarde si besoin.</p><div class="at-row"><button class="btn danger" type="button" id="at-go">Remplacer les données</button></div>`;
+    $q('#at-rp').innerHTML=`<p>Sauvegarde du ${esc(jour(o.date))}${o.appareil?' ('+esc(o.appareil)+')':''} : ${contenu(o.donnees).map(esc).join(' · ')||'vide'}.</p><p><b>Fusionner</b> ajoute à cet appareil ce que la sauvegarde contient en plus, sans rien effacer : à utiliser quand deux postes saisissent chacun de leur côté. <b>Remplacer</b> efface les données actuelles de ces applis sur cet appareil.</p><div class="at-row"><button class="btn" type="button" id="at-fu">Fusionner avec cet appareil</button><button class="btn danger" type="button" id="at-go">Remplacer les données</button></div><div id="at-fr"></div>`;
+    $q('#at-fu').onclick=()=>{sync(false);const D={},R=[];let n=0,by='—';try{by=JSON.parse(localStorage.getItem('vieoutils.p.who'))||'—'}catch(x){}
+      APPS.forEach(a=>{const v=o.donnees[a.cle];if(!v)return;let l=null;try{l=JSON.parse(localStorage.getItem(a.cle))}catch(x){}
+        let f;try{f=FUSION[a.id](l||{},v,{date:o.date,appareil:o.appareil,by})}catch(x){console.error(x);R.push(`<li><b>${esc(a.nom)}</b> : fusion impossible, données de la sauvegarde illisibles</li>`);return}
+        D[a.cle]=f.d;n+=f.n;R.push(`<li><b>${esc(a.nom)}</b> : ${esc(f.r.join(' ; ')||'rien de nouveau')}</li>`)});
+      if(o.donnees[K]){const c=FUSION.commun(rd(),o.donnees[K]);D[K]=c.d;n+=c.n;if(c.r.length)R.push(`<li><b>Liste commune</b> : ${esc(c.r.join(' ; '))}</li>`)}
+      $q('#at-fr').innerHTML=`<p><b>Ce que la fusion va faire :</b></p><ul>${R.join('')}</ul>`+(n?`<p>Rien n’est effacé sur cet appareil.</p><div class="at-row"><button class="btn" type="button" id="at-fok">Confirmer la fusion</button></div>`:'<p>Rien à ajouter : cet appareil contient déjà tout ce qui est dans cette sauvegarde.</p>');
+      const ok=$q('#at-fok');if(ok)ok.onclick=()=>{bloque=true;try{localStorage.setItem('atelier.restauration',JSON.stringify(D))}catch(x){bloque=false;say('Fusion impossible : mémoire de l’appareil pleine');return}
+        say('Fusion faite : l’appli redémarre');setTimeout(()=>location.reload(),600)}};
     $q('#at-go').onclick=()=>{bloque=true;const D={};Object.entries(o.donnees).forEach(([k,v])=>{if(k===K||APPS.some(a=>a.cle===k))D[k]=v});
       try{localStorage.setItem('atelier.restauration',JSON.stringify(D))}catch(x){try{Object.entries(D).forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)))}catch(y){bloque=false;say('Restauration impossible : mémoire pleine');return}}
       say('Sauvegarde restaurée : l’appli redémarre');setTimeout(()=>location.reload(),600)}};
@@ -610,7 +620,119 @@ function init(c){cfg=c;A=APPS.find(a=>a.id===c.app);const go=()=>{ui();sync(true
     document.addEventListener('click',()=>{if(perime&&!document.querySelector('.modal.on'))location.reload()},true);
     window.addEventListener('pagehide',()=>sync(false));window.addEventListener('hashchange',ouvrirParAdresse)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
-return{init,sync,qr,dessinQR,urlMachine,sauvegarder,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
+/* ---------- Fusion d'une sauvegarde : ajoute ce qui manque sur cet appareil, sans rien remplacer ni supprimer ----------
+   Un enregistrement est reconnu par son identifiant, ou par son nom pour les machines, positions, outils et produits.
+   Présent des deux côtés : Vie des outils garde la version modifiée en dernier ; ailleurs, les champs vides sont complétés.
+   Vie des outils : les changements d'un mois clôturé ici ne sont pas repris ; les clôtures de l'autre poste non plus. */
+const FUSION=(()=>{
+const cp=x=>JSON.parse(JSON.stringify(x===undefined?null:x)),arr=x=>Array.isArray(x)?x:[],vide=v=>v===undefined||v===null||v==='';
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+const completer=(a,b)=>{Object.keys(obj(b)).forEach(k=>{if(vide(a[k])&&!vide(b[k])&&typeof b[k]!=='object')a[k]=b[k]})};
+const ts=o=>[o&&o.at,o&&o.cree,o&&o.maj,o&&o.annule&&o.annule.at].concat(arr(o&&o.hist).map(h=>h&&h.at)).filter(Boolean).map(String).sort().pop()||'';
+const union=(a,b)=>{const L=arr(a).slice();arr(b).forEach(x=>{if(!vide(x)&&!L.some(y=>nk(y)===nk(x)))L.push(x)});return L};
+const cles=(a,b)=>{const L=obj(a);Object.keys(obj(b)).forEach(k=>{if(!(k in L))L[k]=cp(b[k])});return L};
+const pl=(n,un,des)=>n+' '+(n>1?des:un);
+const ordre=e=>String(e.date||'')+String(e.heure||'')+String(e.at||'');
+function vie(L0,I,src){const L=Object.assign({seq:0,reg:{},prev:{}},cp(obj(L0))),r=[],now=new Date().toISOString();I=obj(I);
+  ['outils','machines','typos','regleurs','events','trace','clotures'].forEach(k=>{L[k]=arr(L[k])});
+  const mO={},mM={},mP={};let nO=0,nM=0,nP=0;
+  const oK=o=>nk(o.code)||((nk(o.ref)||nk(o.desig))?(nk(o.ref)||nk(o.desig))+'|'+nk(o.fourn):'');
+  arr(I.outils).forEach(o=>{if(!o||!o.id)return;const k=oK(o),ex=L.outils.find(x=>x.id===o.id)||(k&&L.outils.find(x=>oK(x)===k));
+    if(ex){mO[o.id]=ex.id;completer(ex,o)}else{L.outils.push(cp(o));nO++}});
+  const mo=id=>id?(mO[id]||id):id;
+  arr(I.machines).forEach(m=>{if(!m||!m.id)return;const ex=L.machines.find(x=>x.id===m.id)||L.machines.find(x=>nk(x.nom)&&nk(x.nom)===nk(m.nom));
+    if(!ex){const c=cp(m);arr(c.positions).forEach(p=>{p.outilId=mo(p.outilId);p.outils=arr(p.outils).map(mo)});L.machines.push(c);nM++;return}
+    mM[m.id]=ex.id;completer(ex,m);ex.positions=arr(ex.positions);
+    arr(m.positions).forEach(p=>{if(!p)return;const ep=ex.positions.find(x=>x.id===p.id)||ex.positions.find(x=>nk(x.pos)&&nk(x.pos)===nk(p.pos));
+      if(!ep){const c=cp(p);c.outilId=mo(c.outilId);c.outils=arr(c.outils).map(mo);ex.positions.push(c);nP++;return}
+      mP[p.id]=ep.id;ep.outils=[...new Set(arr(ep.outils).concat(arr(p.outils).map(mo),p.outilId?[mo(p.outilId)]:[]))].filter(Boolean)})});
+  const nT=L.typos.length,nR=L.regleurs.length;L.typos=union(L.typos,I.typos);L.regleurs=union(L.regleurs,I.regleurs);
+  const clos=d=>L.clotures.some(c=>c.mois===String(d||'').slice(0,7)&&!c.rouvert);
+  const nouv=[],refus=[],venus=new Set();let maj=0;
+  arr(I.events).forEach(e=>{if(!e||!e.id)return;const c=cp(e);c.machineId=mM[c.machineId]||c.machineId;c.posId=mP[c.posId]||c.posId;
+    if(c.outilId)c.outilId=mo(c.outilId);if(c.monteId)c.monteId=mo(c.monteId);
+    const ex=L.events.find(x=>x.id===c.id);
+    if(ex){const sans=x=>JSON.stringify(Object.assign({},x,{n:0,nOrig:0,fusion:0}));if(sans(ex)===sans(c)||ts(c)<=ts(ex))return;
+      if(clos(ex.date)||clos(c.date)){refus.push(c);return}
+      const garde={n:ex.n};if(ex.nOrig!==undefined)garde.nOrig=ex.nOrig;if(ex.fusion)garde.fusion=ex.fusion;
+      Object.keys(ex).forEach(k=>delete ex[k]);Object.assign(ex,c,garde);maj++;venus.add(ex.id);return}
+    if(clos(c.date)){refus.push(c);return}nouv.push(c)});
+  nouv.sort((a,b)=>ordre(a).localeCompare(ordre(b)));const n0=(+L.seq||0)+1;
+  nouv.forEach(c=>{L.seq=(+L.seq||0)+1;c.nOrig=c.n;c.n=L.seq;c.fusion={at:now,sauvegarde:src.date||''};L.events.push(c);venus.add(c.id)});
+  /* outil en place : celui du dernier changement de la position, s'il vient de la sauvegarde */
+  const pos=new Set(L.events.filter(e=>venus.has(e.id)).map(e=>e.machineId+'|'+e.posId));
+  pos.forEach(k=>{const[mid,pid]=k.split('|'),m=L.machines.find(x=>x.id===mid),p=m&&arr(m.positions).find(x=>x.id===pid);if(!p)return;
+    const last=L.events.filter(e=>!e.annule&&e.machineId===mid&&e.posId===pid).sort((a,b)=>ordre(a).localeCompare(ordre(b))).pop();
+    if(last&&venus.has(last.id)){const np=last.monteId||last.outilId;if(np)p.outilId=np;p.outils=[...new Set(arr(p.outils).concat([last.outilId,last.monteId]).filter(Boolean))]}});
+  let cR=0,cI=0;arr(I.clotures).forEach(c=>{if(!c)return;const ex=L.clotures.find(x=>x.mois===c.mois&&x.at===c.at);
+    if(ex){if(c.rouvert&&!ex.rouvert){ex.rouvert=cp(c.rouvert);cR++}}else if(!c.rouvert)cI++});
+  const tk=t=>String(t.at)+'|'+String(t.quoi),vus=new Set(L.trace.map(tk));
+  arr(I.trace).forEach(t=>{if(t&&!vus.has(tk(t))){L.trace.push(cp(t));vus.add(tk(t))}});L.trace.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  L.reg=cles(L.reg,I.reg);L.prev=cles(L.prev,I.prev);
+  if(nouv.length)r.push(pl(nouv.length,'changement ajouté','changements ajoutés')+(nouv.length>1?`, numérotés ${n0} à ${L.seq}`:`, numéroté ${n0}`));
+  if(maj)r.push(pl(maj,'changement mis à jour (modifié ou annulé sur l’autre poste)','changements mis à jour (modifiés ou annulés sur l’autre poste)'));
+  if(refus.length)r.push(pl(refus.length,'changement non repris','changements non repris')+' : mois clôturé ici (rouvrez le mois avec un motif, puis refaites la fusion)');
+  if(nO)r.push(pl(nO,'outil ajouté','outils ajoutés'));if(nM)r.push(pl(nM,'machine ajoutée','machines ajoutées'));if(nP)r.push(pl(nP,'position ajoutée','positions ajoutées'));
+  if(L.typos.length>nT)r.push(pl(L.typos.length-nT,'typologie ajoutée','typologies ajoutées'));if(L.regleurs.length>nR)r.push(pl(L.regleurs.length-nR,'régleur ajouté','régleurs ajoutés'));
+  if(cR)r.push(pl(cR,'réouverture de mois reprise','réouvertures de mois reprises'));
+  if(cI)r.push(pl(cI,'clôture faite sur l’autre poste non reprise','clôtures faites sur l’autre poste non reprises')+' : clôturez ces mois ici une fois les saisies complètes');
+  const n=nouv.length+maj+nO+nM+nP+(L.typos.length-nT)+(L.regleurs.length-nR)+cR;
+  if(n)L.trace.push({at:now,by:src.by||'—',quoi:'Fusion avec la sauvegarde du '+(src.date?new Date(src.date).toLocaleString('fr-FR'):'?')+(src.appareil?' ('+src.appareil+')':'')+' : '+r.join(' ; ')});
+  return{d:L,r,n}}
+function essais(L0,I){const L=Object.assign({reg:{},catMaj:null},cp(obj(L0))),r=[];I=obj(I);L.essais=arr(L.essais);L.cat=arr(L.cat);
+  let nE=0,nR=0,nA=0,nF=0,nC=0,clo=0;const FIN=['Validé','Refusé','Abandonné'];
+  const sub=(a,b)=>{const o=arr(a).slice();let k=0;arr(b).forEach(x=>{if(x&&x.id&&!o.some(y=>y.id===x.id)){o.push(cp(x));k++}});return[o,k]};
+  const suivant=num=>{const m=/^(E\d{4}-)(\d+)$/.exec(String(num||''));if(!m)return String(num||'E')+'-2';const n=L.essais.map(x=>String(x.num||'')).filter(x=>x.startsWith(m[1])).map(x=>+x.slice(m[1].length)||0);return m[1]+String(Math.max(0,...n)+1).padStart(3,'0')};
+  arr(I.essais).forEach(e=>{if(!e||!e.id)return;const ex=L.essais.find(x=>x.id===e.id);
+    if(!ex){const c=cp(e);if(c.num&&L.essais.some(x=>x.num===c.num)){c.numOrig=c.num;c.num=suivant(c.num)}L.essais.push(c);nE++;return}
+    let k;[ex.refs,k]=sub(ex.refs,e.refs);nF+=k;[ex.res,k]=sub(ex.res,e.res);nR+=k;[ex.actions,k]=sub(ex.actions,e.actions);nA+=k;
+    arr(e.actions).forEach(a=>{const x=a&&ex.actions.find(y=>y.id===a.id);if(x&&a.done&&!x.done){x.done=true;nA++}});
+    if(FIN.includes(e.statut)&&!FIN.includes(ex.statut)){['statut','finDate','conclusion','gagnant'].forEach(f=>{if(e[f]!==undefined)ex[f]=e[f]});clo++}
+    completer(ex,e)});
+  const ck=c=>nk(c.fourn)+'|'+nk(c.ref||c.code||c.desig);
+  arr(I.cat).forEach(c=>{if(c&&!L.cat.some(x=>(c.id&&x.id===c.id)||ck(x)===ck(c))){L.cat.push(cp(c));nC++}});
+  L.reg=cles(L.reg,I.reg);
+  if(nE)r.push(pl(nE,'essai ajouté','essais ajoutés'));if(nR)r.push(pl(nR,'résultat ajouté','résultats ajoutés')+' à des essais existants');
+  if(nF)r.push(pl(nF,'référence ajoutée','références ajoutées')+' à des essais existants');if(nA)r.push(pl(nA,'action de suivi reprise','actions de suivi reprises'));
+  if(clo)r.push(pl(clo,'essai clôturé','essais clôturés')+' sur l’autre poste');if(nC)r.push(pl(nC,'plaquette ajoutée','plaquettes ajoutées')+' au catalogue');
+  return{d:L,r,n:nE+nR+nF+nA+clo+nC}}
+function huiles(L0,I){const L=cp(obj(L0)),r=[];I=obj(I);L.machines=arr(L.machines);L.produits=arr(L.produits);L.rel=obj(L.rel);
+  const mP={},mM={};let nP=0,nM=0,nR=0;const pk=p=>nk(p.nom)?nk(p.nom)+'|'+nk(p.fournisseur):'';
+  arr(I.produits).forEach(p=>{if(!p||!p.id)return;const ex=L.produits.find(x=>x.id===p.id)||(pk(p)&&L.produits.find(x=>pk(x)===pk(p)));
+    if(ex){mP[p.id]=ex.id;completer(ex,p)}else{L.produits.push(cp(p));nP++}});
+  arr(I.machines).forEach(m=>{if(!m||!m.id)return;const ex=L.machines.find(x=>x.id===m.id)||L.machines.find(x=>nk(x.nom)&&nk(x.nom)===nk(m.nom));
+    if(ex){mM[m.id]=ex.id;completer(ex,m)}else{const c=cp(m);if(c.produit)c.produit=mP[c.produit]||c.produit;L.machines.push(c);nM++}});
+  Object.keys(obj(I.rel)).forEach(mid=>{const id=mM[mid]||mid,T=L.rel[id]=arr(L.rel[id]);
+    arr(I.rel[mid]).forEach(x=>{if(x&&x.id&&!T.some(y=>y.id===x.id)){const c=cp(x);if(c.produit)c.produit=mP[c.produit]||c.produit;T.push(c);nR++}})});
+  if(nR)r.push(pl(nR,'relevé ajouté','relevés ajoutés'));if(nM)r.push(pl(nM,'machine ajoutée','machines ajoutées'));if(nP)r.push(pl(nP,'produit ajouté','produits ajoutés'));
+  return{d:L,r,n:nR+nM+nP}}
+function usicalc(L0,I){const KEYS=['machines','plans','pieces','alarmes','journal','fluide','essais'],LIB={machines:['fiche machine ajoutée','fiches machines ajoutées'],plans:['plan ajouté','plans ajoutés'],pieces:['pièce ajoutée','pièces ajoutées'],alarmes:['alarme ajoutée','alarmes ajoutées'],journal:['entrée de journal ajoutée','entrées de journal ajoutées'],fluide:['relevé fluide ajouté','relevés fluide ajoutés'],essais:['essai ajouté','essais ajoutés']};
+  const L=cp(obj(L0)),r=[],mM={},cnt={};I=obj(I);KEYS.forEach(k=>{L[k]=arr(L[k])});
+  const nomM=m=>nk([m.marque,m.modele].filter(Boolean).join(' '));
+  arr(I.machines).forEach(m=>{if(!m)return;const ex=L.machines.find(x=>m.id&&x.id===m.id)||(nomM(m)&&L.machines.find(x=>nomM(x)===nomM(m)));
+    if(ex){if(m.id)mM[m.id]=ex.id;completer(ex,m)}else{L.machines.push(cp(m));cnt.machines=(cnt.machines||0)+1}});
+  KEYS.slice(1).forEach(k=>arr(I[k]).forEach(x=>{if(!x||(x.id&&L[k].some(y=>y.id===x.id)))return;const c=cp(x);if(c.machine&&mM[c.machine])c.machine=mM[c.machine];L[k].push(c);cnt[k]=(cnt[k]||0)+1}));
+  KEYS.forEach(k=>{if(cnt[k])r.push(pl(cnt[k],LIB[k][0],LIB[k][1]))});
+  return{d:L,r,n:Object.values(cnt).reduce((a,b)=>a+b,0)}}
+function commun(L0,I){const L=cp(obj(L0)),r=[];I=obj(I);L.machines=arr(L.machines);['alias','pres','ign','auto'].forEach(k=>{L[k]=obj(L[k])});let nM=0;
+  arr(I.machines).forEach(m=>{if(!m||!m.id)return;const ex=L.machines.find(x=>x.id===m.id)||L.machines.find(x=>nk(x.nom)&&nk(x.nom)===nk(m.nom));
+    if(ex){if(ex.id!==m.id&&!(m.id in L.alias))L.alias[m.id]=ex.id}else{L.machines.push(cp(m));nM++}});
+  Object.keys(obj(I.alias)).forEach(a=>{if(!(a in L.alias))L.alias[a]=I.alias[a]});
+  ['pres','ign'].forEach(k=>Object.keys(obj(I[k])).forEach(app=>{if(Array.isArray(I[k][app]))L[k][app]=[...new Set(arr(L[k][app]).concat(I[k][app]))]}));
+  if(nM)r.push(pl(nM,'machine ajoutée','machines ajoutées')+' à la liste commune');return{d:L,r,n:nM}}
+return{vie,essais,huiles,usicalc,commun}})();
+function fusionner(app,local,entrant,src){const f=FUSION[app];if(!f)throw new Error('Appli inconnue : '+app);return f(local,entrant,src||{})}
+/* Bouton « Fusionner » de la zone de restauration d'une appli : 1er clic = aperçu, 2e clic = fusion. Accepte aussi la sauvegarde des 4 applis. */
+function brancherFusion(o){const b=$q(o.bouton),z=$q(o.zone),t=$q(o.texte);if(!b||!z||!t)return;const lib=b.textContent;let vu=null;
+  const reset=()=>{vu=null;b.textContent=lib;z.hidden=true};t.addEventListener('input',reset);
+  b.addEventListener('click',()=>{let x;try{x=JSON.parse(t.value)}catch(e){say('Texte de sauvegarde illisible : chargez le fichier ou collez la sauvegarde');return}
+    if(x&&x.app==='Atelier'&&x.donnees)x=x.donnees[o.cle]?Object.assign({},x.donnees[o.cle],{date:x.date,appareil:x.appareil}):null;
+    if(!x||!o.verif(x)){say('Ce texte n’est pas une sauvegarde de cette appli');return}
+    let f;try{f=FUSION[o.app](o.local(),x,{date:x.date,appareil:x.appareil,by:o.by?o.by():'—'})}catch(e){console.error(e);say('Fusion impossible : sauvegarde illisible');return}
+    if(vu!==t.value){z.hidden=false;z.innerHTML=`<b>Ce que la fusion va faire :</b> ${esc(f.r.join(' ; ')||'rien')}.`+(f.n?' Rien n’est effacé sur cet appareil.':' Cet appareil contient déjà tout ce qui est dans cette sauvegarde.');
+      if(f.n){vu=t.value;b.textContent='Confirmer la fusion'}return}
+    o.appliquer(f.d);reset();t.value='';say('Fusion faite : '+(f.r[0]||'données complétées'))})}
+return{init,sync,qr,dessinQR,urlMachine,sauvegarder,fusionner,brancherFusion,powerbi,etiquettes,menu,machines:()=>rd().machines.map(c=>c.nom),appli:()=>A}})();
 /*@COMMUN-FIN@*/</script>
 <script>/*@CONSTR-DEBUT@*/
 /* Données constructeur (Sandvik, Iscar, Hoffmann, Walter) pour Vie des outils et Essais outils.
@@ -1530,6 +1652,8 @@ function drawReglages(){RK.forEach(k=>{const el=$('#r-'+k);if(document.activeEle
   $('#st-info').textContent=`Les données restent sur ce téléphone : pas de compte, aucun envoi, personne d’autre n’y a accès. ${n} essai${n>1?'s':''}, ${r} résultat${r>1?'s':''}. `+(lb?`Dernière sauvegarde le ${frDate(lb)}.`:'Aucune sauvegarde pour l’instant : téléchargez-en une régulièrement.');
   const U=usiList();$('#imp-u').innerHTML=U.length?`<div class="w" style="margin-top:14px">UsiCalc contient ${U.length} essai${U.length>1?'s':''} pas encore repris ici. <button class="btn sm" id="b-usi" type="button" style="margin-left:6px">Importer</button></div>`:'';drawInstall()}
 $('#rform').addEventListener('input',e=>{const k=e.target.id.slice(2);if(!RK.includes(k))return;S.reg[k]=k==='qui'?e.target.value:e.target.value.trim();save()});
+if(typeof ATELIER!=='undefined'&&ATELIER.brancherFusion)ATELIER.brancherFusion({app:'essais',cle:'essaisoutils.v1',bouton:'#b-fu',zone:'#b-fr',texte:'#b-ta',verif:x=>Array.isArray(x.essais),local:()=>S,
+  appliquer:d=>{S.essais=d.essais;S.reg=d.reg;S.cat=d.cat;commit()}});else $('#b-fu').hidden=true;
 const backup=()=>JSON.stringify({app:'Essais outils',version:1,date:new Date().toISOString(),essais:S.essais,reg:S.reg,cat:S.cat},null,1);
 $('#b-dl').addEventListener('click',()=>{EXP.deliver('sauvegarde-essais-outils-'+today()+'.json',new Blob([backup()],{type:'application/json'}),'Sauvegarde enregistrée dans vos téléchargements');pref('lastBackup',today());drawReglages();drawBkp()});
 $('#b-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());pref('lastBackup',today());drawReglages();drawBkp();toast('Données copiées')}catch(e){toast('Copie refusée : utilisez « Télécharger une sauvegarde »')}});
