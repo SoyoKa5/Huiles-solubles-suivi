@@ -92,7 +92,9 @@ label.ck{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;c
   <details style="margin-top:14px"><summary class="note">Restaurer une sauvegarde (fichier ou texte copié)</summary>
     <input type="file" id="b-file" accept=".json,application/json" style="margin-top:8px" aria-label="Fichier de sauvegarde">
     <textarea id="b-ta" rows="4" style="margin-top:8px" placeholder="Ou collez ici une sauvegarde copiée" aria-label="Sauvegarde à restaurer"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" style="margin-top:8px">Deux postes saisissent chacun de leur côté ? <b>Fusionnez</b> : ce qui manque ici est ajouté, rien n’est effacé. <b>Remplacer</b> efface les données de cet appareil.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="b-fu" type="button">Fusionner avec les données de cet appareil</button><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" id="b-fr" hidden role="status"></p>
   </details>
 </section>
 </main>
@@ -561,6 +563,8 @@ function drawReglages(){RK.forEach(k=>{const el=$('#r-'+k);if(document.activeEle
   $('#st-info').textContent=`Les données restent sur ce téléphone : pas de compte, aucun envoi, personne d’autre n’y a accès. ${n} essai${n>1?'s':''}, ${r} résultat${r>1?'s':''}. `+(lb?`Dernière sauvegarde le ${frDate(lb)}.`:'Aucune sauvegarde pour l’instant : téléchargez-en une régulièrement.');
   const U=usiList();$('#imp-u').innerHTML=U.length?`<div class="w" style="margin-top:14px">UsiCalc contient ${U.length} essai${U.length>1?'s':''} pas encore repris ici. <button class="btn sm" id="b-usi" type="button" style="margin-left:6px">Importer</button></div>`:'';drawInstall()}
 $('#rform').addEventListener('input',e=>{const k=e.target.id.slice(2);if(!RK.includes(k))return;S.reg[k]=k==='qui'?e.target.value:e.target.value.trim();save()});
+if(typeof ATELIER!=='undefined'&&ATELIER.brancherFusion)ATELIER.brancherFusion({app:'essais',cle:'essaisoutils.v1',bouton:'#b-fu',zone:'#b-fr',texte:'#b-ta',verif:x=>Array.isArray(x.essais),local:()=>S,
+  appliquer:d=>{S.essais=d.essais;S.reg=d.reg;S.cat=d.cat;commit()}});else $('#b-fu').hidden=true;
 const backup=()=>JSON.stringify({app:'Essais outils',version:1,date:new Date().toISOString(),essais:S.essais,reg:S.reg,cat:S.cat},null,1);
 $('#b-dl').addEventListener('click',()=>{EXP.deliver('sauvegarde-essais-outils-'+today()+'.json',new Blob([backup()],{type:'application/json'}),'Sauvegarde enregistrée dans vos téléchargements');pref('lastBackup',today());drawReglages();drawBkp()});
 $('#b-cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());pref('lastBackup',today());drawReglages();drawBkp();toast('Données copiées')}catch(e){toast('Copie refusée : utilisez « Télécharger une sauvegarde »')}});

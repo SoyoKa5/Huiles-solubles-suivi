@@ -94,7 +94,9 @@ h3.sec{margin:22px 0 4px}
   <details style="margin-top:14px"><summary class="note">Restaurer une sauvegarde (fichier ou texte copié)</summary>
     <input type="file" id="b-file" accept=".json,application/json" style="margin-top:8px" aria-label="Fichier de sauvegarde">
     <textarea id="b-ta" rows="4" style="margin-top:8px" placeholder="Ou collez ici une sauvegarde copiée" aria-label="Sauvegarde à restaurer"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" style="margin-top:8px">Deux postes saisissent chacun de leur côté ? <b>Fusionnez</b> : ce qui manque ici est ajouté, rien n’est effacé. <b>Remplacer</b> efface les données de cet appareil.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="b-fu" type="button">Fusionner avec les données de cet appareil</button><button class="btn ghost" id="b-go" type="button">Remplacer les données</button></div>
+    <p class="desc" id="b-fr" hidden role="status"></p>
   </details>
   <h3 class="sec">Clôtures mensuelles</h3>
   <p class="desc">Clôturer un mois édite le rapport du mois à imprimer et signer, avec l’empreinte de toutes ses saisies. Ensuite, les saisies de ce mois ne peuvent plus être ajoutées, modifiées ni annulées, sauf réouverture avec motif.</p>
@@ -422,6 +424,8 @@ $('#b-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)
 $('#b-go').addEventListener('click',()=>{let o;try{o=JSON.parse($('#b-ta').value)}catch(e){toast('Texte de sauvegarde illisible');return}if(!o||!Array.isArray(o.events)){toast('Ce n’est pas une sauvegarde de Vie des outils');return}
   const b=$('#b-go');if(!b.dataset.sure){b.dataset.sure='1';b.textContent=`Confirmer : remplacer par ${o.events.length} changement(s)`;b.classList.add('danger');return}
   KS.forEach(k=>S[k]=Array.isArray(o[k])?o[k]:[]);S.seq=+o.seq||0;S.reg=o.reg||{};S.prev=o.prev&&typeof o.prev==='object'?o.prev:{};trace('Données restaurées depuis une sauvegarde du '+frStamp(o.date));commit();b.dataset.sure='';b.textContent='Remplacer les données';b.classList.remove('danger');$('#b-ta').value='';toast('Données restaurées')});
+if(typeof ATELIER!=='undefined'&&ATELIER.brancherFusion)ATELIER.brancherFusion({app:'vie',cle:'vieoutils.v1',bouton:'#b-fu',zone:'#b-fr',texte:'#b-ta',verif:x=>Array.isArray(x.events),by:()=>who()||'—',local:()=>S,
+  appliquer:d=>{KS.forEach(k=>S[k]=d[k]);S.seq=d.seq;S.reg=d.reg;S.prev=d.prev;commit()}});else $('#b-fu').hidden=true;
 function drawBkp(){if(typeof ATELIER!=='undefined'){$('#bkp').innerHTML='';return}const lb=pref('lastBackup'),age=lb?days(lb,today()):1e9;$('#bkp').innerHTML=S.events.length>=5&&age>7?`<div class="w warn" style="margin:0 0 14px">Sauvegarde conseillée chaque semaine : ${lb?'dernière il y a '+age+' jours':'aucune pour l’instant'}. <a href="#donnees">Sauvegarder</a></div>`:''}
 
 /* ---------- Besoins en plaquettes ---------- */

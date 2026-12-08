@@ -161,10 +161,11 @@ nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
     </div>
     <div class="card">
       <h3>Restaurer</h3>
-      <p class="note">Fichier ou texte JSON exporté depuis UsiCalc. Remplace les données actuelles.</p>
+      <p class="note">Fichier ou texte JSON exporté depuis UsiCalc, ou sauvegarde des 4 applis. <b>Fusionner</b> ajoute ce qui manque ici sans rien effacer ; <b>Remplacer</b> efface les données actuelles.</p>
       <input type="file" id="imp-file" accept=".json,application/json">
       <textarea id="imp-ta" rows="4" style="margin-top:10px" placeholder="…ou collez le JSON ici" aria-label="JSON à importer"></textarea>
-      <div class="row" style="margin-top:10px"><button class="btn" id="imp-go">Remplacer les données</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="imp-fu" type="button">Fusionner avec les données de cet appareil</button><button class="btn ghost" id="imp-go">Remplacer les données</button></div>
+      <p class="note" id="imp-fr" hidden role="status"></p>
     </div>
   </div>
   <p class="note sec">Toutes les valeurs de coupe sont indicatives. Les données du fabricant d’outils, du constructeur de la machine et du fournisseur de fluide priment toujours.</p>
@@ -630,6 +631,8 @@ function drawData(){const c=KEYS.map(k=>S[k].length);
 }
 $('#exp-copy').addEventListener('click',async()=>{const t=$('#exp-ta').value;try{await navigator.clipboard.writeText(t);toast('Données copiées : collez-les dans un fichier texte ou un mail')}catch(e){$('#exp-ta').select();toast('Copie refusée : sélectionnez le texte et copiez-le')}});
 $('#imp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp-ta').value=String(r.result);toast('Fichier chargé : vérifiez puis remplacez')};r.readAsText(f)});
+if(typeof ATELIER!=='undefined'&&ATELIER.brancherFusion)ATELIER.brancherFusion({app:'usicalc',cle:'usicalc.v1',bouton:'#imp-fu',zone:'#imp-fr',texte:'#imp-ta',verif:x=>KEYS.some(k=>Array.isArray(x[k])),local:()=>S,
+  appliquer:d=>{KEYS.forEach(k=>{S[k]=d[k];commit(k)});refresh()}});else $('#imp-fu').hidden=true;
 $('#imp-go').addEventListener('click',()=>{const b=$('#imp-go');let o;try{o=JSON.parse($('#imp-ta').value)}catch(e){toast('JSON illisible');return}
   if(!o||!KEYS.some(k=>Array.isArray(o[k]))){toast('Ce texte ne contient pas de données UsiCalc');return}
   if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer : tout remplacer';b.className='btn danger';return}
