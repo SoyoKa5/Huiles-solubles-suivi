@@ -1153,7 +1153,7 @@ function drawData(){const c=KEYS.map(k=>S[k].length);
   const o={app:'UsiCalc',version:1,date:new Date().toISOString()};KEYS.forEach(k=>o[k]=S[k]);$('#exp-ta').value=JSON.stringify(o,null,1);
 }
 $('#exp-copy').addEventListener('click',async()=>{const t=$('#exp-ta').value;try{await navigator.clipboard.writeText(t);pref('lastBackup',today());drawData();drawBkp();toast('Données copiées : collez-les dans un fichier texte ou un mail')}catch(e){$('#exp-ta').select();toast('Copie refusée : sélectionnez le texte et copiez-le')}});
-$('#imp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp-ta').value=String(r.result);toast('Fichier chargé : touchez « Fusionner » (ajoute) ou « Remplacer » (efface)')};r.readAsText(f)});
+$('#imp-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp-ta').value=String(r.result);toast($('#imp-fu').hidden?'Fichier chargé : vérifiez puis remplacez':'Fichier chargé : touchez « Fusionner » (ajoute) ou « Remplacer » (efface)')};r.readAsText(f)});
 if(typeof ATELIER!=='undefined'&&ATELIER.brancherFusion)ATELIER.brancherFusion({app:'usicalc',cle:'usicalc.v1',bouton:'#imp-fu',zone:'#imp-fr',texte:'#imp-ta',verif:x=>KEYS.some(k=>Array.isArray(x[k])),local:()=>S,
   appliquer:d=>{KEYS.forEach(k=>{S[k]=d[k];commit(k)});refresh()}});else $('#imp-fu').hidden=true;
 $('#imp-go').addEventListener('click',()=>{const b=$('#imp-go');let o;try{o=JSON.parse($('#imp-ta').value)}catch(e){toast('JSON illisible');return}
