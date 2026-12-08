@@ -10,7 +10,7 @@ const {chromium}=require('playwright');const R='http://127.0.0.1:8779/Huiles-sol
  const sup=async()=>p.$$eval('#cres table.vct tr.sup b',a=>a.map(x=>x.textContent).join('+'));
  for(const op of ['t','g','p','r','f','d','x','m']){await p.selectOption('#cf-op',op);await p.waitForTimeout(150);
   console.log('316L',op,':',await txt('#cres .bigrow'),'|',await sup(),'|',await p.$$eval('#cres table.vct tbody tr:not(.sup)',r=>r.length+' lignes'))}
- for(const fo of ['I','S','H']){await p.selectOption('#cf-op','t');await p.selectOption('#cf-fo',fo);await p.waitForTimeout(150);console.log('tournage',fo,':',await txt('#cres .bigrow'),'|',await sup())}
+ for(const fo of ['I','S','H','W','V']){await p.selectOption('#cf-op','t');await p.selectOption('#cf-fo',fo);await p.waitForTimeout(150);console.log('tournage',fo,':',await txt('#cres .bigrow'),'|',await sup())}
  await p.selectOption('#cf-fo','tous');await p.selectOption('#cf-op','d');await p.fill('#cf-q','HPC');await p.waitForTimeout(200);
  console.log('perçage filtre HPC :',await p.$$eval('#cres table.vct tbody tr:not(.sup)',r=>r.length+' lignes, 1re : '+r[0].textContent.replace(/\s+/g,' ').slice(0,90)));
  await p.fill('#cf-q','zzz');await p.waitForTimeout(200);console.log('filtre sans résultat :',(await p.$$eval('#cres .w',a=>a.map(x=>x.textContent).join(' / '))).slice(0,140));

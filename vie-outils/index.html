@@ -62,6 +62,7 @@ h3.sec{margin:22px 0 4px}
 <section class="view" id="v-analyse">
   <h2>Analyse</h2>
   <div class="row tools"><select id="am" aria-label="Machine"></select><select id="aty" aria-label="Typologie de pièces"></select><select id="ap" aria-label="Période"><option value="90">90 derniers jours</option><option value="365">12 derniers mois</option><option value="all">Depuis le début</option></select></div>
+  <p class="desc" id="atyh" hidden></p>
   <div class="kpis" id="ak"></div>
   <h3 class="sec">Même position, références différentes</h3><div id="acmp"></div>
   <h3 class="sec">Durée de vie par poste et par outil</h3><div id="apos"></div>
@@ -297,7 +298,13 @@ function compar(E){const pos=grp(E,e=>e.machineId+'|'+e.posId+'|'+oKey(e)),by=ne
 function tbl(head,rows){return `<div class="scroll"><table class="t"><thead><tr>${head.map((h,i)=>`<th${i<2?' class="l"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 const gRow=(a,b,g,cls)=>`<tr><td class="l">${esc(a)}</td><td class="l">${esc(b)}</td><td>${g.nf}${g.prev?` <span class="sub2">(+${g.prev})</span>`:''}</td><td><b>${esc(fmt(g.mean,0))}</b></td><td>${esc(isFinite(g.min)?fmt(g.min,0)+' – '+fmt(g.max,0):'—')}</td><td>${esc(fmt(g.sd,0))}</td><td>${g.casse}</td><td>${esc(eur(g.prix,2))}</td><td class="${cls||''}">${esc(eur(g.cpp,3))}</td><td>${esc(fmt(g.plaq,1))}</td><td>${esc(eur(g.cout,0))}</td></tr>`;
 const GH=['Fins de vie (+ autres)','Pièces par arête','Mini – maxi','Écart-type','Casses','Prix','Coût par pièce','Plaquettes ou outils consommés','Coût consommé'];
-function drawAnalyse(){fillM($('#am'),'Toutes machines');const tv=$('#aty').value;$('#aty').innerHTML='<option value="">Toutes typologies</option>'+S.typos.map(t=>`<option>${esc(t)}</option>`).join('');$('#aty').value=S.typos.includes(tv)?tv:'';
+/* typologies proposées : celles du référentiel et celles déjà saisies sur des changements (import compris) */
+const typosDispo=()=>[...new Set(S.typos.concat(live().map(e=>e.typo).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'fr'));
+function drawAnalyse(){fillM($('#am'),'Toutes machines');const tv=$('#aty').value,TY=typosDispo();
+  $('#aty').innerHTML=TY.length?'<option value="">Toutes typologies</option>'+TY.map(t=>`<option>${esc(t)}</option>`).join(''):'<option value="">Aucune typologie de pièces créée</option>';
+  $('#aty').disabled=!TY.length;$('#aty').value=TY.includes(tv)?tv:'';
+  const h=$('#atyh');h.hidden=!!TY.length;
+  if(!TY.length)h.innerHTML=`Le filtre Typologie sert à comparer par famille de pièces (par exemple axes inox, douilles laiton). Créez vos typologies, puis choisissez-en une à chaque changement d’outil. <button class="btn ghost sm" type="button" id="a-typos">Créer des typologies</button>`;
   const E=aRows(),F=E.filter(e=>isFin(e)&&num(e.pieces)>0),pos=grp(E,e=>e.machineId+'|'+e.posId+'|'+oKey(e)),C=compar(E),cons=pos.reduce((s,g)=>s+(isFinite(g.cout)?g.cout:0),0);
   $('#ak').innerHTML=`<div><small>Changements</small><b>${E.length}</b></div><div><small>Fins de vie réelles</small><b>${F.length}</b></div><div><small>Casses ou écaillages</small><b>${E.filter(isCasse).length}</b></div><div><small>Pièces produites</small><b>${fmt(E.reduce((s,e)=>s+(num(e.pieces)||0),0),0)}</b></div><div><small>Coût outils consommés</small><b>${cons?eur(cons):'—'}</b></div>`;
   $('#acmp').innerHTML=C.length?C.map(c=>{const m=getM(c.L[0].e.machineId),b=c.best,w=c.worst;
@@ -508,6 +515,7 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('#who').addEventListener('change',()=>pref('who',$('#who').value));
 ['#jm','#jp'].forEach(s=>$(s).addEventListener('change',drawJournal));$('#jq').addEventListener('input',drawJournal);
 ['#am','#aty','#ap'].forEach(s=>$(s).addEventListener('change',drawAnalyse));
+$('#atyh').addEventListener('click',e=>{if(!e.target.closest('#a-typos'))return;rsub='typos';pref('rsub',rsub);location.hash='ref'});
 $('#rchips').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;rsub=b.dataset.r;pref('rsub',rsub);drawRef()});
 $('#b-fiche').addEventListener('click',()=>{const m=getM(curM);if(!m){toast('Créez d’abord une machine');return}try{EXP.deliver(`fiche-changements-${m.nom.replace(/[^\w-]+/g,'-')}.pdf`,fichePDF(m),'Fiche enregistrée : ouvrez-la pour l’imprimer')}catch(x){console.error(x);toast('Fiche impossible à créer')}});
 $('#x-pdf').addEventListener('click',()=>{if(!aRows().length){toast('Aucun changement sur cette sélection');return}try{EXP.deliver(`vie-outils_${today()}.pdf`,rapportPDF(),'Rapport PDF enregistré dans vos téléchargements')}catch(x){console.error(x);toast('Rapport impossible à créer')}});

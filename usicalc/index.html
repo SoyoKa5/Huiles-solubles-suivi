@@ -198,7 +198,9 @@ var MD={"src":{"t":"Iscar, guide fourni partie 1, p. 298-299 du PDF","g":"Iscar,
 /* DONNEES-MATIERES FIN */
 var NLAB={EN:'EN',WNR:'W.-Nr',FR:'AFNOR',US:'AISI / UNS',DIN:'DIN',BS:'BS (R.-U.)',JIS:'JIS (Japon)',UNI:'UNI (Italie)',UNE:'UNE (Espagne)',SS:'SS (Suède)',GOST:'GOST (Russie)',KS:'KS (Corée)',IS:'IS (Inde)',GB:'GB (Chine)'};
 var OPS=[['t','Tournage'],['g','Tournage-gorges'],['p','Tronçonnage'],['r','Rainurage frontal'],['f','Filetage au tour'],['d','Perçage et alésage'],['x','Taraudage'],['m','Fraisage']];
-var FO=[['tous','Tous les fournisseurs'],['I','Iscar'],['S','Seco'],['H','Hoffmann']],FON={I:'Iscar',S:'Seco',H:'Hoffmann'};
+var FO=[['tous','Tous les fournisseurs'],['I','Iscar'],['S','Seco'],['H','Hoffmann'],['W','Walter (pas de vitesse au catalogue)'],['V','Sandvik (pas de vitesse au catalogue)']],FON={I:'Iscar',S:'Seco',H:'Hoffmann',W:'Walter',V:'Sandvik'};
+/* Walter Tournage et Perçage 2026, Sandvik General turning tools 2026 : aucune vitesse chiffrée dans les PDF fournis (texte et pages image relus) */
+var SANSVC={W:'Walter : les catalogues fournis (Tournage 2026 et Perçage 2026) ne donnent aucune vitesse de coupe chiffrée. Ils renvoient au navigateur d’usinage en ligne Walter GPS.',V:'Sandvik : le catalogue fourni (General turning tools 2026) et le manuel technique ne donnent aucune vitesse de coupe chiffrée. Ils renvoient à CoroPlus Tool Guide en ligne.'};
 function opName(op){var o=OPS.find(function(x){return x[0]===op});return o?o[1]:op}
 /* Raccourcis : matières courantes rattachées à leur groupe Iscar (masse volumique propre à l'alliage) */
 var MATS=[
@@ -372,8 +374,10 @@ var CALCS=[
  f:[{k:'mat',l:'Matière',t:'mat',d:'11smnpb30',wide:1},{k:'op',l:'Opération',t:'sel',o:function(){return OPS},d:'t'},{k:'fo',l:'Fournisseur',t:'sel',o:FO,d:'tous'},{k:'d',l:'Diamètre (pièce ou outil) D',u:'mm',d:20},{k:'sp',l:'Broche',t:'sel',o:spO,d:'pr'},{k:'q',l:'Filtrer : nuance, outil ou n° d’article (facultatif)',t:'text',d:'',wide:1}],
  c:function(v,M){var w=[],m=mat(v),D=num(v.d),L=rowsFor(m,v.op,v.fo,v.q),r=matRows(m),Nm=nmax(M,v.sp),mq=manque(m,v.op);
   if(m.e)r.unshift(['Désignations',lsub(m.e)||m.n,'']);
+  if(SANSVC[v.fo]){w.push(['warn',SANSVC[v.fo]+' Leurs références, arêtes, nuances et brise-copeaux sont dans Essais outils et Vie des outils.']);
+   return{m:['Vc '+FON[v.fo],'—',''],r:r.filter(function(x){return x[0]!=='Groupe Seco (SMG)'}),w:w,t:desigHTML(m.e)}}
   if(m.smgDef&&m.smg)w.push(['info','Groupe Seco '+m.smg+' déduit du groupe Iscar : cette nuance n’est pas dans le classement Seco.']);
-  var nv='Walter et Sandvik : leurs catalogues fournis ne donnent pas de vitesse chiffrée (ils renvoient à Walter GPS et à CoroPlus Tool Guide).';
+  var nv='Walter et Sandvik : leurs catalogues fournis ne donnent aucune vitesse chiffrée (ils renvoient à Walter GPS et à CoroPlus Tool Guide). Korloy et Tungaloy : aucun catalogue fourni.';
   if(!L.length){w.push(['warn','Aucune vitesse en '+opName(v.op).toLowerCase()+' pour cette matière '+(v.fo&&v.fo!=='tous'?'chez '+FON[v.fo]:'dans les catalogues fournis')+(String(v.q||'').trim()?' avec ce filtre':'')+'. Essayez une autre opération, un autre fournisseur'+(String(v.q||'').trim()?' ou effacez le filtre':'')+'.']);w.push(['info',nv]);
    return{m:['Groupe matière Iscar',String(m.g),m.iso],r:r.filter(function(x){return x[0]!=='Groupe matière Iscar'}),w:w,t:desigHTML(m.e)}}
   var a=vcRange(L);if(!(D>0))w.push(['info','Saisissez le diamètre pour obtenir N.']);
