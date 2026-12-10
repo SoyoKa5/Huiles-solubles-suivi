@@ -31,6 +31,10 @@ L'appli calcule la durée de vie réelle par position, par référence et par ty
 (prix ÷ arêtes ÷ pièces par arête). Saisies numérotées et horodatées au nom du régleur ; une correction exige un motif
 et garde l'historique ; une saisie annulée reste visible. Référentiel outils importable depuis Excel ou CSV.
 Fiche papier PDF par machine, rapport PDF et classeur Excel (journal et traçabilité inclus).
+Un **changement de série** remet la position à vierge (plus d'outil en place ni de référence gardée, compteur reparti) ;
+quand un autre outil est monté, l'ancien est retiré de la position. La fiche papier reprend les positions avec leur réalisation
+(durée de vie moyenne, dernier et prochain changement), les changements déjà saisis du mois (pièces réalisées, visa du régleur),
+une grille pré-remplie par position avec colonne Visa, et le visa du responsable.
 
 **Rapports** : l'appli des huiles solubles sort un rapport PDF et un classeur Excel avec graphiques
 (vue Analyse, selon la période et les filtres choisis). Tous les fichiers sont fabriqués sur le téléphone.

@@ -1118,7 +1118,10 @@ function openForm(title,defs,obj,save,del,after){const sh=$('#sheet');let dl=0;
 
 /* ---------- Saisie des changements ---------- */
 let curM=pref('curM')||'';
-const prevOf=(mId,pId,before)=>live().filter(e=>e.machineId===mId&&e.posId===pId&&isFinite(num(e.compteur))&&(!before||(e.date+e.heure)<before)).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).pop();
+const SERIE='Changement de série';
+/* Dernier changement de la position avec un compteur ; après un changement de série, le compteur repart : pas de compteur précédent. */
+const prevOf=(mId,pId,before)=>{const E=live().filter(e=>e.machineId===mId&&e.posId===pId&&(!before||(e.date+e.heure)<before)).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)),last=E[E.length-1];
+  if(!last||last.raison===SERIE)return undefined;return E.filter(e=>isFinite(num(e.compteur))).pop()};
 function posStats(mId,pId,oId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId),F=E.filter(e=>isFin(e)&&num(e.pieces)>0&&(!oId||e.outilId===oId));
   return{n:E.length,last:E.sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).pop(),vie:avg(F.map(e=>num(e.pieces))),nf:F.length}}
 function needWho(){if(who())return true;toast('Choisissez d’abord le régleur en haut de l’écran (à créer dans Référentiel > Régleurs)');$('#who').focus();return false}
@@ -1142,8 +1145,16 @@ function changeForm(m,p,ev){if(!needWho())return;if(ev&&isClos(ev.date)){toast(c
     const data={date:o.date,heure:o.heure,machineId:m.id,posId:p.id,pos:p.pos,outilId:oo?oo.id:'',outilTxt:oo?'':o.outil,outil:oo?{ref:oo.ref,code:oo.code,fourn:oo.fourn,desig:oo.desig,type:oo.type,prix:num(oo.prix),aretes:num(oo.aretes)}:{},
       monteId:mo?mo.id:'',compteur:o.compteur,pieces:o.pieces,raison:o.raison,arete:o.arete,typo:o.typo,piece:o.piece,source:o.source,note:o.note};
     if(isNew){S.seq++;S.events.push({id:uid(),n:S.seq,...data,by:who(),at:new Date().toISOString(),hist:[]});
-      const L=p.outils=pRefs(p);[oo&&oo.id,mo&&mo.id].forEach(id=>{if(id&&!L.includes(id)){L.push(id);trace(`${m.nom} ${p.pos} : référence ${oShort(getO(id))} ajoutée à la position (changement n° ${S.seq})`)}});
-      const np=mo?mo.id:oo?oo.id:p.outilId;if(np&&np!==p.outilId){p.outilId=np;trace(`${m.nom} ${p.pos} : outil en place ${oShort(getO(np))} (changement n° ${S.seq})`)}pref('lastTypo',o.typo);pref('lastPiece',o.piece);commit();toast(`Changement n° ${S.seq} enregistré`)}
+      if(o.raison===SERIE){
+        /* Nouvelle série : la position repart vierge (aucun outil gardé en mémoire), sauf l'outil monté s'il est indiqué. */
+        p.outilId=mo?mo.id:'';p.outils=mo?[mo.id]:[];
+        trace(`${m.nom} ${p.pos} : changement de série, position remise à vierge`+(mo?` puis ${oShort(mo)} monté`:'')+` (changement n° ${S.seq})`)}
+      else{const np=mo?mo.id:oo?oo.id:p.outilId;
+        if(np&&np!==p.outilId){
+          /* Outil changé : l'outil retiré et l'ancien outil en place ne restent pas sur la position. */
+          const old=[p.outilId,oo&&oo.id].filter(Boolean);p.outils=pRefs(p).filter(id=>!old.includes(id)||id===np);if(!p.outils.includes(np))p.outils.unshift(np);
+          p.outilId=np;trace(`${m.nom} ${p.pos} : outil en place ${oShort(getO(np))}`+(old.length&&!old.includes(np)?`, ${old.map(i=>oShort(getO(i))).join(', ')} retiré de la position`:'')+` (changement n° ${S.seq})`)}}
+      pref('lastTypo',o.typo);pref('lastPiece',o.piece);commit();toast(o.raison===SERIE?`Changement n° ${S.seq} enregistré : position ${p.pos} remise à vierge pour la nouvelle série`:`Changement n° ${S.seq} enregistré`)}
     else{const ch={};['date','heure','outilTxt','compteur','pieces','raison','arete','typo','piece','source','note','monteId'].forEach(k=>{if(String(ev[k]??'')!==String(data[k]??''))ch[k]=[ev[k]??'',data[k]??'']});
       if(String(ev.outilId||'')!==String(data.outilId||''))ch.outil=[evName(ev),oo?oShort(oo):o.outil];
       if(!Object.keys(ch).length){toast('Aucune modification');return}Object.assign(ev,data);(ev.hist=ev.hist||[]).push({at:new Date().toISOString(),by:who(),motif:o.motif,ch});commit();toast(`N° ${ev.n} modifié (motif conservé)`)}},
@@ -1156,14 +1167,13 @@ function drawSaisie(){const M=S.machines;if(!M.find(m=>m.id===curM))curM=M[0]?M[
   $('#mchips').innerHTML=M.map(m=>`<button class="chip${m.id===curM?' on':''}" data-m="${esc(m.id)}" type="button">${esc(m.nom)}</button>`).join('')+`<button class="chip" data-addm type="button">+ Machine</button>`;
   const m=getM(curM);if(!m){$('#mhead').innerHTML=empty('Pour démarrer : 1) créez le régleur dans Référentiel > Régleurs ; 2) créez la machine du test (« + Machine ») avec ses positions d’outils (T01, T02…) ; 3) importez votre liste d’outils dans Référentiel > Outils.');$('#pgrid').innerHTML='';$('#mlast').innerHTML='';return}
   $('#mhead').innerHTML=`<div class="row" style="margin-top:12px"><p class="desc" style="margin:0 auto 0 0">${esc((m.positions||[]).length+' position(s) suivie(s)'+(m.note?' · '+m.note:''))}</p><button class="btn ghost sm" data-addp="${esc(m.id)}" type="button">+ Position</button><button class="btn ghost sm" data-editm="${esc(m.id)}" type="button">Modifier la machine</button></div>`;
-  $('#pgrid').innerHTML=(m.positions||[]).map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),f=st.nf,R=pRefs(p);
-    live().forEach(e=>{if(e.machineId===m.id&&e.posId===p.id&&e.outilId&&getO(e.outilId)&&!R.includes(e.outilId))R.push(e.outilId)});
-    const vie=R.length>1?`<span class="sub2">Durée de vie par référence :</span><ul class="refl">${R.map(id=>{const s=posStats(m.id,p.id,id);return `<li><b>${esc(oShort(getO(id)))}</b>${id===p.outilId?' <em>en place</em>':''} : ${s.nf?`${esc(fmt(s.vie,0))} pièces (${s.nf} fin${s.nf>1?'s':''} de vie)`:'pas encore de fin de vie'}</li>`}).join('')}</ul>`
+  $('#pgrid').innerHTML=(m.positions||[]).map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),R=pRefs(p),serie=st.last&&st.last.raison===SERIE&&!p.outilId,f=p.outilId?st.nf:0;
+    const vie=!p.outilId?`<span class="sub2">${serie?'Nouvelle série : choisissez l’outil (bouton Modifier)':'Durée de vie : choisissez d’abord l’outil en place'}</span>`:R.length>1?`<span class="sub2">Durée de vie par référence :</span><ul class="refl">${R.map(id=>{const s=posStats(m.id,p.id,id);return `<li><b>${esc(oShort(getO(id)))}</b>${id===p.outilId?' <em>en place</em>':''} : ${s.nf?`${esc(fmt(s.vie,0))} pièces (${s.nf} fin${s.nf>1?'s':''} de vie)`:'pas encore de fin de vie'}</li>`}).join('')}</ul>`
       :`<span class="sub2">${f?`Durée de vie de cet outil : <b>${esc(fmt(st.vie,0))} pièces</b> (${f} fin${f>1?'s':''} de vie)`:'Durée de vie de cet outil : pas encore de fin de vie notée'}</span>`;
     return `<div class="pcard"><div class="row" style="justify-content:space-between"><span class="p">${esc(p.pos)}</span><button class="btn ghost sm" data-editp="${esc(m.id)}:${esc(p.id)}" type="button">Modifier</button></div>
       ${p.op?`<span class="sub2">${esc(p.op)}</span>`:''}<span class="o">${esc(o?(R.length>1?'En place : ':'')+oLabel(o):'Outil à choisir')}</span>
       <span class="sub2">${st.last?'Dernier changement le '+esc(frDate(st.last.date))+(isFinite(num(st.last.compteur))?' · compteur '+esc(fmt(num(st.last.compteur),0)):''):'Aucun changement noté'}</span>
-      ${st.last&&isFinite(num(st.last.compteur))&&f?`<span class="sub2">Prochain changement attendu vers le compteur <b>${esc(fmt(num(st.last.compteur)+st.vie,0))}</b></span>`:''}
+      ${st.last&&!serie&&isFinite(num(st.last.compteur))&&f?`<span class="sub2">Prochain changement attendu vers le compteur <b>${esc(fmt(num(st.last.compteur)+st.vie,0))}</b></span>`:''}
       ${vie}
       <button class="btn" data-chg="${esc(m.id)}:${esc(p.id)}" type="button">Changement</button></div>`}).join('')||empty('Aucune position : ajoutez les positions d’outils de la machine (bouton « + Position »).');
   const L=live().filter(e=>e.machineId===m.id).sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).slice(0,8);
@@ -1464,10 +1474,24 @@ async function deliver(name,blob,msg){const say=m=>{if(typeof toast==='function'
 return{pdf,book,deliver,stamp,xdate,nf,frD,C}})();
 /*@EXPORT-FIN@*/
 
-function fichePDF(m){const d=EXP.pdf(),K=d.C,at=new Date();d.header('Fiche de suivi des changements d’outils',`${m.nom} · à remplir à chaque changement d’arête ou d’outil`);
-  d.para('Notez une ligne par changement : la position, l’outil retiré, le compteur pièces de la machine (ou le nombre de pièces), la raison et votre visa. Raisons : U usure · C casse · E écaillage · A arête rapportée · Q qualité (cote ou état de surface) · P préventif · S changement de série · R changement de référence.',8.5,K.GREY);
-  d.table([{h:'Position',w:60},{h:'Opération',w:110},{h:'Outil en place · autres références de la position',w:345}],(m.positions||[]).map(p=>{const R=pRefs(p);return[{t:p.pos,b:1},p.op||'',R.length?[oLabel(getO(R[0]))].concat(R.length>1?['autres : '+R.slice(1).map(i=>oShort(getO(i))).join(', ')]:[]).join(' · '):'']}),{rh:14,sz:8});
-  const blank=Array.from({length:26},()=>['','','','','','','','','']);d.table([{h:'Date',w:52},{h:'Heure',w:36},{h:'Pos.',w:36},{h:'Outil retiré (réf.)',w:110},{h:'Compteur',w:56},{h:'Pièces',w:44},{h:'Raison',w:40},{h:'Pièce / typologie',w:86},{h:'Visa',w:56}],blank,{rh:20,sz:8,grid:1});
+function fichePDF(m){const d=EXP.pdf(),K=d.C,at=new Date(),P=m.positions||[],mois=today().slice(0,7);
+  d.header('Fiche de suivi des changements d’outils',`${m.nom} · à remplir à chaque changement d’arête ou d’outil`);
+  d.para('Notez une ligne par changement : l’outil retiré, le compteur pièces de la machine, les pièces réalisées avec cet outil, la raison, l’outil monté s’il change de référence, et votre visa. Raisons : U usure · C casse · E écaillage · A arête rapportée · Q qualité (cote ou état de surface) · P préventif · S changement de série (la position repart vierge) · R changement de référence.',8.5,K.GREY);
+  d.h2('Positions et réalisation',`imprimée le ${EXP.stamp(at)}`);
+  d.table([{h:'Pos.',w:30},{h:'Opération',w:58},{h:'Outil en place',w:118},{h:'Vie moyenne',w:52,r:1},{h:'Dernier changement',w:88},{h:'Prochain (cpt)',w:58,r:1}],P.map(p=>{
+    const st=posStats(m.id,p.id,p.outilId),o=getO(p.outilId),serie=st.last&&st.last.raison===SERIE&&!p.outilId,f=p.outilId?st.nf:0;
+    return[{t:p.pos,b:1},p.op||'',o?oLabel(o):(serie?'vierge – nouvelle série':'à choisir'),f?fmt(st.vie,0)+' p.':'—',
+      st.last?frDate(st.last.date)+(isFinite(num(st.last.compteur))?' · cpt '+fmt(num(st.last.compteur),0):''):'—',
+      st.last&&!serie&&f&&isFinite(num(st.last.compteur))?fmt(num(st.last.compteur)+st.vie,0):'—']}),{rh:14,sz:8});
+  const J=live().filter(e=>e.machineId===m.id&&String(e.date).slice(0,7)===mois).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+  if(J.length){d.h2(`Changements déjà saisis en ${moisTxt(mois)}`,`${J.length} changement${J.length>1?'s':''}`);
+    d.table([{h:'N°',w:20},{h:'Date',w:70},{h:'Pos.',w:28},{h:'Outil retiré',w:92},{h:'Compteur',w:46,r:1},{h:'Pièces réalisées',w:68,r:1},{h:'Raison',w:84},{h:'Visa (régleur)',w:60}],
+      J.map(e=>[String(e.n),frDate(e.date)+(e.heure?' '+e.heure:''),e.pos,evName(e),fmt(num(e.compteur),0),{t:fmt(num(e.pieces),0),b:1},e.raison,e.by||'']),{rh:14,sz:8})}
+  d.h2('Changements à noter');
+  const rows=P.map(p=>{const o=getO(p.outilId);return[{t:p.pos,b:1},o?oShort(o):'','','','','','','','']}),nb=Math.max(22-rows.length-(J.length?Math.min(J.length,6):0),6);
+  d.table([{h:'Pos.',w:30},{h:'Outil retiré (réf.)',w:88},{h:'Date',w:46},{h:'Heure',w:32},{h:'Compteur',w:46},{h:'Pièces réalisées',w:66},{h:'Raison',w:36},{h:'Outil monté (autre réf.)',w:92},{h:'Visa',w:42}],
+    rows.concat(Array.from({length:nb},()=>['','','','','','','','',''])),{rh:20,sz:8,grid:1});
+  d.need(40);d.y+=6;d.text(d.M,d.y+10,'Visa du responsable :',9,{b:1});d.line(d.M+110,d.y+12,d.M+300,d.y+12,K.MUTED,.6);d.text(d.M+320,d.y+10,'Date :',9,{b:1});d.line(d.M+352,d.y+12,d.M+d.CW,d.y+12,K.MUTED,.6);d.y+=24;
   return d.finish(`Vie des outils · fiche ${m.nom} · imprimée le ${EXP.stamp(at)}`,'Fiche de suivi '+m.nom,at)}
 function filt(){const o=s=>s.selectedOptions[0]?s.selectedOptions[0].textContent:'';return[o($('#am')),o($('#aty')),o($('#ap'))].join(' · ')}
 function rapportPDF(){const E=aRows(),d=EXP.pdf(),K=d.C,at=new Date(),pos=grp(E,e=>e.machineId+'|'+e.posId+'|'+oKey(e)),R=grp(E,oKey),C=compar(E);
