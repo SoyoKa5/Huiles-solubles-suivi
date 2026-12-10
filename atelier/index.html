@@ -124,6 +124,19 @@ details.det summary{min-height:48px;display:flex;align-items:center;font-weight:
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;max-width:92vw;opacity:0;transition:opacity .2s ease-out;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* État de l'huile et calcul rapide sur la page machine */
+.fluid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin-top:22px;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.fluid h3{font-size:19px}.fluid p{margin:0;color:var(--mut);font-size:15px;grid-column:1}.fluid .btn{grid-row:1/3;grid-column:2}
+.fluid.bad{border-color:var(--warn);border-width:2px;padding:13px 15px}
+.big{font:600 44px/1.05 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums}
+.verdict{margin:14px 0 0;padding:14px 16px;border-radius:12px;background:var(--zone)}
+.verdict .big{display:block}.verdict span{color:var(--mut);font-size:15px}
+.verdict.ok .big{color:var(--ok)}.verdict.warn .big{color:var(--warn)}
+.flag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--co)}
+@media (max-width:420px){.fluid{grid-template-columns:minmax(0,1fr)}.fluid .btn{grid-row:auto;grid-column:1}}
 body:has(#scrim) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 @media (max-width:420px){.reasons{grid-template-columns:repeat(2,minmax(0,1fr))}.reasons button:last-child:nth-child(odd){grid-column:1/-1}.det .g{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -192,6 +205,22 @@ function prevOf(mId,pId){const E=live().filter(e=>e.machineId===mId&&e.posId===p
 function posStats(mId,pId,oId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId).sort(byTime),F=E.filter(e=>isFin(e)&&num(e.pieces)>0&&oId&&e.outilId===oId);
   return{last:E[E.length-1],vie:avg(F.map(e=>num(e.pieces))),nf:F.length}}
 
+/* ---------- Huiles solubles (clé suivisoluble.v1) et fiches UsiCalc (usicalc.v1), même format ---------- */
+const OIL='suivisoluble.v1',UC='usicalc.v1',nk=s=>String(s??'').toLowerCase().replace(/[\s_-]+/g,'');
+const ASPECTS=['Mousse','Odeur','Huile en surface','Dépôts / boues','Couleur anormale'];
+const MATS={acier:'Acier non allié / décolletage',allie:'Acier allié / traité',inox:'Inox',alu:'Aluminium',cuivreux:'Laiton / cuivreux',fonte:'Fonte',refractaire:'Titane / base nickel'};
+function readOil(){let o={};try{o=JSON.parse(localStorage.getItem(OIL))||{}}catch(e){}if(!Array.isArray(o.machines))o.machines=[];if(!Array.isArray(o.produits))o.produits=[];if(!o.rel||typeof o.rel!=='object')o.rel={};return o}
+const link2=(m,L,name)=>m&&(L.find(x=>m.cid&&x.cid===m.cid)||L.find(x=>nk(name(x))===nk(m.nom)));
+const oilOf=(O,m)=>link2(m,O.machines,x=>x.nom);
+function ucOf(m){let o={};try{o=JSON.parse(localStorage.getItem(UC))||{}}catch(e){}const L=Array.isArray(o.machines)?o.machines:[];
+  return link2(m,L,x=>x.nom||[x.marque,x.modele].filter(Boolean).join(' '))||L.find(x=>nk([x.marque,x.modele].join(''))&&nk(m.nom).includes(nk(x.modele)))}
+function oilRange(O,om,mat){const lo=num(om.cmin),hi=num(om.cmax);if(isFinite(lo)&&isFinite(hi))return[lo,hi];const p=O.produits.find(x=>x.id===om.produit)||{},pl=p.plages&&p.plages[mat];
+  if(pl&&isFinite(num(pl[0]))&&isFinite(num(pl[1])))return[num(pl[0]),num(pl[1])];return[num(p.cmin),num(p.cmax)]}
+function oilState(O,om){const R=(O.rel[om.id]||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.cree||'').localeCompare(String(b.cree||''))),
+  r=[...R].reverse().find(x=>isFinite(num(x.conc))),la=R[R.length-1],[lo,hi]=r&&isFinite(num(r.cmin))&&isFinite(num(r.cmax))?[num(r.cmin),num(r.cmax)]:oilRange(O,om,om.matiere),
+  c=r?num(r.conc):NaN,age=la?Math.round((new Date(today()+'T12:00:00')-new Date(la.date+'T12:00:00'))/864e5):Infinity,fq=num(om.freq)||7;
+  return{r,c,lo,hi,lvl:!r?'na':isFinite(lo)&&c<lo?'bas':isFinite(hi)&&c>hi?'haut':'ok',late:age>fq,age,p:O.produits.find(x=>x.id===om.produit)}}
+
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
 const CHEV='<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
@@ -220,7 +249,8 @@ function drawMachines(){const V=$('#v-machines'),M=S.machines,mois=today().slice
   if(!M.length){V.innerHTML=`<div class="empty"><b>Pour démarrer</b><ol><li>Ajoutez les régleurs (Bureau &gt; Référentiel).</li><li>Créez les machines et leurs positions T01, T02… (Bureau &gt; Référentiel).</li><li>Importez votre liste d’outils (Bureau &gt; Référentiel &gt; Outils).</li></ol><a class="btn" href="../vie-outils/#ref">Ouvrir le référentiel</a></div>`;return}
   V.innerHTML=`<p class="lead">${isClos(today())?'Le mois en cours est clôturé : saisie verrouillée (réouverture dans Bureau &gt; Données).':'Touchez une machine pour noter un changement d’arête.'}</p><ul class="mlist">${M.map(m=>{
     const P=m.positions||[],E=live().filter(e=>e.machineId===m.id).sort(byTime),last=E[E.length-1],nm=E.filter(e=>String(e.date).slice(0,7)===mois).length,vides=P.filter(p=>!p.outilId).length;
-    return `<li><a class="mrow" href="#m/${esc(m.id)}"><b>${esc(m.nom)}${vides?`<span class="flag warn">${vides} sans outil</span>`:''}</b>
+    const O=readOil(),om=oilOf(O,m),os=om&&oilState(O,om),of=os&&(os.lvl==='bas'||os.lvl==='haut')?`<span class="flag warn">huile ${os.lvl==='bas'?'trop basse':'trop haute'}</span>`:os&&os.late?'<span class="flag warn">relevé d’huile à faire</span>':'';
+    return `<li><a class="mrow" href="#m/${esc(m.id)}"><b>${esc(m.nom)}${vides?`<span class="flag warn">${vides} sans outil</span>`:''}${of}</b>
       <span class="s">${P.length} position${P.length>1?'s':''} · ${nm} changement${nm>1?'s':''} ce mois${last?` · dernier le ${esc(frDate(last.date))}`:''}</span>${CHEV}</a></li>`}).join('')}</ul>`}
 
 /* ---------- Page machine : positions + saisie express ---------- */
@@ -235,9 +265,54 @@ function drawMachine(m){const V=$('#v-machine'),P=m.positions||[];
         <span class="d">${p.op?esc(p.op)+' · ':''}${st.nf?`vie ${fmt(st.vie)} p.`:'pas encore de fin de vie'}</span>
         <span class="d tnum">${isFinite(cpt)?`changement vers ${fmt(cpt)}${near?' : bientôt':''}`:st.last?'dernier le '+esc(frDate(st.last.date)):'aucun changement noté'}</span></button>`}).join('')}</div>`
       :`<div class="empty">Aucune position sur cette machine. Ajoutez T01, T02… dans Bureau &gt; Référentiel.</div>`}
-    <div class="acts"><a class="btn ghost" href="../#releve">Relevé d’huile</a><a class="btn ghost" href="#calculs">Calcul de coupe</a><a class="btn ghost" href="../vie-outils/#saisie">Fiche papier</a></div>
+    ${fluidBox(m)}
+    <div class="acts"><button type="button" class="btn ghost" data-act="calc">Calcul de coupe</button><a class="btn ghost" href="../vie-outils/#saisie">Fiche papier</a></div>
     ${R.length?`<section class="recent" aria-labelledby="rh"><h3 id="rh">Derniers changements</h3><ul class="rl">${R.map(e=>`<li><span class="p">${esc(e.pos)}</span><span>${esc(evName(e))}</span><span class="q tnum">${fmt(num(e.pieces))} p.</span><span class="w">${esc(frDate(e.date))} ${esc(e.heure||'')} · ${esc(e.raison)} · ${esc(e.by||'')}</span></li>`).join('')}</ul></section>`:''}`;
-  V.onclick=e=>{const b=e.target.closest('[data-p]');if(b)express(m,P.find(p=>p.id===b.dataset.p),b)}}
+  V.onclick=e=>{const b=e.target.closest('[data-p]');if(b)return express(m,P.find(p=>p.id===b.dataset.p),b);const a=e.target.closest('[data-act]');if(!a)return;
+    if(a.dataset.act==='huile')oilSheet(m,a);else if(a.dataset.act==='calc')calcSheet(m,a)}}
+function fluidBox(m){const O=readOil(),om=oilOf(O,m);
+  if(!om)return `<div class="fluid"><h3>Huile soluble</h3><p>Machine non suivie dans les huiles solubles.</p><a class="btn ghost" href="../#reglages">Ajouter</a></div>`;
+  const st=oilState(O,om),bad=st.lvl==='bas'||st.lvl==='haut'||st.late;
+  return `<div class="fluid${bad?' bad':''}"><h3>Huile soluble${st.r?` : <span class="tnum">${fmt(st.c,1)} %</span>`:''}${st.lvl==='ok'?'<span class="flag ok">dans la plage</span>':st.lvl==='na'?'':`<span class="flag warn">${st.lvl==='bas'?'trop basse':'trop haute'}</span>`}</h3>
+    <p>${st.p?esc(st.p.nom)+' · ':''}${isFinite(st.lo)?`plage ${fmt(st.lo,1)} à ${fmt(st.hi,1)} %`:'plage non définie'}${st.r?` · relevé le ${esc(frDate(st.r.date))}`:' · aucun relevé'}${st.late&&st.r?' : à refaire':''}</p>
+    <button type="button" class="btn${bad?'':' ghost'}" data-act="huile">Relevé d’huile</button></div>`}
+
+function oilSheet(m,opener){if(!who()){pickWho(()=>oilSheet(m,opener));return}
+  const O=readOil(),om=oilOf(O,m);if(!om){toast('Machine non suivie dans les huiles solubles');return}
+  const p=O.produits.find(x=>x.id===om.produit)||{},f=num(p.facteur);
+  const sh=sheet(`Huile · ${m.nom}`,`<p class="ctx">${esc(p.nom||'Produit non défini')}${isFinite(f)?` · facteur réfractomètre ${fmt(f,2)}`:' · facteur manquant (Bureau > Réglages des huiles)'}</p>
+    <div class="cnt"><label>Lecture en °Brix<input id="o-brix" inputmode="decimal" autocomplete="off"></label><label>pH, facultatif<input id="o-ph" inputmode="decimal" autocomplete="off"></label></div>
+    <div class="verdict" id="o-v" aria-live="polite"><span>Tapez la lecture : la concentration se calcule.</span></div>
+    <details class="det"><summary>Appoint, matière, aspect du bain</summary><div class="g">
+      <label>Concentré ajouté (L)<input id="o-ca" inputmode="decimal"></label><label>Eau ajoutée (L)<input id="o-ea" inputmode="decimal"></label>
+      <label class="w">Matière usinée<select id="o-mat"><option value="">—</option>${Object.entries(MATS).map(([k,v])=>`<option value="${k}"${k===om.matiere?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
+      <div class="w chk" role="group" aria-label="Aspect du bain">${ASPECTS.map(a=>`<label><input type="checkbox" value="${esc(a)}">${esc(a)}</label>`).join('')}</div>
+      <label class="w">Observation<textarea id="o-no" rows="2"></textarea></label></div></details>
+    <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="o-ok" disabled>Enregistrer</button></div>`,opener);
+  const bx=$('#o-brix',sh),v=$('#o-v',sh),ok=$('#o-ok',sh);
+  const upd=()=>{const b=num(bx.value),[lo,hi]=oilRange(O,om,$('#o-mat',sh).value||om.matiere),c=b*f;
+    ok.disabled=!(isFinite(b)||isFinite(num($('#o-ca',sh).value))||isFinite(num($('#o-ea',sh).value)));
+    if(!isFinite(c)){v.className='verdict';v.innerHTML='<span>Tapez la lecture : la concentration se calcule.</span>';return}
+    const lvl=isFinite(lo)&&c<lo?'bas':isFinite(hi)&&c>hi?'haut':'ok';v.className='verdict '+(lvl==='ok'?'ok':'warn');
+    v.innerHTML=`<b class="big">${fmt(c,1)} %</b><span>${lvl==='ok'?'Dans la plage':lvl==='bas'?'Trop basse : ajouter du concentré':'Trop haute : ajouter de l’eau'}${isFinite(lo)?` (${fmt(lo,1)} à ${fmt(hi,1)} %)`:''} · ${fmt(b,1)} °Brix × ${fmt(f,2)}</span>`};
+  sh.addEventListener('input',upd);sh.addEventListener('change',upd);
+  ok.addEventListener('click',()=>{const O2=readOil(),om2=oilOf(O2,m);if(!om2)return;const b=num(bx.value),ph=num($('#o-ph',sh).value),ca=num($('#o-ca',sh).value),ea=num($('#o-ea',sh).value),mat=$('#o-mat',sh).value,g=oilRange(O2,om2,mat);
+    const r={id:uid(),cree:new Date().toISOString(),date:today(),type:'releve',produit:om2.produit||'',matiere:mat,cmin:isFinite(g[0])?g[0]:'',cmax:isFinite(g[1])?g[1]:'',brix:isFinite(b)?b:'',facteur:isFinite(f)?f:'',conc:isFinite(b)&&isFinite(f)?Math.round(b*f*100)/100:'',ph:isFinite(ph)?ph:'',concAjout:isFinite(ca)?ca:'',eauAjout:isFinite(ea)?ea:'',aspect:$$('.chk input:checked',sh).map(i=>i.value),operateur:who(),note:$('#o-no',sh).value.trim()};
+    (O2.rel[om2.id]=O2.rel[om2.id]||[]).push(r);if(mat&&mat!==om2.matiere)om2.matiere=mat;
+    try{localStorage.setItem(OIL,JSON.stringify(O2))}catch(e){toast('Mémoire pleine : faites une sauvegarde');return}
+    closeSheet();route();toast(isFinite(r.conc)?`Relevé enregistré : ${fmt(r.conc,1)} %`:'Appoint enregistré')})}
+
+function calcSheet(m,opener){const u=ucOf(m),nmax=u?num(u.nmaxBroche):NaN,last=pref('calc')||{};
+  const sh=sheet(`Calcul · ${m.nom}`,`<p class="ctx">${isFinite(nmax)?`N maxi broche ${fmt(nmax)} tr/min (fiche UsiCalc)`:'N maxi broche non renseignée dans UsiCalc'}</p>
+    <div class="cnt"><label>Vitesse de coupe Vc (m/min)<input id="c-vc" inputmode="decimal" value="${esc(last.vc||'')}"></label><label>Diamètre (mm)<input id="c-d" inputmode="decimal" value="${esc(last.d||'')}"></label></div>
+    <div class="cnt" style="margin-top:10px"><label>Avance f (mm/tr)<input id="c-f" inputmode="decimal" value="${esc(last.f||'')}"></label><span></span></div>
+    <div class="verdict" id="c-v" aria-live="polite"><span>N = 1000 × Vc ÷ (π × D)</span></div>
+    <div class="foot"><a class="btn ghost" href="../usicalc/#calcul">Tous les calculs</a><button type="button" class="btn" data-close>Fermer</button></div>`,opener);
+  const v=$('#c-v',sh),upd=()=>{const vc=num($('#c-vc',sh).value),d=num($('#c-d',sh).value),f=num($('#c-f',sh).value);pref('calc',{vc:$('#c-vc',sh).value,d:$('#c-d',sh).value,f:$('#c-f',sh).value});
+    if(!(vc>0&&d>0)){v.className='verdict';v.innerHTML='<span>N = 1000 × Vc ÷ (π × D)</span>';return}
+    const n=1000*vc/(Math.PI*d),cap=isFinite(nmax)&&n>nmax,N=cap?nmax:n,vf=f>0?f*N:NaN;v.className='verdict '+(cap?'warn':'ok');
+    v.innerHTML=`<b class="big">${fmt(N)} tr/min</b><span>${cap?`Plafonné à la N maxi : Vc réelle ${fmt(Math.PI*d*N/1000,1)} m/min (demandé ${fmt(n)} tr/min)`:`Vc ${fmt(vc,1)} m/min sur Ø ${fmt(d,2)} mm`}${isFinite(vf)?` · Vf ${fmt(vf)} mm/min`:''}</span>`};
+  sh.addEventListener('input',upd);upd()}
 
 function express(m,p,opener){
   if(isClos(today())){toast('Le mois est clôturé : saisie verrouillée. Réouverture dans Bureau > Données.');return}
