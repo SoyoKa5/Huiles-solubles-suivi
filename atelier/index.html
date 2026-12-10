@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<title>Atelier</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Atelier : une seule appli, entrée par machine. Monde visuel conservé des 4 applis (bandeau cobalt, IBM Plex),
+   remis aux normes de l'atelier : cibles de 48 px, textes de 14 px minimum, contraste AA dans les deux thèmes. */
+:root{color-scheme:light dark;--bg:#fff;--ink:#0b0d14;--mut:#4b556d;--zone:#eef2ff;--line:#cdd6f0;--card:#fff;--acc:#1240e0;--co:#1240e0;--ok:#0b7a3e;--warn:#9a4a00;--bad:#c3112e;--sel:#d6e0ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e9ecf8;--mut:#a7afc8;--zone:#131a30;--line:#2b365a;--card:#0f1426;--acc:#8aa3ff;--co:#1a3fc4;--ok:#45d391;--warn:#ffb35c;--bad:#ff7085;--sel:#1d2a55}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+::selection{background:var(--acc);color:#fff}
+h1,h2,h3,.cond{font-family:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;font-weight:600;line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+
+.top{position:sticky;top:0;z-index:5;background:var(--co);color:#fff;padding:calc(8px + env(safe-area-inset-top)) max(4vw,14px) 8px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:22px;margin-right:auto;display:flex;align-items:center;gap:8px;min-height:48px}
+.top .back{display:inline-grid;place-items:center;width:48px;height:48px;margin-left:-10px;border-radius:12px;color:#fff;text-decoration:none}
+.top .back svg{width:26px;height:26px}
+.who{min-height:48px;padding:0 14px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:600;font-size:15px;cursor:pointer;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who.none{background:#fff;color:#0b2fa8;border-color:#fff}
+
+main{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px) 24px}
+.lead{color:var(--mut);margin:0 0 14px;font-size:15px}
+.view{display:none}.view.on{display:block}
+
+/* Accueil : liste des machines, une ligne par machine */
+.mlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:72px}
+.mrow:hover{background:var(--zone)}
+.mrow b{font:600 22px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif}
+.mrow .s{grid-column:1;color:var(--mut);font-size:15px}
+.mrow .chev{grid-row:1/3;grid-column:2;width:24px;height:24px;color:var(--mut)}
+.flag{display:inline-block;font-size:14px;font-weight:600;padding:1px 9px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.flag.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+
+/* Page machine : les positions */
+.mhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+.mhead h2{font-size:30px}
+.mhead p{margin:0;color:var(--mut);font-size:15px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pos{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:start;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;min-height:96px}
+.pos:hover{border-color:var(--acc)}
+.pos .n{grid-row:1/4;font:600 26px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;color:var(--acc);min-width:52px}
+.pos .o{font-weight:600;overflow-wrap:anywhere}
+.pos .o.vide{color:var(--warn)}
+.pos .d{color:var(--mut);font-size:14px}
+.pos.next{border-color:var(--warn);border-width:2px;padding:13px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:12px;border:2px solid var(--co);background:var(--co);color:#fff;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--acc);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.recent{margin-top:26px}
+.recent h3{font-size:19px;margin-bottom:8px}
+.rl{list-style:none;margin:0;padding:0}
+.rl li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rl .p{font-weight:600;color:var(--acc)}.rl .q{text-align:right;font-weight:600}.rl .w{color:var(--mut);grid-column:2/4;font-size:14px}
+
+/* Bureau et Calculs : listes de rubriques */
+.blist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.blist a{display:grid;grid-template-columns:40px minmax(0,1fr) 24px;gap:2px 14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:68px}
+.blist a:hover{background:var(--zone)}
+.blist svg{width:28px;height:28px;color:var(--acc)}
+.blist b{font-size:17px}.blist span{grid-column:2;color:var(--mut);font-size:14px}
+.blist .chev{grid-row:1/3;grid-column:3;width:22px;height:22px;color:var(--mut)}
+.bsec{font-size:15px;color:var(--mut);margin:22px 0 6px;font-weight:600}
+.bsec:first-child{margin-top:0}
+
+.empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+.empty ol{margin:8px 0 14px;padding-left:22px}.empty li{margin:4px 0}
+
+/* Navigation du bas : 3 entrées */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:600}
+nav.tabs a[aria-current]{color:var(--acc)}
+nav.tabs svg,.ico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs svg{width:26px;height:26px}
+
+/* Fenêtre de saisie express */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(5,8,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:min(640px,100%);max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 0}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{font-size:24px}
+.sheet .ctx{color:var(--mut);font-size:15px;margin:2px 0 6px}
+.lbl{display:block;font-weight:600;font-size:15px;margin:16px 0 8px}
+.outil{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
+.outil b{margin-right:auto;overflow-wrap:anywhere}
+.reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.reasons button{min-height:56px;padding:6px 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer}
+.reasons button[aria-pressed="true"]{background:var(--co);border-color:var(--co);color:#fff}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cnt label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.cnt input,.det input,.det select,.det textarea,.sel{min-height:56px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:20px;width:100%}
+.det input,.det select,.det textarea,.sel{font-size:16px;min-height:48px}
+.sel{margin-top:8px}
+.cnt input:focus,.det :is(input,select,textarea):focus,.sel:focus{border-color:var(--acc);outline:none}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0;min-height:1.5em}
+.hint.warn{color:var(--warn);font-weight:600}
+details.det{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+details.det summary{min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--acc);cursor:pointer}
+.det .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:6px}
+.det label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
+.det label.w{grid-column:1/-1}
+.foot{display:flex;gap:10px;position:sticky;bottom:0;background:var(--bg);padding:14px 0 calc(16px + env(safe-area-inset-bottom));margin-top:8px;border-top:1px solid var(--line)}
+.foot .btn{flex:1}
+.foot .btn:last-child{flex:2}
+.wlist{display:grid;gap:8px;margin:12px 0 18px}
+.wlist button{min-height:56px;text-align:left;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:17px;cursor:pointer}
+.wlist button[aria-pressed="true"]{border-color:var(--co);background:var(--sel)}
+
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;max-width:92vw;opacity:0;transition:opacity .2s ease-out;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+body:has(#scrim) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+@media (max-width:420px){.reasons{grid-template-columns:repeat(2,minmax(0,1fr))}.reasons button:last-child:nth-child(odd){grid-column:1/-1}.det .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><a class="back" id="back" href="#machines" aria-label="Retour aux machines" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span id="ttxt">Atelier</span></h1>
+  <button class="who" id="who" type="button"></button>
+</header>
+
+<main>
+  <section class="view" id="v-machines" aria-labelledby="ttxt"></section>
+  <section class="view" id="v-machine" aria-labelledby="ttxt"></section>
+  <section class="view" id="v-calculs" aria-labelledby="ttxt"></section>
+  <section class="view" id="v-bureau" aria-labelledby="ttxt"></section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#machines" data-tab="machines"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Machines</a>
+  <a href="#calculs" data-tab="calculs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11.5h1.5M11.3 11.5h1.5M14.6 11.5h1.4M8 15.5h1.5M11.3 15.5h1.5M14.6 15.5h1.4"/></svg>Calculs</a>
+  <a href="#bureau" data-tab="bureau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Bureau</a>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+/* ---------- Données : même stockage que Vie des outils (clé vieoutils.v1), format inchangé ---------- */
+const KEY='vieoutils';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const num=x=>{if(typeof x==='number')return x;const v=parseFloat(String(x??'').replace(/[\s  ]/g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const fmt=(x,d=0)=>isFinite(x)?Number(x).toLocaleString('fr-FR',{maximumFractionDigits:d}):'—';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const frDate=s=>{if(!s)return'—';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('fr-FR')};
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
+const pref=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY+'.p.'+k));localStorage.setItem(KEY+'.p.'+k,JSON.stringify(v))}catch(e){return null}};
+const ARR=['outils','machines','typos','regleurs','events','trace','clotures'];
+function read(){let o={};try{o=JSON.parse(localStorage.getItem(KEY+'.v1'))||{}}catch(e){}
+  ARR.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});o.seq=+o.seq||0;if(!o.reg)o.reg={};if(!o.prev||typeof o.prev!=='object')o.prev={};return o}
+let S=read();
+function write(){try{localStorage.setItem(KEY+'.v1',JSON.stringify(S));return true}catch(e){toast('Mémoire pleine : faites une sauvegarde dans Bureau > Données et clôture');return false}}
+
+const FIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
+const SERIE='Changement de série';
+const REASONS=[['Usure normale','Usure'],['Casse','Casse'],['Écaillage','Écaillage'],['Arête rapportée','Arête rapportée'],['Cote hors tolérance','Cote hors tol.'],['État de surface hors tolérance','État de surface'],['Changement préventif','Préventif'],[SERIE,'Nouvelle série'],['Essai ou changement de référence','Autre référence']];
+const isFin=e=>FIN.includes(e.raison);
+const live=()=>S.events.filter(e=>!e.annule);
+const getO=id=>S.outils.find(o=>o.id===id);
+const getM=id=>S.machines.find(m=>m.id===id);
+const pRefs=p=>[...new Set([p.outilId].concat(p.outils||[]))].filter(id=>id&&getO(id));
+const oLabel=o=>o?[o.ref||o.code,o.fourn,o.desig].filter(Boolean).join(' · '):'';
+const oShort=o=>o?(o.ref||o.code||o.desig||'outil'):'—';
+const evName=e=>{const o=e.outil&&(e.outil.ref||e.outil.code||e.outil.desig)?e.outil:(getO(e.outilId)||{});return o.ref||o.code||o.desig||e.outilTxt||'outil non référencé'};
+const isClos=d=>S.clotures.some(c=>c.mois===String(d||'').slice(0,7)&&!c.rouvert);
+const byTime=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
+const who=()=>{const w=pref('who');return S.regleurs.includes(w)?w:''};
+function trace(quoi){S.trace.push({at:new Date().toISOString(),by:who()||'—',quoi})}
+/* compteur précédent de la position ; après un changement de série, le compteur repart */
+function prevOf(mId,pId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId).sort(byTime),last=E[E.length-1];
+  if(!last||last.raison===SERIE)return undefined;return E.filter(e=>isFinite(num(e.compteur))).pop()}
+function posStats(mId,pId,oId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId).sort(byTime),F=E.filter(e=>isFin(e)&&num(e.pieces)>0&&oId&&e.outilId===oId);
+  return{last:E[E.length-1],vie:avg(F.map(e=>num(e.pieces))),nf:F.length}}
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
+const CHEV='<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+/* ---------- Navigation : #machines · #m/<id> · #calculs · #bureau ; #machine=<nom ou id> (étiquettes QR) ---------- */
+function route(){S=read();let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
+  const qr=h.match(/^machine=(.+)$/);if(qr){const m=S.machines.find(x=>x.id===qr[1]||x.nom===qr[1]);location.replace('#'+(m?'m/'+m.id:'machines'));return}
+  let view='machines',m=null;if(h.startsWith('m/')){m=getM(h.slice(2));view=m?'machine':'machines'}else if(['calculs','bureau'].includes(h))view=h;
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+  const tab=view==='machine'?'machines':view;$$('nav.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#back').hidden=view!=='machine';$('#ttxt').textContent=view==='machine'?m.nom:view==='calculs'?'Calculs':view==='bureau'?'Bureau':'Atelier';
+  document.title=(view==='machines'?'':$('#ttxt').textContent+' · ')+'Atelier';
+  drawWho();({machines:drawMachines,machine:()=>drawMachine(m),calculs:drawCalculs,bureau:drawBureau})[view]()}
+window.addEventListener('hashchange',route);
+window.addEventListener('storage',e=>{if((e.key===KEY+'.v1'||e.key===KEY+'.p.who')&&!$('#scrim'))route()});
+
+/* ---------- Régleur : choisi une fois par appareil (même réglage que Vie des outils) ---------- */
+function drawWho(){const w=who(),b=$('#who');b.textContent=w||'Choisir le régleur';b.classList.toggle('none',!w);b.setAttribute('aria-label',w?`Régleur : ${w}. Changer de régleur`:'Choisir le régleur')}
+$('#who').addEventListener('click',()=>pickWho());
+function pickWho(then){const R=S.regleurs;
+  if(!R.length){sheet('Qui saisit ?',`<p class="ctx">Aucun régleur enregistré. Ajoutez les noms dans le référentiel.</p><div class="foot"><button type="button" class="btn ghost" data-close>Fermer</button><a class="btn" href="../vie-outils/#ref">Ouvrir le référentiel</a></div>`);return}
+  const sh=sheet('Qui saisit ?',`<p class="ctx">Choisi une fois sur cet appareil. Chaque saisie est enregistrée à ce nom.</p><div class="wlist" role="group" aria-label="Régleurs">${R.map(r=>`<button type="button" data-w="${esc(r)}" aria-pressed="${r===who()}">${esc(r)}</button>`).join('')}</div>`);
+  sh.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;pref('who',b.dataset.w);closeSheet();drawWho();if(then)then();else toast(`Régleur : ${b.dataset.w}`)})}
+
+/* ---------- Accueil : les machines ---------- */
+function drawMachines(){const V=$('#v-machines'),M=S.machines,mois=today().slice(0,7);
+  if(!M.length){V.innerHTML=`<div class="empty"><b>Pour démarrer</b><ol><li>Ajoutez les régleurs (Bureau &gt; Référentiel).</li><li>Créez les machines et leurs positions T01, T02… (Bureau &gt; Référentiel).</li><li>Importez votre liste d’outils (Bureau &gt; Référentiel &gt; Outils).</li></ol><a class="btn" href="../vie-outils/#ref">Ouvrir le référentiel</a></div>`;return}
+  V.innerHTML=`<p class="lead">${isClos(today())?'Le mois en cours est clôturé : saisie verrouillée (réouverture dans Bureau &gt; Données).':'Touchez une machine pour noter un changement d’arête.'}</p><ul class="mlist">${M.map(m=>{
+    const P=m.positions||[],E=live().filter(e=>e.machineId===m.id).sort(byTime),last=E[E.length-1],nm=E.filter(e=>String(e.date).slice(0,7)===mois).length,vides=P.filter(p=>!p.outilId).length;
+    return `<li><a class="mrow" href="#m/${esc(m.id)}"><b>${esc(m.nom)}${vides?`<span class="flag warn">${vides} sans outil</span>`:''}</b>
+      <span class="s">${P.length} position${P.length>1?'s':''} · ${nm} changement${nm>1?'s':''} ce mois${last?` · dernier le ${esc(frDate(last.date))}`:''}</span>${CHEV}</a></li>`}).join('')}</ul>`}
+
+/* ---------- Page machine : positions + saisie express ---------- */
+function drawMachine(m){const V=$('#v-machine'),P=m.positions||[];
+  const cur=Math.max(-1,...live().filter(e=>e.machineId===m.id&&isFinite(num(e.compteur))).map(e=>num(e.compteur)));
+  const R=live().filter(e=>e.machineId===m.id).sort(byTime).slice(-5).reverse();
+  V.innerHTML=`<div class="mhead"><h2>${esc(m.nom)}</h2><p>${P.length} position${P.length>1?'s':''}${m.note?' · '+esc(m.note):''}</p></div>
+    ${P.length?`<div class="pgrid">${P.map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),serie=st.last&&st.last.raison===SERIE&&!p.outilId;
+      const cpt=st.last&&!serie&&st.nf&&isFinite(num(st.last.compteur))?num(st.last.compteur)+st.vie:NaN,near=isFinite(cpt)&&cur>=0&&cpt-cur<=Math.max(st.vie*.1,20);
+      return `<button type="button" class="pos${near?' next':''}" data-p="${esc(p.id)}" aria-label="Noter un changement en ${esc(p.pos)}${o?', outil '+esc(oShort(o)):', aucun outil en place'}">
+        <span class="n">${esc(p.pos)}</span><span class="o${o?'':' vide'}">${o?esc(oShort(o)):serie?'Nouvelle série : outil à choisir':'Outil à choisir'}</span>
+        <span class="d">${p.op?esc(p.op)+' · ':''}${st.nf?`vie ${fmt(st.vie)} p.`:'pas encore de fin de vie'}</span>
+        <span class="d tnum">${isFinite(cpt)?`changement vers ${fmt(cpt)}${near?' : bientôt':''}`:st.last?'dernier le '+esc(frDate(st.last.date)):'aucun changement noté'}</span></button>`}).join('')}</div>`
+      :`<div class="empty">Aucune position sur cette machine. Ajoutez T01, T02… dans Bureau &gt; Référentiel.</div>`}
+    <div class="acts"><a class="btn ghost" href="../#releve">Relevé d’huile</a><a class="btn ghost" href="#calculs">Calcul de coupe</a><a class="btn ghost" href="../vie-outils/#saisie">Fiche papier</a></div>
+    ${R.length?`<section class="recent" aria-labelledby="rh"><h3 id="rh">Derniers changements</h3><ul class="rl">${R.map(e=>`<li><span class="p">${esc(e.pos)}</span><span>${esc(evName(e))}</span><span class="q tnum">${fmt(num(e.pieces))} p.</span><span class="w">${esc(frDate(e.date))} ${esc(e.heure||'')} · ${esc(e.raison)} · ${esc(e.by||'')}</span></li>`).join('')}</ul></section>`:''}`;
+  V.onclick=e=>{const b=e.target.closest('[data-p]');if(b)express(m,P.find(p=>p.id===b.dataset.p),b)}}
+
+function express(m,p,opener){
+  if(isClos(today())){toast('Le mois est clôturé : saisie verrouillée. Réouverture dans Bureau > Données.');return}
+  if(!who()){pickWho(()=>express(m,p,opener));return}
+  const o=getO(p.outilId),prv=prevOf(m.id,p.id),outs=S.outils.slice().sort((a,b)=>oShort(a).localeCompare(oShort(b)));
+  const optO=sel=>`<option value="">— choisir —</option>`+outs.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(oLabel(x))}</option>`).join('');
+  const sh=sheet(`${p.pos} · ${m.nom}`,`
+    <p class="ctx">${p.op?esc(p.op)+' · ':''}${prv?`compteur précédent <b class="tnum">${fmt(num(prv.compteur))}</b> le ${esc(frDate(prv.date))}`:'premier changement noté sur cette position, ou nouvelle série'}</p>
+    <span class="lbl" id="l-out">Outil retiré</span>
+    <div class="outil"><b id="x-otxt">${o?esc(oLabel(o)):'Aucun outil en place : choisissez-le'}</b><button type="button" class="btn ghost" id="x-ochg"${o?'':' hidden'}>Ce n’est pas celui-là</button></div>
+    <select class="sel" id="x-out" aria-labelledby="l-out"${o?' hidden':''}>${optO(p.outilId)}</select>
+    <span class="lbl" id="l-rs">Raison</span>
+    <div class="reasons" role="group" aria-labelledby="l-rs">${REASONS.map(([v,l])=>`<button type="button" data-r="${esc(v)}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>
+    <div class="cnt" style="margin-top:16px"><label>Compteur machine<input id="x-cpt" inputmode="numeric" autocomplete="off" placeholder="${prv?esc(fmt(num(prv.compteur))):'ex. 1250'}"></label>
+      <label>Pièces réalisées<input id="x-pc" inputmode="numeric" autocomplete="off"></label></div>
+    <p class="hint" id="x-hint" aria-live="polite">${prv?'Les pièces se calculent avec le compteur.':'Saisissez le nombre de pièces réalisées.'}</p>
+    <details class="det"><summary>Autre outil monté, typologie, OF, observation</summary><div class="g">
+      <label class="w">Outil monté, si autre référence<select id="x-mo">${optO('')}</select></label>
+      <label>Typologie de pièces<select id="x-ty"><option value="">—</option>${S.typos.map(t=>`<option${t===pref('lastTypo')?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Pièce ou OF<input id="x-pi" value="${esc(pref('lastPiece')||'')}"></label>
+      <label>N° d’arête<input id="x-ar" inputmode="numeric"></label>
+      <label class="w">Observation<textarea id="x-no" rows="2"></textarea></label></div></details>
+    <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="x-ok" disabled>Enregistrer</button></div>`,opener);
+  let raison='',auto=!!prv;const ok=$('#x-ok',sh),cpt=$('#x-cpt',sh),pc=$('#x-pc',sh),hint=$('#x-hint',sh),selO=$('#x-out',sh);
+  const outId=()=>selO.hidden?(p.outilId||''):selO.value;
+  const check=()=>{ok.disabled=!(raison&&outId()&&pc.value.trim()!==''&&num(pc.value)>=0)};
+  $('#x-ochg',sh).addEventListener('click',()=>{selO.hidden=false;$('#x-ochg',sh).hidden=true;$('#x-otxt',sh).textContent='Choisissez l’outil réellement retiré :';selO.focus();check()});
+  selO.addEventListener('change',check);
+  $('.reasons',sh).addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;raison=b.dataset.r;$$('[data-r]',sh).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    if(raison===SERIE){hint.classList.remove('warn');hint.textContent='Nouvelle série : la position repartira vierge, outil à choisir au prochain montage.'}cpt.focus();check()});
+  cpt.addEventListener('input',()=>{const v=num(cpt.value);hint.classList.remove('warn');
+    if(auto&&prv&&isFinite(v)){const d=v-num(prv.compteur);if(d>=0){pc.value=String(d);hint.textContent=`${fmt(d)} pièces depuis le ${frDate(prv.date)}.`}else{pc.value='';hint.textContent='Compteur plus petit que le précédent (remis à zéro ?) : saisissez les pièces.';hint.classList.add('warn')}}check()});
+  pc.addEventListener('input',()=>{auto=false;check()});
+  sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&!ok.disabled&&e.target.tagName==='INPUT'){e.preventDefault();ok.click()}});
+  ok.addEventListener('click',()=>{
+    S=read();const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id);if(!pp){toast('Position introuvable : rechargez la page');return}
+    if(isClos(today())){toast('Le mois vient d’être clôturé : saisie refusée.');return}
+    const oo=getO(outId()),mo=getO($('#x-mo',sh).value)||null,typo=$('#x-ty',sh).value,piece=$('#x-pi',sh).value.trim();
+    const data={date:today(),heure:nowHM(),machineId:mm.id,posId:pp.id,pos:pp.pos,outilId:oo?oo.id:'',outilTxt:'',outil:oo?{ref:oo.ref,code:oo.code,fourn:oo.fourn,desig:oo.desig,type:oo.type,prix:num(oo.prix),aretes:num(oo.aretes)}:{},
+      monteId:mo?mo.id:'',compteur:cpt.value.trim()===''?'':num(cpt.value),pieces:num(pc.value),raison,arete:$('#x-ar',sh).value.trim()===''?'':num($('#x-ar',sh).value),typo,piece,source:'Saisie directe',note:$('#x-no',sh).value.trim()};
+    S.seq++;S.events.push({id:uid(),n:S.seq,...data,by:who(),at:new Date().toISOString(),hist:[]});
+    if(raison===SERIE){pp.outilId=mo?mo.id:'';pp.outils=mo?[mo.id]:[];trace(`${mm.nom} ${pp.pos} : changement de série, position remise à vierge`+(mo?` puis ${oShort(mo)} monté`:'')+` (changement n° ${S.seq})`)}
+    else{const np=mo?mo.id:oo?oo.id:pp.outilId;if(np&&np!==pp.outilId){const old=[pp.outilId,oo&&oo.id].filter(Boolean);pp.outils=pRefs(pp).filter(id=>!old.includes(id)||id===np);if(!pp.outils.includes(np))pp.outils.unshift(np);
+      pp.outilId=np;trace(`${mm.nom} ${pp.pos} : outil en place ${oShort(getO(np))}`+(old.length&&!old.includes(np)?`, ${old.map(i=>oShort(getO(i))).join(', ')} retiré de la position`:'')+` (changement n° ${S.seq})`)}}
+    if(typo)pref('lastTypo',typo);if(piece)pref('lastPiece',piece);
+    if(!write())return;const n=S.seq,ps=pp.pos;closeSheet();route();toast(raison===SERIE?`N° ${n} enregistré : ${ps} repart vierge`:`N° ${n} enregistré : ${ps}, ${fmt(data.pieces)} pièces`)})}
+
+/* ---------- Calculs et Bureau (étape 1 : rubriques qui ouvrent les écrans existants) ---------- */
+const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const link=(href,ic,b,s)=>`<li><a href="${href}">${svg(ic)}<b>${b}</b><span>${s}</span>${CHEV}</a></li>`;
+function drawCalculs(){$('#v-calculs').innerHTML=`<ul class="blist">
+  ${link('../usicalc/#calcul','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h5"/>','Calculs de coupe','Vitesse, avance, puissance, filetage, perçage, barres')}
+  ${link('../usicalc/#machines','<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','Fiches machines','Capacités, broches, codes G et M')}</ul>`}
+function drawBureau(){$('#v-bureau').innerHTML=`
+  <p class="bsec">Suivre</p><ul class="blist">
+  ${link('../vie-outils/#journal','<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>','Journal des changements','Corriger ou annuler une saisie, avec motif')}
+  ${link('../vie-outils/#analyse','<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>','Durée de vie et coûts','Par position, référence et typologie ; rapport PDF et Excel')}
+  ${link('../#analyse','<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>','Huiles solubles','Concentrations, plages visées, comparaison des produits')}</ul>
+  <p class="bsec">Décider</p><ul class="blist">
+  ${link('../essais/#essais','<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>','Essais outils','Comparer une plaquette à la référence, décider')}
+  ${link('../vie-outils/#besoins','<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>','Besoins en plaquettes','Boîtes à commander d’après la durée de vie mesurée')}</ul>
+  <p class="bsec">Paramétrer et sauvegarder</p><ul class="blist">
+  ${link('../vie-outils/#ref','<path d="M4 6h16M4 12h16M4 18h10"/>','Référentiel','Machines et positions, outils, régleurs, typologies')}
+  ${link('../vie-outils/#donnees','<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/>','Données et clôture','Sauvegarde des 4 applis, Power BI, clôture du mois, étiquettes QR')}
+  ${link('../#reglages','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des huiles','Produits, facteurs réfractomètre, plages par matière')}</ul>`}
+
+/* ---------- Fenêtre : focus gardé dedans, Échap, retour au bouton d'origine ---------- */
+let opener0=null;
+function sheet(title,html,opener){closeSheet(true);opener0=opener||document.activeElement;
+  const sc=document.createElement('div');sc.className='scrim';sc.id='scrim';
+  sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" tabindex="-1"><h2 id="sh-t">${esc(title)}</h2>${html}</div>`;
+  document.body.appendChild(sc);['main','nav.tabs','.top'].forEach(s=>$(s).setAttribute('inert',''));
+  const sh=$('.sheet',sc);sc.addEventListener('click',e=>{if(e.target===sc||e.target.closest('[data-close]'))closeSheet()});
+  sc.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeSheet()}else if(e.key==='Tab'){const f=$$('button:not([disabled]),a[href],input,select,textarea,summary',sh).filter(x=>x.offsetParent!==null);if(!f.length)return;
+    const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+  setTimeout(()=>{const vis=q=>$$(q,sh).find(x=>x.offsetParent!==null),f=vis('[data-r],[data-w]')||vis('select,input,button');(f||sh).focus()},30);return sh}
+function closeSheet(silent){const sc=$('#scrim');if(!sc)return;sc.remove();['main','nav.tabs','.top'].forEach(s=>$(s).removeAttribute('inert'));if(!silent&&opener0&&document.contains(opener0))opener0.focus();opener0=null}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+route();
+}
+</script>
+</body>
+</html>
