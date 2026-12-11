@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>/* Refuse d'être affichée dans la page d'un autre site (clic piégé) */(function(){if(window.self===window.top)return;var own;try{own=window.top.location.origin===location.origin}catch(e){own=false}if(!own)document.documentElement.style.display='none'})()</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1240e0">
@@ -237,7 +238,7 @@ const CHEV='<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d
 function route(){S=read();let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
   const qr=h.match(/^machine=(.+)$/);if(qr){const m=S.machines.find(x=>x.id===qr[1]||x.nom===qr[1]);location.replace('#'+(m?'m/'+m.id:'machines'));return}
   let view='machines',m=null,rb=null,seg='';if(h.startsWith('m/')){m=getM(h.slice(2));view=m?'machine':'machines'}else if(['calculs','bureau'].includes(h))view=h;
-  else if(h.startsWith('b/')){const[k,sg]=h.slice(2).split('/');rb=RUB[k];if(rb){view='frame';rb.key=k;seg=rb.segs?(rb.segs.some(x=>x[0]===sg)?sg:rb.segs[0][0]):rb.h}}
+  else if(h.startsWith('b/')){const[k,sg]=h.slice(2).split('/');rb=Object.prototype.hasOwnProperty.call(RUB,k)?RUB[k]:null;if(rb){view='frame';rb.key=k;seg=rb.segs?(rb.segs.some(x=>x[0]===sg)?sg:rb.segs[0][0]):rb.h}}
   $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));document.body.classList.toggle('framed',view==='frame');
   const tab=view==='machine'?'machines':view==='frame'?rb.from:view;$$('nav.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const bk=$('#back');bk.hidden=view!=='machine'&&view!=='frame';
