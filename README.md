@@ -135,3 +135,7 @@ Appli unique qui regroupe les 4 applis : **Machines** (positions, saisie express
 
 ### Anciennes adresses
 Depuis l'étape 4, les adresses des 4 applis renvoient vers l'écran correspondant d'Atelier (racine → accueil, `vie-outils/#journal` → Journal, `essais/#analyse` → Essais > Analyse…). Les étiquettes QR `…#machine=<nom>` ouvrent la page de la machine dans Atelier. Pour ouvrir une ancienne appli telle quelle, ajouter `?direct=1` à son adresse (ex. `vie-outils/?direct=1`).
+
+### Mises à jour et accessibilité
+- La version d'Atelier est affichée en bas de **Bureau**. Atelier vérifie les nouvelles versions au retour sur l'appli et toutes les 30 minutes : il se recharge seul sur l'accueil, ou affiche « Recharger » si un écran du Bureau est ouvert. Les pages sont toujours redemandées au serveur (pas de copie périmée du cache navigateur).
+- Les écrans repris des anciennes applis ont un correctif commun (`#a11y-commun`) : zones à toucher de 48 px, textes de 14 px minimum, fenêtres utilisables au clavier (focus dedans, Tab gardé, retour au bouton d'origine), tableaux défilants atteignables au clavier.

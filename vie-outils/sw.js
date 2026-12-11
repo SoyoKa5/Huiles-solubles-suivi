@@ -1,6 +1,6 @@
 /* Service worker de Vie des outils : l'appli fonctionne sans connexion et se met à jour quand le réseau revient.
    Il ne fait que garder une copie des fichiers de l'appli ; les données saisies restent dans le téléphone. */
-const VERSION = 'vie-outils-v4';
+const VERSION = 'vie-outils-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
   // Page de l'appli : réseau d'abord (pour les mises à jour), copie locale hors connexion.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' }) // toujours redemandée au serveur : pas de page périmée du cache navigateur
         .then((res) => putInCache('./index.html', res))
         .catch(() => caches.match('./index.html'))
     );

@@ -1,5 +1,5 @@
 /* Service worker : l'appli fonctionne sans connexion et se met à jour quand le réseau revient. */
-const VERSION = 'huiles-solubles-v5';
+const VERSION = 'huiles-solubles-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
   // Page de l'appli : réseau d'abord (pour les mises à jour), copie locale hors connexion.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' }) // toujours redemandée au serveur : pas de page périmée du cache navigateur
         .then((res) => putInCache('./index.html', res))
         .catch(() => caches.match('./index.html'))
     );
