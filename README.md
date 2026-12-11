@@ -129,3 +129,6 @@ Les sources des applis, les scripts de construction et les tests sont sur la bra
 [`sources`](https://github.com/SoyoKa5/Huiles-solubles-suivi/tree/sources) (non publiée sur le site).
 Son fichier README explique comment modifier une appli et reconstruire les pages de cette branche.
 
+
+## Atelier (`/atelier/`)
+Appli unique qui regroupe les 4 applis : **Machines** (positions, saisie express d'un changement d'arête, relevé d'huile, calcul de coupe, fiche papier), **Calculs** et **Bureau**. Les écrans de Bureau et de Calculs (journal, analyse, huiles, essais, besoins, référentiel, données, réglages, calculs UsiCalc) sont ceux des applis existantes, affichés dans Atelier sans leur bandeau ni leurs onglets (mode `embed`, activé automatiquement quand une appli est affichée dans Atelier). Les données restent les mêmes (localStorage partagé).

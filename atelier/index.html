@@ -139,6 +139,14 @@ details.det summary{min-height:48px;display:flex;align-items:center;font-weight:
 @media (max-width:420px){.fluid{grid-template-columns:minmax(0,1fr)}.fluid .btn{grid-row:auto;grid-column:1}}
 body:has(#scrim) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 @media (max-width:420px){.reasons{grid-template-columns:repeat(2,minmax(0,1fr))}.reasons button:last-child:nth-child(odd){grid-column:1/-1}.det .g{grid-template-columns:minmax(0,1fr)}}
+.fr{margin:-16px calc(-1*max(4vw,14px)) -24px}
+.seg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.segs{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0}
+.seg .sact{margin-left:auto;flex:0 0 auto;min-height:48px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:600 15px "IBM Plex Sans",system-ui,sans-serif}
+.seg button{flex:0 0 auto;min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px 'IBM Plex Sans',system-ui,sans-serif}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fr iframe{display:block;width:100%;border:0;background:var(--bg);min-height:320px}
+body.framed{padding-bottom:0}body.framed main{max-width:none}
 </style>
 </head>
 <body>
@@ -152,6 +160,7 @@ body:has(#scrim) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   <section class="view" id="v-machine" aria-labelledby="ttxt"></section>
   <section class="view" id="v-calculs" aria-labelledby="ttxt"></section>
   <section class="view" id="v-bureau" aria-labelledby="ttxt"></section>
+  <section class="view" id="v-frame" aria-labelledby="ttxt"></section>
 </main>
 
 <nav class="tabs" aria-label="Sections">
@@ -224,15 +233,19 @@ function oilState(O,om){const R=(O.rel[om.id]||[]).slice().sort((a,b)=>String(a.
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
 const CHEV='<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-/* ---------- Navigation : #machines · #m/<id> · #calculs · #bureau ; #machine=<nom ou id> (étiquettes QR) ---------- */
+/* ---------- Navigation : #machines · #m/<id> · #calculs · #bureau · #b/<rubrique>[/<vue>] ; #machine=<nom ou id> (étiquettes QR) ---------- */
 function route(){S=read();let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}
   const qr=h.match(/^machine=(.+)$/);if(qr){const m=S.machines.find(x=>x.id===qr[1]||x.nom===qr[1]);location.replace('#'+(m?'m/'+m.id:'machines'));return}
-  let view='machines',m=null;if(h.startsWith('m/')){m=getM(h.slice(2));view=m?'machine':'machines'}else if(['calculs','bureau'].includes(h))view=h;
-  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
-  const tab=view==='machine'?'machines':view;$$('nav.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('#back').hidden=view!=='machine';$('#ttxt').textContent=view==='machine'?m.nom:view==='calculs'?'Calculs':view==='bureau'?'Bureau':'Atelier';
+  let view='machines',m=null,rb=null,seg='';if(h.startsWith('m/')){m=getM(h.slice(2));view=m?'machine':'machines'}else if(['calculs','bureau'].includes(h))view=h;
+  else if(h.startsWith('b/')){const[k,sg]=h.slice(2).split('/');rb=RUB[k];if(rb){view='frame';rb.key=k;seg=rb.segs?(rb.segs.some(x=>x[0]===sg)?sg:rb.segs[0][0]):rb.h}}
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));document.body.classList.toggle('framed',view==='frame');
+  const tab=view==='machine'?'machines':view==='frame'?rb.from:view;$$('nav.tabs a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const bk=$('#back');bk.hidden=view!=='machine'&&view!=='frame';
+  if(view==='machine')lastM=m.id;if(view==='frame'){bk.href=rb.from==='machines'&&lastM&&getM(lastM)?'#m/'+lastM:'#'+rb.from;bk.setAttribute('aria-label',{calculs:'Retour aux calculs',bureau:'Retour au bureau',machines:'Retour aux machines'}[rb.from])}else{bk.href='#machines';bk.setAttribute('aria-label','Retour aux machines')}
+  $('#ttxt').textContent=view==='machine'?m.nom:view==='frame'?rb.t:view==='calculs'?'Calculs':view==='bureau'?'Bureau':'Atelier';
   document.title=(view==='machines'?'':$('#ttxt').textContent+' · ')+'Atelier';
-  drawWho();({machines:drawMachines,machine:()=>drawMachine(m),calculs:drawCalculs,bureau:drawBureau})[view]()}
+  if(view!=='frame')$('#v-frame').innerHTML='';
+  drawWho();({machines:drawMachines,machine:()=>drawMachine(m),calculs:drawCalculs,bureau:drawBureau,frame:()=>drawFrame(rb,seg)})[view]()}
 window.addEventListener('hashchange',route);
 window.addEventListener('storage',e=>{if((e.key===KEY+'.v1'||e.key===KEY+'.p.who')&&!$('#scrim'))route()});
 
@@ -240,13 +253,13 @@ window.addEventListener('storage',e=>{if((e.key===KEY+'.v1'||e.key===KEY+'.p.who
 function drawWho(){const w=who(),b=$('#who');b.textContent=w||'Choisir le régleur';b.classList.toggle('none',!w);b.setAttribute('aria-label',w?`Régleur : ${w}. Changer de régleur`:'Choisir le régleur')}
 $('#who').addEventListener('click',()=>pickWho());
 function pickWho(then){const R=S.regleurs;
-  if(!R.length){sheet('Qui saisit ?',`<p class="ctx">Aucun régleur enregistré. Ajoutez les noms dans le référentiel.</p><div class="foot"><button type="button" class="btn ghost" data-close>Fermer</button><a class="btn" href="../vie-outils/#ref">Ouvrir le référentiel</a></div>`);return}
+  if(!R.length){sheet('Qui saisit ?',`<p class="ctx">Aucun régleur enregistré. Ajoutez les noms dans le référentiel.</p><div class="foot"><button type="button" class="btn ghost" data-close>Fermer</button><a class="btn" href="#b/ref">Ouvrir le référentiel</a></div>`);return}
   const sh=sheet('Qui saisit ?',`<p class="ctx">Choisi une fois sur cet appareil. Chaque saisie est enregistrée à ce nom.</p><div class="wlist" role="group" aria-label="Régleurs">${R.map(r=>`<button type="button" data-w="${esc(r)}" aria-pressed="${r===who()}">${esc(r)}</button>`).join('')}</div>`);
   sh.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;pref('who',b.dataset.w);closeSheet();drawWho();if(then)then();else toast(`Régleur : ${b.dataset.w}`)})}
 
 /* ---------- Accueil : les machines ---------- */
 function drawMachines(){const V=$('#v-machines'),M=S.machines,mois=today().slice(0,7);
-  if(!M.length){V.innerHTML=`<div class="empty"><b>Pour démarrer</b><ol><li>Ajoutez les régleurs (Bureau &gt; Référentiel).</li><li>Créez les machines et leurs positions T01, T02… (Bureau &gt; Référentiel).</li><li>Importez votre liste d’outils (Bureau &gt; Référentiel &gt; Outils).</li></ol><a class="btn" href="../vie-outils/#ref">Ouvrir le référentiel</a></div>`;return}
+  if(!M.length){V.innerHTML=`<div class="empty"><b>Pour démarrer</b><ol><li>Ajoutez les régleurs (Bureau &gt; Référentiel).</li><li>Créez les machines et leurs positions T01, T02… (Bureau &gt; Référentiel).</li><li>Importez votre liste d’outils (Bureau &gt; Référentiel &gt; Outils).</li></ol><a class="btn" href="#b/ref">Ouvrir le référentiel</a></div>`;return}
   V.innerHTML=`<p class="lead">${isClos(today())?'Le mois en cours est clôturé : saisie verrouillée (réouverture dans Bureau &gt; Données).':'Touchez une machine pour noter un changement d’arête.'}</p><ul class="mlist">${M.map(m=>{
     const P=m.positions||[],E=live().filter(e=>e.machineId===m.id).sort(byTime),last=E[E.length-1],nm=E.filter(e=>String(e.date).slice(0,7)===mois).length,vides=P.filter(p=>!p.outilId).length;
     const O=readOil(),om=oilOf(O,m),os=om&&oilState(O,om),of=os&&(os.lvl==='bas'||os.lvl==='haut')?`<span class="flag warn">huile ${os.lvl==='bas'?'trop basse':'trop haute'}</span>`:os&&os.late?'<span class="flag warn">relevé d’huile à faire</span>':'';
@@ -266,12 +279,12 @@ function drawMachine(m){const V=$('#v-machine'),P=m.positions||[];
         <span class="d tnum">${isFinite(cpt)?`changement vers ${fmt(cpt)}${near?' : bientôt':''}`:st.last?'dernier le '+esc(frDate(st.last.date)):'aucun changement noté'}</span></button>`}).join('')}</div>`
       :`<div class="empty">Aucune position sur cette machine. Ajoutez T01, T02… dans Bureau &gt; Référentiel.</div>`}
     ${fluidBox(m)}
-    <div class="acts"><button type="button" class="btn ghost" data-act="calc">Calcul de coupe</button><a class="btn ghost" href="../vie-outils/#saisie">Fiche papier</a></div>
+    <div class="acts"><button type="button" class="btn ghost" data-act="calc">Calcul de coupe</button><button type="button" class="btn ghost" data-act="fiche">Fiche papier</button></div>
     ${R.length?`<section class="recent" aria-labelledby="rh"><h3 id="rh">Derniers changements</h3><ul class="rl">${R.map(e=>`<li><span class="p">${esc(e.pos)}</span><span>${esc(evName(e))}</span><span class="q tnum">${fmt(num(e.pieces))} p.</span><span class="w">${esc(frDate(e.date))} ${esc(e.heure||'')} · ${esc(e.raison)} · ${esc(e.by||'')}</span></li>`).join('')}</ul></section>`:''}`;
   V.onclick=e=>{const b=e.target.closest('[data-p]');if(b)return express(m,P.find(p=>p.id===b.dataset.p),b);const a=e.target.closest('[data-act]');if(!a)return;
-    if(a.dataset.act==='huile')oilSheet(m,a);else if(a.dataset.act==='calc')calcSheet(m,a)}}
+    if(a.dataset.act==='huile')oilSheet(m,a);else if(a.dataset.act==='calc')calcSheet(m,a);else if(a.dataset.act==='fiche')fiche(m,a)}}
 function fluidBox(m){const O=readOil(),om=oilOf(O,m);
-  if(!om)return `<div class="fluid"><h3>Huile soluble</h3><p>Machine non suivie dans les huiles solubles.</p><a class="btn ghost" href="../#reglages">Ajouter</a></div>`;
+  if(!om)return `<div class="fluid"><h3>Huile soluble</h3><p>Machine non suivie dans les huiles solubles.</p><a class="btn ghost" href="#b/rhuiles">Ajouter</a></div>`;
   const st=oilState(O,om),bad=st.lvl==='bas'||st.lvl==='haut'||st.late;
   return `<div class="fluid${bad?' bad':''}"><h3>Huile soluble${st.r?` : <span class="tnum">${fmt(st.c,1)} %</span>`:''}${st.lvl==='ok'?'<span class="flag ok">dans la plage</span>':st.lvl==='na'?'':`<span class="flag warn">${st.lvl==='bas'?'trop basse':'trop haute'}</span>`}</h3>
     <p>${st.p?esc(st.p.nom)+' · ':''}${isFinite(st.lo)?`plage ${fmt(st.lo,1)} à ${fmt(st.hi,1)} %`:'plage non définie'}${st.r?` · relevé le ${esc(frDate(st.r.date))}`:' · aucun relevé'}${st.late&&st.r?' : à refaire':''}</p>
@@ -302,12 +315,22 @@ function oilSheet(m,opener){if(!who()){pickWho(()=>oilSheet(m,opener));return}
     try{localStorage.setItem(OIL,JSON.stringify(O2))}catch(e){toast('Mémoire pleine : faites une sauvegarde');return}
     closeSheet();route();toast(isFinite(r.conc)?`Relevé enregistré : ${fmt(r.conc,1)} %`:'Appoint enregistré')})}
 
+/* Fiche papier : produite par le générateur de Vie des outils (chargé en arrière-plan), sans quitter la machine */
+function fiche(m,btn){btn.disabled=true;const old=btn.textContent;btn.textContent='Préparation…';
+  const done=()=>{btn.disabled=false;btn.textContent=old;fr.remove()};
+  const fr=document.createElement('iframe');fr.hidden=true;fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.src='../vie-outils/?embed=1#saisie';
+  const tm=setTimeout(()=>{done();toast('Fiche impossible à créer : ouvrez Bureau > Référentiel')},15000);
+  fr.onload=()=>{clearTimeout(tm);try{const w=fr.contentWindow,mm=read().machines.find(x=>x.id===m.id),blob=w.fichePDF(mm),name=`fiche-changements-${m.nom.replace(/[^\w-]+/g,'-')}.pdf`;
+      const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      toast('Fiche enregistrée : ouvrez-la pour l’imprimer')}catch(x){console.error(x);toast('Fiche impossible à créer')}done()};
+  document.body.appendChild(fr)}
+
 function calcSheet(m,opener){const u=ucOf(m),nmax=u?num(u.nmaxBroche):NaN,last=pref('calc')||{};
   const sh=sheet(`Calcul · ${m.nom}`,`<p class="ctx">${isFinite(nmax)?`N maxi broche ${fmt(nmax)} tr/min (fiche UsiCalc)`:'N maxi broche non renseignée dans UsiCalc'}</p>
     <div class="cnt"><label>Vitesse de coupe Vc (m/min)<input id="c-vc" inputmode="decimal" value="${esc(last.vc||'')}"></label><label>Diamètre (mm)<input id="c-d" inputmode="decimal" value="${esc(last.d||'')}"></label></div>
     <div class="cnt" style="margin-top:10px"><label>Avance f (mm/tr)<input id="c-f" inputmode="decimal" value="${esc(last.f||'')}"></label><span></span></div>
     <div class="verdict" id="c-v" aria-live="polite"><span>N = 1000 × Vc ÷ (π × D)</span></div>
-    <div class="foot"><a class="btn ghost" href="../usicalc/#calcul">Tous les calculs</a><button type="button" class="btn" data-close>Fermer</button></div>`,opener);
+    <div class="foot"><a class="btn ghost" href="#b/coupe">Tous les calculs</a><button type="button" class="btn" data-close>Fermer</button></div>`,opener);
   const v=$('#c-v',sh),upd=()=>{const vc=num($('#c-vc',sh).value),d=num($('#c-d',sh).value),f=num($('#c-f',sh).value);pref('calc',{vc:$('#c-vc',sh).value,d:$('#c-d',sh).value,f:$('#c-f',sh).value});
     if(!(vc>0&&d>0)){v.className='verdict';v.innerHTML='<span>N = 1000 × Vc ÷ (π × D)</span>';return}
     const n=1000*vc/(Math.PI*d),cap=isFinite(nmax)&&n>nmax,N=cap?nmax:n,vf=f>0?f*N:NaN;v.className='verdict '+(cap?'warn':'ok');
@@ -360,24 +383,49 @@ function express(m,p,opener){
     if(typo)pref('lastTypo',typo);if(piece)pref('lastPiece',piece);
     if(!write())return;const n=S.seq,ps=pp.pos;closeSheet();route();toast(raison===SERIE?`N° ${n} enregistré : ${ps} repart vierge`:`N° ${n} enregistré : ${ps}, ${fmt(data.pieces)} pièces`)})}
 
-/* ---------- Calculs et Bureau (étape 1 : rubriques qui ouvrent les écrans existants) ---------- */
+/* ---------- Calculs et Bureau : écrans existants affichés dans Atelier ---------- */
 const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const link=(href,ic,b,s)=>`<li><a href="${href}">${svg(ic)}<b>${b}</b><span>${s}</span>${CHEV}</a></li>`;
+let lastM=null;
+const RUB={
+
+  coupe:{from:'calculs',t:'Calculs de coupe',app:'../usicalc/',h:'calcul'},
+  fiches:{from:'calculs',t:'Fiches machines',app:'../usicalc/',h:'machines'},
+  journal:{from:'bureau',t:'Journal',app:'../vie-outils/',h:'journal'},
+  vie:{from:'bureau',t:'Durée de vie et coûts',app:'../vie-outils/',h:'analyse'},
+  huiles:{from:'bureau',t:'Huiles solubles',app:'../',segs:[['atelier','Vue d’ensemble'],['analyse','Analyse']]},
+  essais:{from:'bureau',t:'Essais outils',app:'../essais/',act:['#qres','+ Résultat'],segs:[['bord','Tableau de bord'],['essais','Essais'],['analyse','Analyse']]},
+  besoins:{from:'bureau',t:'Besoins en plaquettes',app:'../vie-outils/',h:'besoins'},
+  ref:{from:'bureau',t:'Référentiel',app:'../vie-outils/',h:'ref'},
+  donnees:{from:'bureau',t:'Données et clôture',app:'../vie-outils/',h:'donnees'},
+  rhuiles:{from:'bureau',t:'Réglages des huiles',app:'../',h:'reglages'},
+  ressais:{from:'bureau',t:'Réglages des essais',app:'../essais/',h:'reglages'}};
+function drawFrame(rb,seg){const box=$('#v-frame');let fr=$('iframe',box);
+  if(fr&&fr.dataset.k===rb.key){try{const w=fr.contentWindow;if(w.location.hash.slice(1)!==seg)w.location.hash=seg}catch(e){fr.src=rb.app+'?embed=1#'+seg}markSeg(seg);fitFrame();return}
+  box.innerHTML=`<div class="fr">${rb.segs||rb.act?`<div class="seg">${rb.segs?`<div class="segs" role="group" aria-label="Vues">${rb.segs.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${k===seg}">${l}</button>`).join('')}</div>`:''}${rb.act?`<button type="button" class="sact" data-a>${esc(rb.act[1])}</button>`:''}</div>`:''}<iframe title="${esc(rb.t)}" data-k="${rb.key}" src="${rb.app}?embed=1#${seg}"></iframe></div>`;
+  fr=$('iframe',box);fitFrame();
+  fr.addEventListener('load',()=>{try{const w=fr.contentWindow;w.addEventListener('hashchange',()=>markSeg(w.location.hash.slice(1)))}catch(e){}});
+  box.onclick=e=>{const b=e.target.closest('[data-s]');if(b)return location.replace('#b/'+rb.key+'/'+b.dataset.s);
+    if(e.target.closest('[data-a]')){try{fr.contentDocument.querySelector(rb.act[0]).click()}catch(x){toast('Écran pas encore chargé, réessayez')}}}}
+function markSeg(s){$$('#v-frame [data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))}
+function fitFrame(){const fr=$('#v-frame iframe');if(!fr)return;fr.style.height=Math.max(320,innerHeight-fr.getBoundingClientRect().top-$('nav.tabs').offsetHeight)+'px'}
+window.addEventListener('resize',fitFrame);
+const link=(k,ic,b,s)=>`<li><a href="#b/${k}">${svg(ic)}<b>${b}</b><span>${s}</span>${CHEV}</a></li>`;
 function drawCalculs(){$('#v-calculs').innerHTML=`<ul class="blist">
-  ${link('../usicalc/#calcul','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h5"/>','Calculs de coupe','Vitesse, avance, puissance, filetage, perçage, barres')}
-  ${link('../usicalc/#machines','<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','Fiches machines','Capacités, broches, codes G et M')}</ul>`}
+  ${link('coupe','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h5"/>','Calculs de coupe','Vitesse, avance, puissance, filetage, perçage, barres')}
+  ${link('fiches','<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','Fiches machines','Capacités, broches, codes G et M')}</ul>`}
 function drawBureau(){$('#v-bureau').innerHTML=`
   <p class="bsec">Suivre</p><ul class="blist">
-  ${link('../vie-outils/#journal','<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>','Journal des changements','Corriger ou annuler une saisie, avec motif')}
-  ${link('../vie-outils/#analyse','<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>','Durée de vie et coûts','Par position, référence et typologie ; rapport PDF et Excel')}
-  ${link('../#analyse','<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>','Huiles solubles','Concentrations, plages visées, comparaison des produits')}</ul>
+  ${link('journal','<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>','Journal des changements','Corriger ou annuler une saisie, avec motif')}
+  ${link('vie','<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>','Durée de vie et coûts','Par position, référence et typologie ; rapport PDF et Excel')}
+  ${link('huiles','<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>','Huiles solubles','Vue d’ensemble des bacs, concentrations, comparaison des produits')}</ul>
   <p class="bsec">Décider</p><ul class="blist">
-  ${link('../essais/#essais','<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>','Essais outils','Comparer une plaquette à la référence, décider')}
-  ${link('../vie-outils/#besoins','<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>','Besoins en plaquettes','Boîtes à commander d’après la durée de vie mesurée')}</ul>
+  ${link('essais','<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>','Essais outils','Comparer une plaquette à la référence, décider')}
+  ${link('besoins','<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>','Besoins en plaquettes','Boîtes à commander d’après la durée de vie mesurée')}</ul>
   <p class="bsec">Paramétrer et sauvegarder</p><ul class="blist">
-  ${link('../vie-outils/#ref','<path d="M4 6h16M4 12h16M4 18h10"/>','Référentiel','Machines et positions, outils, régleurs, typologies')}
-  ${link('../vie-outils/#donnees','<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/>','Données et clôture','Sauvegarde des 4 applis, Power BI, clôture du mois, étiquettes QR')}
-  ${link('../#reglages','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des huiles','Produits, facteurs réfractomètre, plages par matière')}</ul>`}
+  ${link('ref','<path d="M4 6h16M4 12h16M4 18h10"/>','Référentiel','Machines et positions, outils, régleurs, typologies')}
+  ${link('donnees','<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/>','Données et clôture','Sauvegarde des 4 applis, Power BI, clôture du mois, étiquettes QR')}
+  ${link('rhuiles','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des huiles','Produits, facteurs réfractomètre, plages par matière')}
+  ${link('ressais','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des essais','Coûts, plaquettes actuelles, import des résultats')}</ul>`}
 
 /* ---------- Fenêtre : focus gardé dedans, Échap, retour au bouton d'origine ---------- */
 let opener0=null;
