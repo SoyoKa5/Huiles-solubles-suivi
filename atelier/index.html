@@ -60,6 +60,10 @@ main{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px) 24px}
 .pos .o.vide{color:var(--warn)}
 .pos .d{color:var(--mut);font-size:14px}
 .pos.next{border-color:var(--warn);border-width:2px;padding:13px}
+.pgh{display:flex;align-items:center;gap:8px;font-size:17px;margin:18px 0 10px}.pgh span{font:600 14px "IBM Plex Sans",sans-serif;color:var(--mut);background:var(--zone);border-radius:12px;padding:1px 9px}
+.pfree summary{cursor:pointer;min-height:48px;list-style:none}.pfree summary::-webkit-details-marker{display:none}
+.pfree summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-3px);margin-left:6px}.pfree[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.pgrid.sm{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.pos.libre{min-height:60px;align-items:center;border-style:dashed}.pos.libre .o{overflow-wrap:normal}.pos.libre .n{grid-row:auto;font-size:22px;color:var(--mut)}.pos.libre .o{font-weight:500;color:var(--mut)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:12px;border:2px solid var(--co);background:var(--co);color:#fff;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--acc);border-color:var(--line)}
@@ -264,25 +268,30 @@ function drawMachines(){const V=$('#v-machines'),M=S.machines,mois=today().slice
   V.innerHTML=`<p class="lead">${isClos(today())?'Le mois en cours est clôturé : saisie verrouillée (réouverture dans Bureau &gt; Données).':'Touchez une machine pour noter un changement d’arête.'}</p><ul class="mlist">${M.map(m=>{
     const P=m.positions||[],E=live().filter(e=>e.machineId===m.id).sort(byTime),last=E[E.length-1],nm=E.filter(e=>String(e.date).slice(0,7)===mois).length,vides=P.filter(p=>!p.outilId).length;
     const O=readOil(),om=oilOf(O,m),os=om&&oilState(O,om),of=os&&(os.lvl==='bas'||os.lvl==='haut')?`<span class="flag warn">huile ${os.lvl==='bas'?'trop basse':'trop haute'}</span>`:os&&os.late?'<span class="flag warn">relevé d’huile à faire</span>':'';
-    return `<li><a class="mrow" href="#m/${esc(m.id)}"><b>${esc(m.nom)}${vides?`<span class="flag warn">${vides} sans outil</span>`:''}${of}</b>
-      <span class="s">${P.length} position${P.length>1?'s':''} · ${nm} changement${nm>1?'s':''} ce mois${last?` · dernier le ${esc(frDate(last.date))}`:''}</span>${CHEV}</a></li>`}).join('')}</ul>`}
+    return `<li><a class="mrow" href="#m/${esc(m.id)}"><b>${esc(m.nom)}${of}</b>
+      <span class="s">${vides?`${P.length-vides} en cours · ${vides} disponible${vides>1?'s':''}`:`${P.length} position${P.length>1?'s':''}`} · ${nm} changement${nm>1?'s':''} ce mois${last?` · dernier le ${esc(frDate(last.date))}`:''}</span>${CHEV}</a></li>`}).join('')}</ul>`}
 
 /* ---------- Page machine : positions + saisie express ---------- */
 function drawMachine(m){const V=$('#v-machine'),P=m.positions||[];
   const cur=Math.max(-1,...live().filter(e=>e.machineId===m.id&&isFinite(num(e.compteur))).map(e=>num(e.compteur)));
   const R=live().filter(e=>e.machineId===m.id).sort(byTime).slice(-5).reverse();
+  /* Positions en cours (outil monté) d'abord ; les positions vides sont regroupées dans « Disponibles » */
+  const U=P.filter(p=>p.outilId),F=P.filter(p=>!p.outilId);
+  const card=p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId);
+    const cpt=st.last&&st.nf&&isFinite(num(st.last.compteur))?num(st.last.compteur)+st.vie:NaN,near=isFinite(cpt)&&cur>=0&&cpt-cur<=Math.max(st.vie*.1,20);
+    return `<button type="button" class="pos${near?' next':''}" data-p="${esc(p.id)}" aria-label="Noter un changement en ${esc(p.pos)}${o?', outil '+esc(oShort(o)):', outil inconnu'}">
+      <span class="n">${esc(p.pos)}</span><span class="o${o?'':' vide'}">${o?esc(oShort(o)):'Outil introuvable'}</span>
+      <span class="d">${p.op?esc(p.op)+' · ':''}${st.nf?`vie ${fmt(st.vie)} p.`:'pas encore de fin de vie'}</span>
+      <span class="d tnum">${isFinite(cpt)?`changement vers ${fmt(cpt)}${near?' : bientôt':''}`:st.last?'dernier le '+esc(frDate(st.last.date)):'aucun changement noté'}</span></button>`};
   V.innerHTML=`<div class="mhead"><h2>${esc(m.nom)}</h2><p>${P.length} position${P.length>1?'s':''}${m.note?' · '+esc(m.note):''}</p></div>
-    ${P.length?`<div class="pgrid">${P.map(p=>{const o=getO(p.outilId),st=posStats(m.id,p.id,p.outilId),serie=st.last&&st.last.raison===SERIE&&!p.outilId;
-      const cpt=st.last&&!serie&&st.nf&&isFinite(num(st.last.compteur))?num(st.last.compteur)+st.vie:NaN,near=isFinite(cpt)&&cur>=0&&cpt-cur<=Math.max(st.vie*.1,20);
-      return `<button type="button" class="pos${near?' next':''}" data-p="${esc(p.id)}" aria-label="Noter un changement en ${esc(p.pos)}${o?', outil '+esc(oShort(o)):', aucun outil en place'}">
-        <span class="n">${esc(p.pos)}</span><span class="o${o?'':' vide'}">${o?esc(oShort(o)):serie?'Nouvelle série : outil à choisir':'Outil à choisir'}</span>
-        <span class="d">${p.op?esc(p.op)+' · ':''}${st.nf?`vie ${fmt(st.vie)} p.`:'pas encore de fin de vie'}</span>
-        <span class="d tnum">${isFinite(cpt)?`changement vers ${fmt(cpt)}${near?' : bientôt':''}`:st.last?'dernier le '+esc(frDate(st.last.date)):'aucun changement noté'}</span></button>`}).join('')}</div>`
+    ${P.length?`${U.length?`<h3 class="pgh">En cours <span>${U.length}</span></h3><div class="pgrid">${U.map(card).join('')}</div>`:''}
+      ${F.length?`<details class="pfree"${U.length?'':' open'}><summary class="pgh">Disponibles <span>${F.length}</span></summary><div class="pgrid sm">${F.map(p=>{const st=posStats(m.id,p.id,'');
+        return `<button type="button" class="pos libre" data-p="${esc(p.id)}" aria-label="Monter un outil en ${esc(p.pos)}, position disponible"><span class="n">${esc(p.pos)}</span><span class="o">${st.last&&st.last.raison===SERIE?'Libre depuis la nouvelle série':'Disponible'}</span></button>`}).join('')}</div></details>`:''}`
       :`<div class="empty">Aucune position sur cette machine. Ajoutez T01, T02… dans Bureau &gt; Référentiel.</div>`}
     ${fluidBox(m)}
     <div class="acts"><button type="button" class="btn ghost" data-act="calc">Calcul de coupe</button><button type="button" class="btn ghost" data-act="fiche">Fiche papier</button></div>
     ${R.length?`<section class="recent" aria-labelledby="rh"><h3 id="rh">Derniers changements</h3><ul class="rl">${R.map(e=>`<li><span class="p">${esc(e.pos)}</span><span>${esc(evName(e))}</span><span class="q tnum">${fmt(num(e.pieces))} p.</span><span class="w">${esc(frDate(e.date))} ${esc(e.heure||'')} · ${esc(e.raison)} · ${esc(e.by||'')}</span></li>`).join('')}</ul></section>`:''}`;
-  V.onclick=e=>{const b=e.target.closest('[data-p]');if(b)return express(m,P.find(p=>p.id===b.dataset.p),b);const a=e.target.closest('[data-act]');if(!a)return;
+  V.onclick=e=>{const b=e.target.closest('[data-p]');if(b){const p=P.find(x=>x.id===b.dataset.p);return b.classList.contains('libre')?mountSheet(m,p,b):express(m,p,b)}const a=e.target.closest('[data-act]');if(!a)return;
     if(a.dataset.act==='huile')oilSheet(m,a);else if(a.dataset.act==='calc')calcSheet(m,a);else if(a.dataset.act==='fiche')fiche(m,a)}}
 function fluidBox(m){const O=readOil(),om=oilOf(O,m);
   if(!om)return `<div class="fluid"><h3>Huile soluble</h3><p>Machine non suivie dans les huiles solubles.</p><a class="btn ghost" href="#b/rhuiles">Ajouter</a></div>`;
@@ -315,6 +324,17 @@ function oilSheet(m,opener){if(!who()){pickWho(()=>oilSheet(m,opener));return}
     (O2.rel[om2.id]=O2.rel[om2.id]||[]).push(r);if(mat&&mat!==om2.matiere)om2.matiere=mat;
     try{localStorage.setItem(OIL,JSON.stringify(O2))}catch(e){toast('Mémoire pleine : faites une sauvegarde');return}
     closeSheet();route();toast(isFinite(r.conc)?`Relevé enregistré : ${fmt(r.conc,1)} %`:'Appoint enregistré')})}
+
+/* Position disponible : monter un outil (pas de changement d'arête à noter, la position démarre) */
+function mountSheet(m,p,opener){
+  const sh=sheet(`${p.pos} · ${m.nom}`,`<p class="ctx">Position disponible : choisissez l’outil monté. Le prochain changement d’arête se notera ensuite en touchant ${esc(p.pos)} dans « En cours ».</p>
+    <label class="lbl" for="mt-o">Outil monté</label><select class="sel" id="mt-o"><option value="">— choisir —</option>${S.outils.slice().sort((a,b)=>oShort(a).localeCompare(oShort(b))).map(x=>`<option value="${esc(x.id)}">${esc(oLabel(x))}</option>`).join("")}</select>
+    <label class="lbl" for="mt-op">Opération, facultatif</label><input class="sel" id="mt-op" autocomplete="off" value="${esc(p.op||'')}" placeholder="ex. ébauche, finition">
+    <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="mt-ok" disabled>Monter l’outil</button></div>`,opener);
+  const so=$('#mt-o',sh),ok=$('#mt-ok',sh);so.addEventListener('change',()=>ok.disabled=!so.value);
+  ok.addEventListener('click',()=>{S=read();const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id),o=getO(so.value);if(!pp||!o){toast('Position ou outil introuvable');return}
+    pp.outilId=o.id;pp.outils=[o.id];pp.op=$('#mt-op',sh).value.trim();trace(`${mm.nom} ${pp.pos} : ${oShort(o)} monté sur position disponible`);
+    if(!write())return;closeSheet();route();toast(`${pp.pos} : ${oShort(o)} monté, position en cours`)})}
 
 /* Fiche papier : produite par le générateur de Vie des outils (chargé en arrière-plan), sans quitter la machine */
 function fiche(m,btn){btn.disabled=true;const old=btn.textContent;btn.textContent='Préparation…';
