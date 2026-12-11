@@ -1,6 +1,6 @@
 /* Service worker d'UsiCalc : l'appli fonctionne sans connexion et se met à jour quand le réseau revient.
    Il ne fait que garder une copie des fichiers de l'appli ; les données saisies restent dans le téléphone. */
-const VERSION = 'usicalc-v2';
+const VERSION = 'usicalc-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

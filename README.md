@@ -132,3 +132,6 @@ Son fichier README explique comment modifier une appli et reconstruire les pages
 
 ## Atelier (`/atelier/`)
 Appli unique qui regroupe les 4 applis : **Machines** (positions, saisie express d'un changement d'arête, relevé d'huile, calcul de coupe, fiche papier), **Calculs** et **Bureau**. Les écrans de Bureau et de Calculs (journal, analyse, huiles, essais, besoins, référentiel, données, réglages, calculs UsiCalc) sont ceux des applis existantes, affichés dans Atelier sans leur bandeau ni leurs onglets (mode `embed`, activé automatiquement quand une appli est affichée dans Atelier). Les données restent les mêmes (localStorage partagé).
+
+### Anciennes adresses
+Depuis l'étape 4, les adresses des 4 applis renvoient vers l'écran correspondant d'Atelier (racine → accueil, `vie-outils/#journal` → Journal, `essais/#analyse` → Essais > Analyse…). Les étiquettes QR `…#machine=<nom>` ouvrent la page de la machine dans Atelier. Pour ouvrir une ancienne appli telle quelle, ajouter `?direct=1` à son adresse (ex. `vie-outils/?direct=1`).

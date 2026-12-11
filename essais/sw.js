@@ -1,6 +1,6 @@
 /* Service worker d'Essais outils : l'appli fonctionne sans connexion et se met à jour quand le réseau revient.
    Il ne fait que garder une copie des fichiers de l'appli ; les données saisies restent dans le téléphone. */
-const VERSION = 'essais-outils-v2';
+const VERSION = 'essais-outils-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

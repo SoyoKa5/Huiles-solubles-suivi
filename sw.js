@@ -1,5 +1,5 @@
 /* Service worker : l'appli fonctionne sans connexion et se met à jour quand le réseau revient. */
-const VERSION = 'huiles-solubles-v4';
+const VERSION = 'huiles-solubles-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
