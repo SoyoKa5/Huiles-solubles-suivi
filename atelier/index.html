@@ -227,7 +227,9 @@ const who=()=>{const w=pref('who');return S.regleurs.includes(w)?w:''};
 function trace(quoi){S.trace.push({at:new Date().toISOString(),by:who()||'—',quoi})}
 /* compteur précédent de la position ; après un changement de série, le compteur repart */
 function prevOf(mId,pId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId).sort(byTime),last=E[E.length-1];
-  if(!last||last.raison===SERIE)return undefined;return E.filter(e=>isFinite(num(e.compteur))).pop()}
+  if(!last||last.raison===SERIE)return undefined;const k=E.map(e=>e.raison).lastIndexOf(SERIE);return E.slice(k+1).filter(e=>isFinite(num(e.compteur))).pop()}
+/* Nombre entier positif (compteur, pièces) : refuse 1.250, 12abc, 12,5 */
+const intOf=v=>{const t=String(v??'').replace(/[\s\u00a0\u202f]/g,'');return /^\d+$/.test(t)?parseInt(t,10):NaN};
 function posStats(mId,pId,oId){const E=live().filter(e=>e.machineId===mId&&e.posId===pId).sort(byTime),F=E.filter(e=>isFin(e)&&num(e.pieces)>0&&oId&&e.outilId===oId);
   return{last:E[E.length-1],vie:avg(F.map(e=>num(e.pieces))),nf:F.length}}
 
@@ -373,13 +375,14 @@ function unmountSheet(m,p,opener){if(isClos(today())){toast('Le mois est clôtur
     if(!write())return;closeSheet();route();toast(`${pp.pos} : outil retiré, position disponible`)})}
 
 /* Position disponible : monter un outil (pas de changement d'arête à noter, la position démarre) */
-function mountSheet(m,p,opener){
+function mountSheet(m,p,opener){if(isClos(today())){toast('Le mois est clôturé : saisie verrouillée. Réouverture dans Bureau > Données.');return}
   const sh=sheet(`${p.pos} · ${m.nom}`,`<p class="ctx">Position disponible : choisissez l’outil monté. Le prochain changement d’arête se notera ensuite en touchant ${esc(p.pos)} dans « En cours ».</p>
     <label class="lbl" for="mt-o-q">Outil monté</label>${tpick('mt-o','')}
     <label class="lbl" for="mt-op">Opération, facultatif</label><input class="sel" id="mt-op" autocomplete="off" value="${esc(p.op||'')}" placeholder="ex. ébauche, finition">
     <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="mt-ok" disabled>Monter l’outil</button></div>`,opener);
   const so=$('#mt-o',sh),ok=$('#mt-ok',sh);tpickWire(sh,'mt-o',pRefs(p),'déjà utilisé ici');so.addEventListener('change',()=>ok.disabled=!so.value);
-  ok.addEventListener('click',()=>{S=read();const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id),o=getO(so.value);if(!pp||!o){toast('Position ou outil introuvable');return}
+  ok.addEventListener('click',()=>{S=read();if(isClos(today())){toast('Le mois vient d’être clôturé : montage refusé.');return}const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id),o=getO(so.value);if(!pp||!o){toast('Position ou outil introuvable');return}
+    if(pp.outilId){toast(`${pp.pos} a reçu un outil sur un autre poste : vérifiez la position`);closeSheet();route();return}
     pp.outilId=o.id;pp.outils=[o.id];pp.op=$('#mt-op',sh).value.trim();trace(`${mm.nom} ${pp.pos} : ${oShort(o)} monté sur position disponible`);
     if(!write())return;closeSheet();route();toast(`${pp.pos} : ${oShort(o)} monté, position en cours`)})}
 
@@ -429,21 +432,25 @@ function express(m,p,opener){
   let raison='',auto=!!prv;const ok=$('#x-ok',sh),cpt=$('#x-cpt',sh),pc=$('#x-pc',sh),hint=$('#x-hint',sh),wO=$('#x-out-w',sh),selO=$('#x-out',sh);
   const tO=tpickWire(sh,'x-out',pRefs(p),'déjà utilisé ici');tpickWire(sh,'x-mo',pRefs(p),'déjà utilisé ici');
   const outId=()=>wO.hidden?(p.outilId||''):selO.value;
-  const check=()=>{ok.disabled=!(raison&&outId()&&pc.value.trim()!==''&&num(pc.value)>=0)};
-  $('#x-ochg',sh).addEventListener('click',()=>{wO.hidden=false;$('#x-ochg',sh).hidden=true;$('#x-otxt',sh).textContent='Tapez l’outil réellement retiré :';tO.q.value='';selO.value='';tO.q.focus();check()});
+  const check=()=>{const bad=(cpt.value.trim()!==''&&!isFinite(intOf(cpt.value)))||(pc.value.trim()!==''&&!isFinite(intOf(pc.value)));
+    if(bad){hint.textContent='Compteur et pièces : nombres entiers uniquement, sans point ni virgule (ex. 1250).';hint.classList.add('warn')}
+    ok.disabled=bad||!(raison&&outId()&&isFinite(intOf(pc.value)))};
+  $('#x-ochg',sh).addEventListener('click',()=>{wO.hidden=false;$('#x-ochg',sh).hidden=true;$('#x-otxt',sh).textContent='Tapez l’outil réellement retiré. Il restera en place (arête neuve) sauf si vous indiquez un autre outil monté.';tO.q.value='';selO.value='';tO.q.focus();check()});
   selO.addEventListener('change',check);
   $('.reasons',sh).addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;raison=b.dataset.r;$$('[data-r]',sh).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     if(raison===SERIE){hint.classList.remove('warn');hint.textContent='Nouvelle série : la position repartira vierge, outil à choisir au prochain montage.'}cpt.focus();check()});
-  cpt.addEventListener('input',()=>{const v=num(cpt.value);hint.classList.remove('warn');
+  cpt.addEventListener('input',()=>{const v=intOf(cpt.value);hint.classList.remove('warn');
     if(auto&&prv&&isFinite(v)){const d=v-num(prv.compteur);if(d>=0){pc.value=String(d);hint.textContent=`${fmt(d)} pièces depuis le ${frDate(prv.date)}.`}else{pc.value='';hint.textContent='Compteur plus petit que le précédent (remis à zéro ?) : saisissez les pièces.';hint.classList.add('warn')}}check()});
-  pc.addEventListener('input',()=>{auto=false;check()});
+  pc.addEventListener('input',()=>{auto=false;hint.classList.remove('warn');if(intOf(pc.value)===0)hint.textContent='0 pièce : vérifiez le compteur.';check()});
   sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&!ok.disabled&&e.target.tagName==='INPUT'&&e.target.getAttribute('role')!=='combobox'){e.preventDefault();ok.click()}});
   ok.addEventListener('click',()=>{
     S=read();const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id);if(!pp){toast('Position introuvable : rechargez la page');return}
     if(isClos(today())){toast('Le mois vient d’être clôturé : saisie refusée.');return}
+    const prv2=prevOf(m.id,p.id);if((prv2&&prv2.id)!==(prv&&prv.id)||(wO.hidden&&(pp.outilId||'')!==(p.outilId||''))){toast(`${pp.pos} a été modifiée sur un autre poste : la fenêtre est rechargée, vérifiez puis réenregistrez`);closeSheet();route();return}
+    if(outId()&&!getO(outId())){toast('Cet outil a été supprimé du référentiel : choisissez-en un autre');return}
     const oo=getO(outId()),mo=getO($('#x-mo',sh).value)||null,typo=$('#x-ty',sh).value,piece=$('#x-pi',sh).value.trim();
     const data={date:today(),heure:nowHM(),machineId:mm.id,posId:pp.id,pos:pp.pos,outilId:oo?oo.id:'',outilTxt:'',outil:oo?{ref:oo.ref,code:oo.code,fourn:oo.fourn,desig:oo.desig,type:oo.type,prix:num(oo.prix),aretes:num(oo.aretes)}:{},
-      monteId:mo?mo.id:'',compteur:cpt.value.trim()===''?'':num(cpt.value),pieces:num(pc.value),raison,arete:$('#x-ar',sh).value.trim()===''?'':num($('#x-ar',sh).value),typo,piece,source:'Saisie directe',note:$('#x-no',sh).value.trim()};
+      monteId:mo?mo.id:'',compteur:cpt.value.trim()===''?'':intOf(cpt.value),pieces:intOf(pc.value),raison,arete:$('#x-ar',sh).value.trim()===''?'':num($('#x-ar',sh).value),typo,piece,source:'Saisie directe',note:$('#x-no',sh).value.trim()};
     S.seq++;S.events.push({id:uid(),n:S.seq,...data,by:who(),at:new Date().toISOString(),hist:[]});
     if(raison===SERIE){pp.outilId=mo?mo.id:'';pp.outils=mo?[mo.id]:[];trace(`${mm.nom} ${pp.pos} : changement de série, position remise à vierge`+(mo?` puis ${oShort(mo)} monté`:'')+` (changement n° ${S.seq})`)}
     else{const np=mo?mo.id:oo?oo.id:pp.outilId;if(np&&np!==pp.outilId){const old=[pp.outilId,oo&&oo.id].filter(Boolean);pp.outils=pRefs(pp).filter(id=>!old.includes(id)||id===np);if(!pp.outils.includes(np))pp.outils.unshift(np);
@@ -454,7 +461,7 @@ function express(m,p,opener){
 /* ---------- Calculs et Bureau : écrans existants affichés dans Atelier ---------- */
 const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 let lastM=null;
-const APPV='atelier-v7 · 15/12/2026';
+const APPV='atelier-v8 · 15/12/2026';
 const RUB={
 
   coupe:{from:'calculs',t:'Calculs de coupe',app:'../usicalc/',h:'calcul'},

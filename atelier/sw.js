@@ -1,6 +1,6 @@
 /* Service worker de Atelier : l'appli fonctionne sans connexion et se met à jour quand le réseau revient.
    Il ne fait que garder une copie des fichiers de l'appli ; les données saisies restent dans le téléphone. */
-const VERSION = 'atelier-v7';
+const VERSION = 'atelier-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -32,7 +32,12 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req, { cache: 'no-cache' }) // toujours redemandée au serveur : pas de page périmée du cache navigateur
-        .then((res) => putInCache('./index.html', res))
+        .then((res) => {
+          // Ne garder que la vraie page de l'appli : jamais une page d'erreur ni une page de connexion Wi-Fi.
+          const html = (res.headers.get('content-type') || '').includes('text/html');
+          if (res.ok && html && new URL(res.url || req.url).origin === self.location.origin) return putInCache('./index.html', res);
+          return caches.match('./index.html').then((hit) => hit || res);
+        })
         .catch(() => caches.match('./index.html'))
     );
     return;
