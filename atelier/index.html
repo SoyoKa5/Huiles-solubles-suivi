@@ -162,6 +162,12 @@ body:has(#scrim) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .fr iframe{display:block;width:100%;border:0;background:var(--bg);min-height:320px}
 body.framed{padding-bottom:0}body.framed main{max-width:none}
 .ver{margin:28px 0 8px;color:var(--mut);font-size:14px}
+.bkban{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 16px;padding:12px 14px;border:2px solid var(--warn);border-radius:14px;background:var(--zone)}
+.bkban span{flex:1 1 240px}
+.bkbox{display:block;margin:0 0 22px}.bkl{margin:6px 0 12px;padding-left:20px}.bkl li{margin:4px 0}.bkl .warn{color:var(--warn);font-weight:600}
+.bkbox .acts{margin-top:12px;padding-top:12px}
+.bkc{list-style:none;margin:8px 0;padding:0}.bkc li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bkc li div{flex:1 1 200px;display:flex;flex-direction:column}.bkc li span{color:var(--mut);font-size:14px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:20;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 28px)}
 .upd .btn{min-height:48px}
 </style>
@@ -208,7 +214,7 @@ const ARR=['outils','machines','typos','regleurs','events','trace','clotures'];
 function read(){let o={};try{o=JSON.parse(localStorage.getItem(KEY+'.v1'))||{}}catch(e){}
   ARR.forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});o.seq=+o.seq||0;if(!o.reg)o.reg={};if(!o.prev||typeof o.prev!=='object')o.prev={};return o}
 let S=read();
-function write(){try{localStorage.setItem(KEY+'.v1',JSON.stringify(S));return true}catch(e){toast('Mémoire pleine : faites une sauvegarde dans Bureau > Données et clôture');return false}}
+function write(){try{localStorage.setItem(KEY+'.v1',JSON.stringify(S));bkSoon();return true}catch(e){toast('Mémoire pleine : faites une sauvegarde dans Bureau > Données et clôture');return false}}
 
 const FIN=['Usure normale','Casse','Écaillage','Arête rapportée','Cote hors tolérance','État de surface hors tolérance'];
 const SERIE='Changement de série';
@@ -277,7 +283,7 @@ function pickWho(then){const R=S.regleurs;
   sh.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;pref('who',b.dataset.w);closeSheet();drawWho();if(then)then();else toast(`Régleur : ${b.dataset.w}`)})}
 
 /* ---------- Accueil : les machines ---------- */
-function drawMachines(){const V=$('#v-machines'),M=S.machines,mois=today().slice(0,7);
+function drawMachines(){setTimeout(bkBanner,0);const V=$('#v-machines'),M=S.machines,mois=today().slice(0,7);
   if(!M.length){V.innerHTML=`<div class="empty"><b>Pour démarrer</b><ol><li>Ajoutez les régleurs (Bureau &gt; Référentiel).</li><li>Créez les machines et leurs positions T01, T02… (Bureau &gt; Référentiel).</li><li>Importez votre liste d’outils (Bureau &gt; Référentiel &gt; Outils).</li></ol><a class="btn" href="#b/ref">Ouvrir le référentiel</a></div>`;return}
   V.innerHTML=`<p class="lead">${isClos(today())?'Le mois en cours est clôturé : saisie verrouillée (réouverture dans Bureau &gt; Données).':'Touchez une machine pour noter un changement d’arête.'}</p><ul class="mlist">${M.map(m=>{
     const P=m.positions||[],E=live().filter(e=>e.machineId===m.id).sort(byTime),last=E[E.length-1],nm=E.filter(e=>String(e.date).slice(0,7)===mois).length,vides=P.filter(p=>!p.outilId).length;
@@ -461,7 +467,7 @@ function express(m,p,opener){
 /* ---------- Calculs et Bureau : écrans existants affichés dans Atelier ---------- */
 const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 let lastM=null;
-const APPV='atelier-v8 · 15/12/2026';
+const APPV='atelier-v9 · 15/12/2026';
 const RUB={
 
   coupe:{from:'calculs',t:'Calculs de coupe',app:'../usicalc/',h:'calcul'},
@@ -489,7 +495,7 @@ const link=(k,ic,b,s)=>`<li><a href="#b/${k}">${svg(ic)}<b>${b}</b><span>${s}</s
 function drawCalculs(){$('#v-calculs').innerHTML=`<ul class="blist">
   ${link('coupe','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h8M8 16h5"/>','Calculs de coupe','Vitesse, avance, puissance, filetage, perçage, barres')}
   ${link('fiches','<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>','Fiches machines','Capacités, broches, codes G et M')}</ul>`}
-function drawBureau(){$('#v-bureau').innerHTML=`
+function drawBureau(){setTimeout(bkBoxFill,0);$('#v-bureau').innerHTML=`${bkBox()}
   <p class="bsec">Suivre</p><ul class="blist">
   ${link('journal','<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>','Journal des changements','Corriger ou annuler une saisie, avec motif')}
   ${link('vie','<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>','Durée de vie et coûts','Par position, référence et typologie ; rapport PDF et Excel')}
@@ -503,6 +509,120 @@ function drawBureau(){$('#v-bureau').innerHTML=`
   ${link('rhuiles','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des huiles','Produits, facteurs réfractomètre, plages par matière')}
   ${link('ressais','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','Réglages des essais','Coûts, plaquettes actuelles, import des résultats')}</ul>
   <p class="ver">Version de l’appli : ${APPV}. Si un poste affiche une autre version, fermez toutes les fenêtres d’Atelier puis rouvrez-le avec du réseau.</p>`}
+
+/* ---------- Sauvegarde automatique ----------
+   1. Copie de toutes les données de l'atelier gardée chaque jour sur l'appareil (14 derniers jours), pour revenir en arrière.
+   2. Sur PC (Chrome, Edge) : fichier écrit tout seul chaque jour dans un dossier choisi une fois (OneDrive, clé USB…).
+   3. Ailleurs : rappel après 7 jours sans sauvegarde, et sauvegarde en un geste (partage ou téléchargement).
+   Le fichier a le même format que « Sauvegarder les 4 applis » : il se restaure au même endroit. */
+const COM='atelier.commun.v1',BK_KEYS=['suivisoluble.v1','usicalc.v1','essaisoutils.v1','vieoutils.v1',COM],BK_JOURS=14;
+const comRd=()=>{try{const o=JSON.parse(localStorage.getItem(COM));return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const bkSlug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'appareil';
+const bkName=o=>`atelier-sauvegarde_${bkSlug(o.appareil)}_${o.date.slice(0,10)}.json`;
+const bkHash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length};
+const bkAge=d=>d?Math.floor((Date.now()-new Date(d))/864e5):Infinity;
+const bkIlya=d=>{const n=bkAge(d);return n===Infinity?'jamais':n<1?'aujourd’hui':n<2?'hier':`il y a ${n} jours`};
+function bkObj(){const D={};BK_KEYS.forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));if(v)D[k]=v}catch(e){}});
+  return{app:'Atelier',version:1,date:new Date().toISOString(),appareil:comRd().appareil||'',auto:true,donnees:D}}
+const bkHasData=o=>Object.keys(o.donnees).some(k=>k!==COM);
+function bkMark(date){const C=comRd();C.sauv=date;delete C.plusTard;try{localStorage.setItem(COM,JSON.stringify(C))}catch(e){}}
+
+/* Base locale des copies (séparée des données des applis) */
+let bkDb=null;
+const bkOpen=()=>bkDb||(bkDb=new Promise((ok,ko)=>{if(!window.indexedDB)return ko(new Error('IndexedDB absent'));const r=indexedDB.open('atelier-sauvegardes',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('copies');r.result.createObjectStore('reglages')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+const bkTx=(st,mode,fn)=>bkOpen().then(d=>new Promise((ok,ko)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>ok(r&&'result' in r?r.result:undefined);t.onerror=t.onabort=()=>ko(t.error)}));
+const bkDir=()=>bkTx('reglages','readonly',s=>s.get('dossier')).catch(()=>null);
+const bkFolderOk=()=>'showDirectoryPicker' in window&&window.isSecureContext;
+
+let bkTimer=0,bkBusy=false;
+const bkSoon=()=>{clearTimeout(bkTimer);bkTimer=setTimeout(bkSnap,3000)};
+async function bkSnap(){if(bkBusy)return bkSoon();bkBusy=true;try{const o=bkObj();if(!bkHasData(o))return;
+    const D={...o.donnees};if(D[COM]){D[COM]={...D[COM]};delete D[COM].sauv;delete D[COM].plusTard}
+    const js=JSON.stringify(o),sig=bkHash(JSON.stringify(D)),day=o.date.slice(0,10),cur=await bkTx('copies','readonly',s=>s.get(day));
+    if(!cur||cur.sig!==sig){await bkTx('copies','readwrite',s=>s.put({date:o.date,sig,taille:js.length,json:js},day));
+      const keys=(await bkTx('copies','readonly',s=>s.getAllKeys())).filter(k=>/^\d{4}-/.test(k)).sort(),old=keys.slice(0,Math.max(0,keys.length-BK_JOURS));
+      if(old.length)await bkTx('copies','readwrite',s=>{old.forEach(k=>s.delete(k))})}
+    if(!cur||cur.sig!==sig||bkAge(comRd().sauv)>=1)await bkToFolder(o,false)}
+  catch(e){console.warn('Sauvegarde automatique :',e)}finally{bkBusy=false}}
+
+/* Écriture dans le dossier choisi (PC). Sans autorisation valable : rien n'est écrit, un bandeau propose de réautoriser. */
+async function bkToFolder(o,ask){const h=await bkDir();if(!h)return false;let p='denied';
+  try{p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'})}catch(e){}
+  if(p!=='granted'){bkBanner();return false}
+  try{const f=await h.getFileHandle(bkName(o),{create:true}),w=await f.createWritable();await w.write(JSON.stringify(o));await w.close();bkMark(o.date);bkBanner();return true}
+  catch(e){console.warn(e);toast('Sauvegarde dans le dossier impossible : choisissez de nouveau le dossier dans Bureau');return false}}
+
+async function bkChooseFolder(){if(!bkFolderOk())return;try{const h=await window.showDirectoryPicker({id:'atelier-sauvegardes',mode:'readwrite'});
+    await bkTx('reglages','readwrite',s=>s.put(h,'dossier'));const o=bkObj();if(await bkToFolder(o,true))toast(`Sauvegarde automatique activée dans « ${h.name} »`);bkBoxFill()}
+  catch(e){if(e&&e.name!=='AbortError'){console.warn(e);toast('Dossier impossible à utiliser')}}}
+async function bkStopFolder(){await bkTx('reglages','readwrite',s=>s.delete('dossier')).catch(()=>{});toast('Sauvegarde automatique dans le dossier arrêtée');bkBoxFill();bkBanner()}
+
+/* Sauvegarde en un geste : dossier si choisi, sinon partage (téléphone) ou téléchargement */
+async function bkNow(){const o=bkObj();o.auto=false;if(!bkHasData(o)){toast('Rien à sauvegarder pour l’instant');return}
+  if(await bkDir()&&await bkToFolder(o,true)){toast('Sauvegarde enregistrée dans le dossier');bkBoxFill();return}
+  const blob=new Blob([JSON.stringify(o)],{type:'application/json'}),name=bkName(o);
+  try{const file=new File([blob],name,{type:'application/json'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Sauvegarde Atelier'});bkMark(o.date);toast('Sauvegarde envoyée');bkBoxFill();bkBanner();return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  bkMark(o.date);toast('Sauvegarde enregistrée dans les téléchargements');bkBoxFill();bkBanner()}
+
+/* Bandeau d'accueil : sauvegarde en pause (dossier à réautoriser) ou trop ancienne */
+async function bkBanner(){const V=$('#v-machines');if(!V||V.hidden)return;
+  const C=comRd(),h=await bkDir();let html='';
+  if(h){let p='denied';try{p=await h.queryPermission({mode:'readwrite'})}catch(e){}
+    if(p!=='granted')html=`<span>Sauvegarde automatique en pause : le navigateur demande d’autoriser de nouveau le dossier « ${esc(h.name)} ».</span><button type="button" class="btn" data-bk="auth">Autoriser</button>`}
+  if(!html&&bkAge(C.sauv)>=7&&!(C.plusTard&&Date.now()<C.plusTard)&&bkHasData(bkObj()))
+    html=`<span>Dernière sauvegarde hors de l’appli : ${bkIlya(C.sauv)}. Un effacement du navigateur ferait tout perdre.</span><button type="button" class="btn" data-bk="now">Sauvegarder</button><button type="button" class="btn ghost" data-bk="later">Plus tard</button>`;
+  const cur=$('#bk-ban');if(!html){if(cur)cur.remove();return}
+  const d=cur||document.createElement('div');d.id='bk-ban';d.className='bkban';d.setAttribute('role','status');d.innerHTML=html;if(!cur)V.prepend(d)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;const k=b.dataset.bk;
+  if(k==='now')bkNow();else if(k==='auth')bkDir().then(h=>h&&bkToFolder(bkObj(),true)).then(r=>{if(r){toast('Sauvegarde automatique reprise');bkBoxFill()}});
+  else if(k==='later'){const C=comRd();C.plusTard=Date.now()+2*864e5;try{localStorage.setItem(COM,JSON.stringify(C))}catch(x){}bkBanner()}
+  else if(k==='folder')bkChooseFolder();else if(k==='stop')bkStopFolder();else if(k==='copies')bkCopies(b)});
+
+/* Encadré du Bureau */
+const bkBox=()=>`<section class="fluid bkbox" id="bk-box" aria-labelledby="bk-h"><h3 id="bk-h">Sauvegarde automatique</h3><div id="bk-st"><p>Vérification…</p></div></section>`;
+async function bkBoxFill(){const el=$('#bk-st');if(!el)return;const C=comRd(),h=await bkDir();
+  let keys=[];try{keys=(await bkTx('copies','readonly',s=>s.getAllKeys())).filter(k=>/^\d{4}-/.test(k)).sort()}catch(e){}
+  let pers=null;try{pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}
+  let p='';if(h){try{p=await h.queryPermission({mode:'readwrite'})}catch(e){p='denied'}}
+  el.innerHTML=`<ul class="bkl">
+    <li><b>Copies sur cet appareil :</b> ${keys.length?`${keys.length} jour${keys.length>1?'s':''}, la dernière le ${esc(frDate(keys[keys.length-1]))}`:'aucune pour l’instant'} (les ${BK_JOURS} derniers jours sont gardés).</li>
+    <li><b>Hors de l’appli :</b> dernière sauvegarde ${bkIlya(C.sauv)}${h?`, dossier « ${esc(h.name)} » ${p==='granted'?': un fichier par jour, écrit tout seul':': <span class="warn">en pause, à réautoriser</span>'}`:''}.</li>
+    ${pers===null?'':`<li><b>Protection contre l’effacement automatique :</b> ${pers?'activée':'non accordée par ce navigateur (installez l’appli sur l’écran d’accueil)'}.</li>`}</ul>
+    <div class="acts"><button type="button" class="btn" data-bk="now">Sauvegarder maintenant</button>
+    ${bkFolderOk()?(h?`${p!=='granted'?'<button type="button" class="btn ghost" data-bk="auth">Autoriser le dossier</button>':''}<button type="button" class="btn ghost" data-bk="folder">Changer de dossier</button><button type="button" class="btn ghost" data-bk="stop">Arrêter le dossier</button>`
+      :'<button type="button" class="btn ghost" data-bk="folder">Choisir un dossier de sauvegarde</button>'):''}
+    ${keys.length?'<button type="button" class="btn ghost" data-bk="copies">Revenir à une copie</button>':''}</div>
+    ${bkFolderOk()&&!h?'<p class="hint">Sur ce PC, choisissez un dossier (idéalement OneDrive ou un dossier réseau) : un fichier y sera écrit chaque jour, sans rien faire.</p>':''}`}
+
+/* Revenir à une copie : téléchargement ou remplacement des données actuelles (elles sont d'abord gardées) */
+async function bkCopies(opener){let L=[];try{const keys=(await bkTx('copies','readonly',s=>s.getAllKeys())).sort().reverse();
+    for(const k of keys){const c=await bkTx('copies','readonly',s=>s.get(k));if(c)L.push([k,c])}}catch(e){toast('Copies illisibles sur cet appareil');return}
+  const lab=k=>k==='avant-restauration'?'Données d’avant la dernière restauration':`Copie du ${frDate(k)}`;
+  const hm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const sh=sheet('Revenir à une copie',`<p class="ctx">Chaque copie contient toutes les applis de l’atelier, telles qu’elles étaient à l’heure indiquée.</p>
+    <ul class="bkc">${L.map(([k,c])=>`<li><div><b>${esc(lab(k))}</b><span>enregistrée à ${esc(hm(c.date))} · ${fmt(c.taille/1024)} Ko</span></div>
+      <button type="button" class="btn ghost" data-dl="${esc(k)}">Télécharger</button><button type="button" class="btn ghost" data-rs="${esc(k)}">Restaurer</button></li>`).join('')}</ul>
+    <div class="foot"><button type="button" class="btn ghost" data-close>Fermer</button></div>`,opener);
+  sh.addEventListener('click',e=>{const d=e.target.closest('[data-dl]'),r=e.target.closest('[data-rs]');if(!d&&!r)return;const k=d?d.dataset.dl:r.dataset.rs,c=L.find(x=>x[0]===k)[1];
+    if(d){const o=JSON.parse(c.json),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c.json],{type:'application/json'}));a.download=bkName(o);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Copie enregistrée dans les téléchargements');return}
+    const sh2=sheet('Restaurer cette copie ?',`<p class="ctx"><b>${esc(lab(k))}</b> remplacera toutes les données actuelles de l’atelier sur cet appareil : changements d’arête, huiles, essais, calculs, référentiel.</p>
+      <p class="hint">Les données actuelles sont d’abord gardées : vous pourrez y revenir avec « Données d’avant la dernière restauration ». Les autres appareils ne sont pas touchés.</p>
+      <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="bk-ok">Restaurer</button></div>`);
+    $('#bk-ok',sh2).addEventListener('click',async()=>{try{const now=bkObj(),js=JSON.stringify(now);await bkTx('copies','readwrite',s=>s.put({date:now.date,sig:'',taille:js.length,json:js},'avant-restauration'));
+        const o=JSON.parse(c.json),D=o.donnees||{};BK_KEYS.forEach(key=>{if(D[key])localStorage.setItem(key,JSON.stringify(D[key]));else localStorage.removeItem(key)});
+        toast('Copie restaurée : l’appli redémarre');setTimeout(()=>location.reload(),700)}
+      catch(x){console.error(x);try{const b=JSON.parse((await bkTx('copies','readonly',s=>s.get('avant-restauration'))).json).donnees||{};BK_KEYS.forEach(key=>{if(b[key])localStorage.setItem(key,JSON.stringify(b[key]));else localStorage.removeItem(key)})}catch(y){}
+        toast('Restauration impossible : mémoire pleine ou copie illisible. Les données actuelles sont conservées.')}})})}
+
+/* Démarrage : protection du stockage demandée, première copie, puis copie après chaque enregistrement */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
+addEventListener('storage',e=>{if(BK_KEYS.includes(e.key))bkSoon()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(bkTimer);bkSnap()}});
+setTimeout(bkSnap,1500);setInterval(bkSnap,15*60e3);
 
 /* ---------- Fenêtre : focus gardé dedans, Échap, retour au bouton d'origine ---------- */
 let opener0=null;
