@@ -338,14 +338,14 @@ function oilSheet(m,opener){if(!who()){pickWho(()=>oilSheet(m,opener));return}
     closeSheet();route();toast(isFinite(r.conc)?`Relevé enregistré : ${fmt(r.conc,1)} %`:'Appoint enregistré')})}
 
 /* ---------- Choix d'un outil : saisie libre avec suggestions (référence, code, fournisseur, désignation) ---------- */
-const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s.\-_/]+/g,'');
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s.\-_/·]+/g,'');
 const oHay=o=>norm([o.ref,o.code,o.fourn,o.desig,o.type,o.nuance].join(' '));
 function tpick(id,selId,lblId){const o=getO(selId);
   return `<div class="tp"><input class="sel" id="${id}-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l"${lblId?` aria-labelledby="${lblId}"`:''} autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Tapez une référence, un code, un fournisseur…" value="${o?esc(oLabel(o)):''}"><input type="hidden" id="${id}" value="${o?esc(o.id):''}"><ul class="tpl" id="${id}-l" role="listbox" aria-label="Outils proposés" hidden></ul></div>`}
 function tpickWire(root,id,prio,prioTxt){prio=(prio||[]).filter(Boolean);const q=$('#'+id+'-q',root),h=$('#'+id,root),l=$('#'+id+'-l',root);let act=-1,res=[];
   const set=o=>{h.value=o?o.id:'';if(o)q.value=oLabel(o);h.dispatchEvent(new Event('change',{bubbles:true}))};
   const hide=()=>{l.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')};
-  const show=()=>{const t=q.value.trim().split(/\s+/).map(norm).filter(Boolean),pr=prio.map(getO).filter(Boolean);let r;
+  const show=()=>{const t=h.value?[]:q.value.trim().split(/\s+/).map(norm).filter(Boolean),pr=prio.map(getO).filter(Boolean);let r;
     if(!t.length)r=pr.concat(S.outils.filter(o=>!pr.includes(o)).sort((a,b)=>oShort(a).localeCompare(oShort(b))));
     else{r=S.outils.filter(o=>{const hy=oHay(o);return t.every(x=>hy.includes(x))});const sc=o=>(norm(o.ref).startsWith(t[0])||norm(o.code).startsWith(t[0])?0:2)+(prio.includes(o.id)?0:1);r.sort((a,b)=>sc(a)-sc(b)||oShort(a).localeCompare(oShort(b)))}
     res=r.slice(0,8);act=-1;
@@ -354,12 +354,12 @@ function tpickWire(root,id,prio,prioTxt){prio=(prio||[]).filter(Boolean);const q
     l.hidden=false;q.setAttribute('aria-expanded','true');q.removeAttribute('aria-activedescendant')};
   const mark=i=>{if(!res.length)return;act=i;$$('[role=option]',l).forEach((x,j)=>x.setAttribute('aria-selected',String(j===i)));const el=$('#'+id+'-o'+i,l);if(el){q.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'})}};
   q.addEventListener('input',()=>{if(h.value)set(null);show()});
-  q.addEventListener('focus',()=>{if(!h.value)show()});q.addEventListener('click',()=>{if(l.hidden)show()});
+  q.addEventListener('focus',()=>{if(h.value)q.select();else show()});q.addEventListener('click',()=>{if(l.hidden)show()});
   q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(l.hidden)show();mark(Math.min(act+1,res.length-1))}else if(e.key==='ArrowUp'){e.preventDefault();mark(Math.max(act-1,0))}
     else if(e.key==='Enter'&&!l.hidden&&res.length){e.preventDefault();e.stopPropagation();set(res[act>=0?act:0]);hide()}else if(e.key==='Escape'&&!l.hidden){e.preventDefault();e.stopPropagation();hide()}});
   l.addEventListener('mousedown',e=>e.preventDefault());
   l.addEventListener('click',e=>{const li=e.target.closest('[data-i]');if(!li)return;set(res[+li.dataset.i]);hide();q.focus()});
-  q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===q)return;if(!h.value&&q.value.trim()&&res.length===1)set(res[0]);hide()},150));
+  q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===q)return;hide();if(!h.value&&q.value.trim())toast('Outil non choisi : touchez une suggestion dans la liste')},150));
   return{q,h,show}}
 
 /* Croix d'une position en cours : retirer l'outil monté par erreur (aucun changement d'arête noté) */
@@ -368,7 +368,7 @@ function unmountSheet(m,p,opener){if(isClos(today())){toast('Le mois est clôtur
   const sh=sheet(`Retirer l’outil de ${p.pos} ?`,`<p class="ctx">${o?`<b>${esc(oLabel(o))}</b> sera retiré de ${esc(p.pos)}`:`L’outil sera retiré de ${esc(p.pos)}`} et la position redeviendra disponible.</p>
     <p class="hint">À utiliser en cas d’erreur de montage : aucun changement d’arête n’est noté et le journal n’est pas modifié.</p>
     <div class="foot"><button type="button" class="btn ghost" data-close>Annuler</button><button type="button" class="btn" id="ux-ok">Retirer l’outil</button></div>`,opener);
-  $('#ux-ok',sh).addEventListener('click',()=>{S=read();const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id);if(!pp){toast('Position introuvable : rechargez la page');return}
+  $('#ux-ok',sh).addEventListener('click',()=>{S=read();if(isClos(today())){toast('Le mois vient d’être clôturé : retrait refusé.');return}const mm=getM(m.id),pp=mm&&(mm.positions||[]).find(x=>x.id===p.id);if(!pp){toast('Position introuvable : rechargez la page');return}
     const old=getO(pp.outilId);pp.outilId='';pp.outils=[];trace(`${mm.nom} ${pp.pos} : ${old?oShort(old):'outil'} retiré (erreur de montage), position disponible`);
     if(!write())return;closeSheet();route();toast(`${pp.pos} : outil retiré, position disponible`)})}
 
