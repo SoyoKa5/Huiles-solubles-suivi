@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta charset="utf-8">
+<!-- Sécurité : seules les ressources de ce site (et les polices Google) peuvent être chargées ; aucune donnée ne peut être envoyée vers un autre site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script>/* Affichée dans Atelier : bandeau et onglets masqués. Ouverte directement : renvoi vers Atelier (?direct=1 pour l'ancienne appli) */(function(){var q=new URLSearchParams(location.search),fr=window.self!==window.top,own;if(fr){try{own=window.top.location.origin===location.origin}catch(e){own=false}if(!own){document.documentElement.style.display='none';return}}if(fr||q.has('embed')){document.documentElement.classList.add('embed');return}if(q.has('direct'))return;var h=location.hash.slice(1),t;try{h=decodeURIComponent(h)}catch(e){}if(/^machine=/.test(h))t=h;else t=({saisie:'machines',journal:'b/journal',analyse:'b/vie',besoins:'b/besoins',ref:'b/ref',donnees:'b/donnees'})[h]||'machines';location.replace('../atelier/#'+(/^machine=/.test(t)?'machine='+encodeURIComponent(t.slice(8)):t))})()</script>
 <style>html.embed nav.tabs,html.embed .top h1,html.embed #at-btn,html.embed .top .badge,html.embed .top label.who{display:none!important}html.embed .top:not(:has(.act)){display:none!important}html.embed body{padding-bottom:24px!important}html.embed .toast{bottom:24px!important}html.embed .top{padding-top:8px!important}</style>
-<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vie des outils</title>
 <meta name="description" content="Vie des outils : durée de vie réelle par poste, par position et par typologie de pièces, avec journal traçable. Les données restent sur cet appareil.">
@@ -351,7 +353,7 @@ const unwrap=c=>Array.isArray(c)?c:[c,0];
 function book(){const SH=[],used=new Set();
   const sname=s=>{let b=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'Feuille',x=b,k=2;while(used.has(x.toLowerCase()))x=b.slice(0,25)+' ('+k+++')';used.add(x.toLowerCase());return x};
   const cellX=(ref,v,s)=>{const st=s?` s="${s}"`:'';if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return s?`<c r="${ref}"${st}/>`:'';
-    return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+    return typeof v==='number'?(isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}"${st}/>`):`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
   /* rows : tableaux de cellules [valeur, style] ; charts : [{title,kind:'line'|'bar',dates,cat:col,head:ligne,r1,r2,series:[{col,color,marker,dash}],at:[c1,r1,c2,r2],min}] */
   const b={sheet(name,rows,o={},charts=[]){const nm=sname(name),q=`'${nm.replace(/'/g,"''")}'`,last=rows.reduce((m,r)=>Math.max(m,r.length),1);
       const data=rows.map((r,i)=>`<row r="${i+1}"${o.hr&&o.hr[i]?` ht="${o.hr[i]}" customHeight="1"`:''}>${r.map((c,j)=>{const[v,s]=unwrap(c);return cellX(colL(j)+(i+1),v,s)}).join('')}</row>`).join('');
@@ -1424,7 +1426,7 @@ const unwrap=c=>Array.isArray(c)?c:[c,0];
 function book(){const SH=[],used=new Set();
   const sname=s=>{let b=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'Feuille',x=b,k=2;while(used.has(x.toLowerCase()))x=b.slice(0,25)+' ('+k+++')';used.add(x.toLowerCase());return x};
   const cellX=(ref,v,s)=>{const st=s?` s="${s}"`:'';if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return s?`<c r="${ref}"${st}/>`:'';
-    return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+    return typeof v==='number'?(isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}"${st}/>`):`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
   /* rows : tableaux de cellules [valeur, style] ; charts : [{title,kind:'line'|'bar',dates,cat:col,head:ligne,r1,r2,series:[{col,color,marker,dash}],at:[c1,r1,c2,r2],min}] */
   const b={sheet(name,rows,o={},charts=[]){const nm=sname(name),q=`'${nm.replace(/'/g,"''")}'`,last=rows.reduce((m,r)=>Math.max(m,r.length),1);
       const data=rows.map((r,i)=>`<row r="${i+1}"${o.hr&&o.hr[i]?` ht="${o.hr[i]}" customHeight="1"`:''}>${r.map((c,j)=>{const[v,s]=unwrap(c);return cellX(colL(j)+(i+1),v,s)}).join('')}</row>`).join('');

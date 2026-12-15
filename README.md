@@ -139,3 +139,13 @@ Depuis l'étape 4, les adresses des 4 applis renvoient vers l'écran corresponda
 ### Mises à jour et accessibilité
 - La version d'Atelier est affichée en bas de **Bureau**. Atelier vérifie les nouvelles versions au retour sur l'appli et toutes les 30 minutes : il se recharge seul sur l'accueil, ou affiche « Recharger » si un écran du Bureau est ouvert. Les pages sont toujours redemandées au serveur (pas de copie périmée du cache navigateur).
 - Les écrans repris des anciennes applis ont un correctif commun (`#a11y-commun`) : zones à toucher de 48 px, textes de 14 px minimum, fenêtres utilisables au clavier (focus dedans, Tab gardé, retour au bouton d'origine), tableaux défilants atteignables au clavier.
+
+### Sauvegarde automatique
+- Atelier garde chaque jour une copie de toutes les applis sur l'appareil (14 jours, base `atelier-sauvegardes`), mise à jour après chaque enregistrement. **Bureau > Revenir à une copie** restaure une journée ; les données remplacées sont gardées sous « Données d'avant la dernière restauration ».
+- Sur PC (Chrome, Edge), **Bureau > Choisir un dossier de sauvegarde** : un fichier `atelier-sauvegarde_<appareil>_<date>.json` y est écrit chaque jour, au même format que « Sauvegarder les 4 applis ».
+- Ailleurs, un bandeau rappelle de sauvegarder après 7 jours ; « Sauvegarder » ouvre le partage du téléphone.
+
+### Sécurité
+- Chaque page déclare une règle de sécurité (Content-Security-Policy) : seules les ressources du site et les polices Google sont chargées, et aucune donnée ne peut être envoyée vers un autre site. Les pages refusent d'être affichées dans un autre site.
+- L'export CSV neutralise les textes commençant par `=`, `+`, `-` ou `@` (apostrophe ajoutée) pour qu'Excel ne les exécute pas comme des formules. Les exports Excel écrivent les textes sans formule.
+- Toute autre appli publiée sur `soyoka5.github.io` partagerait le stockage de ces applis : n'en publier aucune autre sur ce compte, ou utiliser un nom de domaine dédié.
