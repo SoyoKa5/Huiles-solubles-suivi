@@ -1,0 +1,43 @@
+name: Publier la version compressée
+
+# Dépôt privé (sources) → dépôt public SoyoKa5/Huiles-solubles-suivi (version compressée seulement, servie par GitHub Pages).
+# Le dépôt public ne garde qu'un seul commit : ni l'historique ni les sources n'y apparaissent.
+# Secret requis dans ce dépôt : JETON_PUBLICATION (jeton GitHub limité au dépôt public, droit « Contents : Read and write »).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publier:
+    # Uniquement depuis le dépôt privé des sources : jamais depuis le dépôt public lui-même.
+    if: github.repository == 'SoyoKa5/atelier-sources'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run construire
+      - name: Envoyer dans le dépôt public
+        env:
+          JETON: ${{ secrets.JETON_PUBLICATION }}
+        run: |
+          if [ -z "$JETON" ]; then echo "::error::Secret JETON_PUBLICATION absent : voir le README, section Publication"; exit 1; fi
+          cd publie
+          git init -q -b main
+          git config user.name "publication-atelier"
+          git config user.email "publication-atelier@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publication du $(date -u '+%d/%m/%Y %H:%M') UTC"
+          git push -q --force "https://x-access-token:${JETON}@github.com/SoyoKa5/Huiles-solubles-suivi.git" main

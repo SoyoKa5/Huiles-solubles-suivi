@@ -1,0 +1,13 @@
+{
+  "name": "atelier-sources",
+  "private": true,
+  "description": "Sources des applis d'atelier. La version publiée est produite par outils/construire.mjs.",
+  "type": "module",
+  "scripts": {
+    "construire": "node outils/construire.mjs"
+  },
+  "devDependencies": {
+    "html-minifier-terser": "7.2.0",
+    "terser": "5.36.0"
+  }
+}

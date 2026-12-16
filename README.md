@@ -78,13 +78,14 @@ Le nombre d'arêtes vient de la désignation ISO (forme, dépouille, plaquette u
 Les « nuances comparables » sont des nuances d'autres marques classées dans le même domaine ISO par les
 catalogues : une piste d'essai, pas une équivalence garantie par les fabricants.
 
-## Mettre l'appli en ligne (GitHub Pages)
+## Publication : sources privées, version compressée publique
 
-1. **Settings > General**, tout en bas : « Change visibility » > **Public**.
-   GitHub Pages n'est gratuit que pour les dépôts publics (un dépôt privé demande un abonnement payant).
-2. **Settings > Pages** : Source « Deploy from a branch », Branch **main**, dossier **/ (root)**, puis **Save**.
-3. Après une à deux minutes, l'adresse s'affiche en haut de la page Pages :
-   `https://soyoka5.github.io/Huiles-solubles-suivi/`
+- **Ce dépôt (`atelier-sources`, privé)** contient les sources, le README, les notes et les outils.
+- **Le dépôt public `Huiles-solubles-suivi`** ne contient que la version compressée (sans commentaires), produite par `outils/construire.mjs`. Il est servi par GitHub Pages à l'adresse `https://soyoka5.github.io/Huiles-solubles-suivi/`, inchangée.
+- À chaque envoi sur `main`, l'action **Publier la version compressée** (`.github/workflows/publier.yml`) construit puis remplace le contenu du dépôt public par un seul commit : ni l'historique ni les sources n'y apparaissent.
+- Secret requis dans ce dépôt : **`JETON_PUBLICATION`**, un jeton GitHub « fine-grained » limité au dépôt public, droit **Contents : Read and write**. Il expire : le renouveler avant la date indiquée par GitHub, sinon la publication échoue (le site reste en ligne avec la version précédente).
+- Construire en local : `npm ci` puis `npm run construire` (résultat dans `publie/`, non suivi par git).
+- Limite : le code téléchargé par le navigateur reste lisible par qui le cherche. La compression le rend seulement plus difficile à lire.
 
 ## Installer sur le téléphone
 
